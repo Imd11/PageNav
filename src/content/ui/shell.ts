@@ -1,0 +1,614 @@
+import type { OutlineItem, PageNavSettings, PageNavTheme } from '../../shared/types';
+import { PREFIX, TRIGGER_CONFIG } from '../../shared/constants';
+
+/**
+ * UI Shell - Shadow DOM 容器管理
+ * 创建和管理 PageNav 的 Shadow DOM 宿主容器
+ */
+export class UIShell {
+  private container: HTMLDivElement | null = null;
+  private shadowRoot: ShadowRoot | null = null;
+  private isExpanded = false;
+  private onToggle?: (expanded: boolean) => void;
+  private outlineClickHandler?: (anchorId: string) => void;
+  private triggerMode: PageNavSettings['triggerMode'] = 'hover';
+  private theme: PageNavTheme = 'paper';
+  private collapseTimer: number | null = null;
+
+  constructor(onToggle?: (expanded: boolean) => void) {
+    this.onToggle = onToggle;
+  }
+
+  /**
+   * 初始化容器
+   */
+  init(): void {
+    if (this.container) return;
+
+    // 创建宿主容器
+    this.container = document.createElement('div');
+    this.container.id = `${PREFIX}-container`;
+    this.container.className = `${PREFIX}-container`;
+    this.container.setAttribute('aria-hidden', 'true');
+
+    // 创建 Shadow DOM
+    this.shadowRoot = this.container.attachShadow({ mode: 'open' });
+
+    // 添加到页面
+    document.body.appendChild(this.container);
+
+    this.initStyles();
+  }
+
+  /**
+   * 初始化样式
+   */
+  private initStyles(): void {
+    if (!this.shadowRoot) return;
+
+    const style = document.createElement('style');
+    style.textContent = this.getStyles();
+    this.shadowRoot.appendChild(style);
+  }
+
+  /**
+   * 获取样式字符串
+   */
+  private getStyles(): string {
+    return `
+      :host {
+        all: initial;
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: 0;
+        height: 100vh;
+        z-index: 2147483647;
+        pointer-events: none;
+        --${PREFIX}-panel-width: ${TRIGGER_CONFIG.PANEL_WIDTH}px;
+        --${PREFIX}-text: #28231d;
+        --${PREFIX}-muted: rgba(77, 69, 61, 0.72);
+        --${PREFIX}-muted-soft: rgba(77, 69, 61, 0.24);
+        --${PREFIX}-panel-bg: rgba(248, 245, 239, 0.98);
+        --${PREFIX}-panel-border: rgba(66, 59, 52, 0.08);
+        --${PREFIX}-panel-shadow: 0 22px 48px rgba(26, 21, 18, 0.14);
+        --${PREFIX}-line: rgba(66, 59, 52, 0.28);
+        --${PREFIX}-line-hover: rgba(42, 36, 31, 0.56);
+        --${PREFIX}-hover-bg: rgba(66, 59, 52, 0.08);
+        --${PREFIX}-active-bg: rgba(66, 59, 52, 0.12);
+        --${PREFIX}-title: #26211b;
+        --${PREFIX}-scrollbar: rgba(77, 69, 61, 0.22);
+        --${PREFIX}-scrollbar-hover: rgba(77, 69, 61, 0.34);
+        font-family: "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--${PREFIX}-text);
+      }
+
+      :host([data-theme='linen']) {
+        --${PREFIX}-text: #2d261f;
+        --${PREFIX}-muted: rgba(85, 72, 58, 0.72);
+        --${PREFIX}-muted-soft: rgba(111, 93, 75, 0.22);
+        --${PREFIX}-panel-bg: rgba(244, 236, 226, 0.98);
+        --${PREFIX}-panel-border: rgba(122, 99, 78, 0.11);
+        --${PREFIX}-panel-shadow: 0 22px 52px rgba(62, 45, 31, 0.15);
+        --${PREFIX}-line: rgba(104, 84, 63, 0.32);
+        --${PREFIX}-line-hover: rgba(77, 58, 39, 0.58);
+        --${PREFIX}-hover-bg: rgba(118, 90, 63, 0.1);
+        --${PREFIX}-active-bg: rgba(118, 90, 63, 0.15);
+        --${PREFIX}-title: #241d17;
+        --${PREFIX}-scrollbar: rgba(109, 84, 61, 0.24);
+        --${PREFIX}-scrollbar-hover: rgba(109, 84, 61, 0.36);
+      }
+
+      :host([data-theme='graphite']) {
+        --${PREFIX}-text: #f0ece6;
+        --${PREFIX}-muted: rgba(226, 219, 210, 0.72);
+        --${PREFIX}-muted-soft: rgba(240, 231, 222, 0.16);
+        --${PREFIX}-panel-bg: rgba(31, 32, 35, 0.96);
+        --${PREFIX}-panel-border: rgba(255, 255, 255, 0.08);
+        --${PREFIX}-panel-shadow: 0 24px 54px rgba(0, 0, 0, 0.34);
+        --${PREFIX}-line: rgba(231, 224, 214, 0.34);
+        --${PREFIX}-line-hover: rgba(248, 241, 233, 0.76);
+        --${PREFIX}-hover-bg: rgba(255, 255, 255, 0.08);
+        --${PREFIX}-active-bg: rgba(255, 255, 255, 0.13);
+        --${PREFIX}-title: #fbf8f4;
+        --${PREFIX}-scrollbar: rgba(255, 255, 255, 0.18);
+        --${PREFIX}-scrollbar-hover: rgba(255, 255, 255, 0.28);
+      }
+
+      :host([data-theme='midnight']) {
+        --${PREFIX}-text: #e8edf4;
+        --${PREFIX}-muted: rgba(214, 222, 232, 0.72);
+        --${PREFIX}-muted-soft: rgba(214, 222, 232, 0.14);
+        --${PREFIX}-panel-bg: rgba(15, 21, 28, 0.96);
+        --${PREFIX}-panel-border: rgba(183, 199, 218, 0.11);
+        --${PREFIX}-panel-shadow: 0 26px 60px rgba(0, 0, 0, 0.42);
+        --${PREFIX}-line: rgba(203, 215, 229, 0.36);
+        --${PREFIX}-line-hover: rgba(239, 246, 255, 0.78);
+        --${PREFIX}-hover-bg: rgba(210, 224, 240, 0.08);
+        --${PREFIX}-active-bg: rgba(210, 224, 240, 0.14);
+        --${PREFIX}-title: #f7fbff;
+        --${PREFIX}-scrollbar: rgba(214, 222, 232, 0.18);
+        --${PREFIX}-scrollbar-hover: rgba(214, 222, 232, 0.28);
+      }
+
+      :host(.hidden) {
+        display: none;
+      }
+
+      .${PREFIX}-trigger {
+        position: absolute;
+        right: 14px;
+        top: clamp(108px, 29vh, 260px);
+        width: 40px;
+        min-height: 84px;
+        cursor: pointer;
+        pointer-events: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 6px 0;
+        transition: opacity 180ms ease, transform 220ms ease;
+        opacity: 0.7;
+      }
+
+      .${PREFIX}-trigger:hover {
+        opacity: 1;
+        transform: translateX(-2px);
+      }
+
+      .${PREFIX}-trigger-line {
+        width: var(--line-width, 24px);
+        height: 4px;
+        background: var(--${PREFIX}-line);
+        border-radius: 999px;
+        transition: width 180ms ease, background 180ms ease, opacity 180ms ease;
+      }
+
+      .${PREFIX}-trigger:hover .${PREFIX}-trigger-line {
+        background: var(--${PREFIX}-line-hover);
+      }
+
+      .${PREFIX}-panel {
+        position: absolute;
+        right: 12px;
+        top: clamp(88px, 17vh, 180px);
+        width: min(var(--${PREFIX}-panel-width), 320px);
+        max-height: min(66vh, calc(100vh - 112px));
+        background: var(--${PREFIX}-panel-bg);
+        border: 1px solid var(--${PREFIX}-panel-border);
+        border-radius: 18px;
+        box-shadow: var(--${PREFIX}-panel-shadow);
+        overflow: hidden;
+        transition: opacity 180ms ease, transform 240ms ease;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        opacity: 0;
+        transform: translateX(12px) scale(0.985);
+        backdrop-filter: blur(14px);
+      }
+
+      .${PREFIX}-panel.expanded {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+        pointer-events: auto;
+      }
+
+      .${PREFIX}-panel-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 14px 16px 10px;
+        border-bottom: 1px solid var(--${PREFIX}-panel-border);
+        flex-shrink: 0;
+      }
+
+      .${PREFIX}-panel-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--${PREFIX}-title);
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .${PREFIX}-panel-content {
+        flex: 0 1 auto;
+        overflow-y: auto;
+        padding: 8px 8px 10px 10px;
+      }
+
+      .${PREFIX}-outline {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .${PREFIX}-outline-item {
+        padding: 8px 12px;
+        cursor: pointer;
+        transition: background 150ms ease, color 150ms ease, transform 150ms ease;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--${PREFIX}-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .${PREFIX}-outline-item:hover {
+        background: var(--${PREFIX}-hover-bg);
+        color: var(--${PREFIX}-text);
+        transform: translateX(-1px);
+      }
+
+      .${PREFIX}-outline-item.active {
+        background: var(--${PREFIX}-active-bg);
+        color: var(--${PREFIX}-title);
+        font-weight: 600;
+      }
+
+      .${PREFIX}-outline-item.level-1 {
+        padding-left: 12px;
+        font-weight: 500;
+      }
+
+      .${PREFIX}-outline-item.level-2 {
+        padding-left: 26px;
+        font-size: 12px;
+      }
+
+      .${PREFIX}-outline-item.level-3 {
+        padding-left: 40px;
+        font-size: 12px;
+        color: var(--${PREFIX}-muted);
+      }
+
+      .${PREFIX}-empty {
+        padding: 18px 12px;
+        text-align: center;
+        color: var(--${PREFIX}-muted);
+        font-size: 12px;
+      }
+
+      /* 滚动条样式 */
+      .${PREFIX}-panel-content::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .${PREFIX}-panel-content::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .${PREFIX}-panel-content::-webkit-scrollbar-thumb {
+        background: var(--${PREFIX}-scrollbar);
+        border-radius: 3px;
+      }
+
+      .${PREFIX}-panel-content::-webkit-scrollbar-thumb:hover {
+        background: var(--${PREFIX}-scrollbar-hover);
+      }
+    `;
+  }
+
+  /**
+   * 获取 Shadow Root
+   */
+  getShadowRoot(): ShadowRoot | null {
+    return this.shadowRoot;
+  }
+
+  /**
+   * 获取容器元素
+   */
+  getContainer(): HTMLDivElement | null {
+    return this.container;
+  }
+
+  /**
+   * 应用运行时设置
+   */
+  applySettings(settings: Pick<PageNavSettings, 'triggerMode' | 'panelWidth' | 'theme'>): void {
+    this.triggerMode = settings.triggerMode;
+    this.theme = settings.theme;
+    const width = Math.max(
+      TRIGGER_CONFIG.PANEL_MIN_WIDTH,
+      Math.min(TRIGGER_CONFIG.PANEL_MAX_WIDTH, settings.panelWidth)
+    );
+    this.container?.setAttribute('data-theme', this.theme);
+    this.container?.style.setProperty(`--${PREFIX}-panel-width`, `${width}px`);
+  }
+
+  /**
+   * 展开面板
+   */
+  expand(): void {
+    if (!this.shadowRoot) return;
+    this.cancelScheduledCollapse();
+    this.isExpanded = true;
+    const panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
+    if (panel) {
+      panel.classList.add('expanded');
+    }
+    this.onToggle?.(true);
+  }
+
+  /**
+   * 收起面板
+   */
+  collapse(): void {
+    if (!this.shadowRoot) return;
+    this.isExpanded = false;
+    const panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
+    if (panel) {
+      panel.classList.remove('expanded');
+    }
+    this.onToggle?.(false);
+  }
+
+  /**
+   * 切换展开状态
+   */
+  toggle(): void {
+    if (this.isExpanded) {
+      this.collapse();
+    } else {
+      this.expand();
+    }
+  }
+
+  /**
+   * 获取展开状态
+   */
+  getExpanded(): boolean {
+    return this.isExpanded;
+  }
+
+  /**
+   * 根据当前目录更新右侧线条预览
+   */
+  updateTriggerPreview(items: OutlineItem[]): void {
+    if (!this.shadowRoot) return;
+
+    const trigger = this.shadowRoot.querySelector(`.${PREFIX}-trigger`);
+    if (!trigger) return;
+
+    const previewItems = this.getPreviewItems(items);
+    const previewMarkup = previewItems
+      .map((item, index) => {
+        const width = this.getPreviewLineWidth(item.text, index);
+        return `<span class="${PREFIX}-trigger-line" style="--line-width:${width}px" title="${this.escapeAttr(
+          item.text
+        )}"></span>`;
+      })
+      .join('');
+
+    trigger.innerHTML = previewMarkup || this.getFallbackPreviewMarkup();
+  }
+
+  /**
+   * 渲染面板内容
+   */
+  renderPanel(pageTitle: string, outlineItems: string): void {
+    if (!this.shadowRoot) return;
+
+    // 检查是否已有面板
+    let panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
+    if (!panel) {
+      // 创建面板
+      panel = document.createElement('div');
+      panel.className = `${PREFIX}-panel`;
+      panel.innerHTML = `
+        <div class="${PREFIX}-panel-header">
+          <h2 class="${PREFIX}-panel-title">${pageTitle || '目录'}</h2>
+        </div>
+        <div class="${PREFIX}-panel-content">
+          <ul class="${PREFIX}-outline">${outlineItems}</ul>
+        </div>
+      `;
+
+      // 添加到容器
+      this.shadowRoot.appendChild(panel);
+
+      // 绑定事件
+      this.bindPanelEvents(panel);
+    } else {
+      // 更新面板内容
+      const title = panel.querySelector(`.${PREFIX}-panel-title`);
+      const outline = panel.querySelector(`.${PREFIX}-outline`);
+      if (title) title.textContent = pageTitle || '目录';
+      if (outline) outline.innerHTML = outlineItems;
+    }
+  }
+
+  /**
+   * 绑定面板事件
+   */
+  private bindPanelEvents(panel: Element): void {
+    const panelEl = panel as HTMLElement;
+    if (panelEl.dataset.bound === 'true') {
+      return;
+    }
+    panelEl.dataset.bound = 'true';
+
+    // 面板 hover 时保持展开
+    panel.addEventListener('mouseenter', () => {
+      this.cancelScheduledCollapse();
+      if (this.triggerMode === 'hover') {
+        this.expand();
+      }
+    });
+
+    // 鼠标移出时收起
+    const handleMouseLeave = () => {
+      if (this.triggerMode === 'hover') {
+        this.scheduleCollapse();
+      }
+    };
+
+    panel.addEventListener('mouseleave', handleMouseLeave);
+
+    panel.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      const item = target.closest(`.${PREFIX}-outline-item`);
+      const anchorId = item?.getAttribute('data-anchor');
+      if (anchorId) {
+        this.outlineClickHandler?.(anchorId);
+      }
+    });
+  }
+
+  /**
+   * 设置目录项点击回调
+   */
+  setOutlineClickHandler(handler: (anchorId: string) => void): void {
+    this.outlineClickHandler = handler;
+  }
+
+  /**
+   * 更新当前高亮项
+   */
+  setActiveItem(anchorId: string): void {
+    if (!this.shadowRoot) return;
+
+    const items = this.shadowRoot.querySelectorAll(`.${PREFIX}-outline-item`);
+    items.forEach((item) => {
+      if (item.getAttribute('data-anchor') === anchorId) {
+        item.classList.add('active');
+      } else {
+        item.classList.remove('active');
+      }
+    });
+  }
+
+  /**
+   * 显示空状态
+   */
+  renderEmpty(): void {
+    if (!this.shadowRoot) return;
+    this.updateTriggerPreview([]);
+
+    let panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
+    if (!panel) {
+      this.renderPanel('目录', `<div class="${PREFIX}-empty">未检测到目录结构</div>`);
+    } else {
+      const outline = panel.querySelector(`.${PREFIX}-outline`);
+      if (outline) {
+        outline.innerHTML = `<div class="${PREFIX}-empty">未检测到目录结构</div>`;
+      }
+    }
+  }
+
+  /**
+   * 创建触发器
+   */
+  createTrigger(): void {
+    if (!this.shadowRoot) return;
+
+    // 检查是否已有触发器
+    if (this.shadowRoot.querySelector(`.${PREFIX}-trigger`)) return;
+
+    const trigger = document.createElement('div');
+    trigger.className = `${PREFIX}-trigger`;
+    trigger.innerHTML = this.getFallbackPreviewMarkup();
+
+    trigger.addEventListener('click', () => {
+      if (this.triggerMode === 'click') {
+        this.toggle();
+      }
+    });
+
+    trigger.addEventListener('mouseenter', () => {
+      this.cancelScheduledCollapse();
+      if (this.triggerMode === 'hover') {
+        this.expand();
+      }
+    });
+
+    trigger.addEventListener('mouseleave', () => {
+      if (this.triggerMode === 'hover') {
+        this.scheduleCollapse();
+      }
+    });
+
+    this.shadowRoot.appendChild(trigger);
+  }
+
+  /**
+   * 显示容器
+   */
+  show(): void {
+    this.container?.classList.remove('hidden');
+  }
+
+  /**
+   * 隐藏容器
+   */
+  hide(): void {
+    this.collapse();
+    this.container?.classList.add('hidden');
+  }
+
+  private scheduleCollapse(): void {
+    this.cancelScheduledCollapse();
+    this.collapseTimer = window.setTimeout(() => {
+      this.collapse();
+      this.collapseTimer = null;
+    }, TRIGGER_CONFIG.HOVER_DELAY);
+  }
+
+  private cancelScheduledCollapse(): void {
+    if (this.collapseTimer !== null) {
+      window.clearTimeout(this.collapseTimer);
+      this.collapseTimer = null;
+    }
+  }
+
+  private getPreviewItems(items: OutlineItem[]): OutlineItem[] {
+    if (items.length === 0) {
+      return [];
+    }
+
+    const highestLevel = Math.min(...items.map((item) => item.level));
+    return items.filter((item) => item.level === highestLevel).slice(0, 7);
+  }
+
+  private getPreviewLineWidth(text: string, index: number): number {
+    const base = 18 + Math.min(text.length, 22);
+    const offsets = [0, -8, -3, -10, -5, -12, -6];
+    return Math.max(14, Math.min(36, base + (offsets[index] ?? 0)));
+  }
+
+  private getFallbackPreviewMarkup(): string {
+    const widths = [30, 24, 27, 21, 25, 19];
+    return widths
+      .map((width) => `<span class="${PREFIX}-trigger-line" style="--line-width:${width}px"></span>`)
+      .join('');
+  }
+
+  private escapeAttr(text: string): string {
+    return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+
+  /**
+   * 销毁容器
+   */
+  destroy(): void {
+    this.cancelScheduledCollapse();
+    if (this.container) {
+      this.container.remove();
+      this.container = null;
+      this.shadowRoot = null;
+    }
+  }
+}

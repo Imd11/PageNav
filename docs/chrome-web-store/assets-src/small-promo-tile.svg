@@ -1,0 +1,32 @@
+<svg width="440" height="280" viewBox="0 0 440 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="36" y1="28" x2="404" y2="252" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B45BEA"/>
+      <stop offset="0.55" stop-color="#5E91E3"/>
+      <stop offset="1" stop-color="#43C7C0"/>
+    </linearGradient>
+    <linearGradient id="line1" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#8A63DA"/>
+      <stop offset="1" stop-color="#4FA3DE"/>
+    </linearGradient>
+    <linearGradient id="line2" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#6290E0"/>
+      <stop offset="1" stop-color="#49B9D0"/>
+    </linearGradient>
+    <linearGradient id="line3" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#4FA3DE"/>
+      <stop offset="1" stop-color="#44C1C6"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="440" height="280" rx="28" fill="#F7F3EE"/>
+  <rect x="28" y="24" width="384" height="232" rx="32" fill="url(#bg)" opacity="0.12"/>
+  <rect x="38" y="34" width="158" height="212" rx="34" fill="#FFFFFF" stroke="url(#bg)" stroke-width="18"/>
+  <rect x="82" y="92" width="88" height="18" rx="9" fill="url(#line1)"/>
+  <rect x="108" y="144" width="62" height="18" rx="9" fill="url(#line2)"/>
+  <rect x="132" y="194" width="38" height="18" rx="9" fill="url(#line3)"/>
+
+  <text x="230" y="102" fill="#23201C" font-family="Arial, sans-serif" font-size="32" font-weight="700">PageNav</text>
+  <text x="230" y="140" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">Instant outline for long pages</text>
+  <text x="230" y="174" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">Preview structure. Jump faster.</text>
+</svg>

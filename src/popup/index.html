@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PageNav</title>
+  <style>
+    :root {
+      --popup-bg: #f4efe7;
+      --popup-panel: rgba(250, 246, 240, 0.94);
+      --popup-panel-strong: rgba(255, 252, 247, 0.98);
+      --popup-border: rgba(79, 69, 58, 0.1);
+      --popup-shadow: 0 20px 48px rgba(35, 26, 20, 0.18);
+      --popup-text: #28211c;
+      --popup-muted: rgba(77, 66, 55, 0.72);
+      --popup-soft: rgba(77, 66, 55, 0.12);
+      --popup-strong: rgba(77, 66, 55, 0.18);
+      --popup-toggle: #2f2925;
+      --popup-accent: #332b24;
+    }
+
+    body[data-theme='linen'] {
+      --popup-bg: #efe4d6;
+      --popup-panel: rgba(246, 237, 227, 0.94);
+      --popup-panel-strong: rgba(251, 245, 237, 0.98);
+      --popup-border: rgba(112, 89, 67, 0.13);
+      --popup-shadow: 0 20px 48px rgba(67, 47, 31, 0.18);
+      --popup-text: #2d241d;
+      --popup-muted: rgba(92, 73, 56, 0.72);
+      --popup-soft: rgba(111, 87, 63, 0.12);
+      --popup-strong: rgba(111, 87, 63, 0.18);
+      --popup-toggle: #4a3827;
+      --popup-accent: #5a4430;
+    }
+
+    body[data-theme='graphite'] {
+      --popup-bg: #1d1f22;
+      --popup-panel: rgba(35, 37, 41, 0.96);
+      --popup-panel-strong: rgba(43, 45, 50, 0.98);
+      --popup-border: rgba(255, 255, 255, 0.08);
+      --popup-shadow: 0 22px 54px rgba(0, 0, 0, 0.34);
+      --popup-text: #f4eee7;
+      --popup-muted: rgba(227, 220, 211, 0.74);
+      --popup-soft: rgba(255, 255, 255, 0.07);
+      --popup-strong: rgba(255, 255, 255, 0.12);
+      --popup-toggle: #f2ebe2;
+      --popup-accent: #ffffff;
+    }
+
+    body[data-theme='midnight'] {
+      --popup-bg: #10161d;
+      --popup-panel: rgba(18, 23, 30, 0.96);
+      --popup-panel-strong: rgba(24, 30, 38, 0.98);
+      --popup-border: rgba(194, 210, 228, 0.1);
+      --popup-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      --popup-text: #edf3fa;
+      --popup-muted: rgba(214, 223, 233, 0.74);
+      --popup-soft: rgba(214, 223, 233, 0.08);
+      --popup-strong: rgba(214, 223, 233, 0.14);
+      --popup-toggle: #edf3fa;
+      --popup-accent: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 340px;
+      min-height: 100vh;
+      padding: 12px;
+      background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.35), transparent 34%), var(--popup-bg);
+      color: var(--popup-text);
+      font: 14px/1.45 "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .panel {
+      overflow: hidden;
+      border: 1px solid var(--popup-border);
+      border-radius: 24px;
+      background: var(--popup-panel);
+      box-shadow: var(--popup-shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--popup-border);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 80%);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
+    }
+
+    .logo img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .hero-copy {
+      min-width: 0;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--popup-muted);
+      margin-bottom: 3px;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--popup-text);
+    }
+
+    .subtitle {
+      color: var(--popup-muted);
+      font-size: 12px;
+    }
+
+    .status-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--popup-panel-strong);
+      border: 1px solid var(--popup-border);
+    }
+
+    .status-label {
+      font-size: 13px;
+      color: var(--popup-muted);
+      margin-bottom: 4px;
+    }
+
+    .status-value {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--popup-text);
+    }
+
+    .toggle {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--popup-soft);
+      border: 1px solid var(--popup-border);
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--popup-panel-strong);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+      transition: transform 180ms ease;
+    }
+
+    .toggle.active {
+      background: var(--popup-toggle);
+      border-color: transparent;
+    }
+
+    .toggle.active::after {
+      transform: translateX(20px);
+    }
+
+    .content {
+      padding: 16px 18px 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .section {
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--popup-panel-strong);
+      border: 1px solid var(--popup-border);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .section-note {
+      font-size: 12px;
+      color: var(--popup-muted);
+    }
+
+    .meta-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 13px;
+    }
+
+    .meta-label {
+      color: var(--popup-muted);
+    }
+
+    .meta-value {
+      max-width: 170px;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .theme-chip {
+      padding: 11px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--popup-border);
+      background: transparent;
+      color: var(--popup-text);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+
+    .theme-chip:hover {
+      transform: translateY(-1px);
+      background: var(--popup-soft);
+    }
+
+    .theme-chip.active {
+      background: var(--popup-soft);
+      border-color: var(--popup-strong);
+    }
+
+    .theme-name {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .theme-tone {
+      display: block;
+      font-size: 11px;
+      color: var(--popup-muted);
+    }
+
+    .footer {
+      display: flex;
+      gap: 10px;
+    }
+
+    .ghost-link {
+      flex: 1;
+      border: 1px solid var(--popup-border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: transparent;
+      color: var(--popup-text);
+      text-decoration: none;
+      text-align: center;
+      font-size: 13px;
+      transition: background 150ms ease;
+    }
+
+    .ghost-link:hover {
+      background: var(--popup-soft);
+    }
+  </style>
+</head>
+<body data-theme="paper">
+  <div class="panel">
+    <div class="hero">
+      <div class="hero-top">
+        <div class="logo">
+          <img src="/assets/icon128.png" alt="PageNav logo">
+        </div>
+        <div class="hero-copy">
+          <div class="eyebrow">PageNav</div>
+          <div class="title">页面目录</div>
+          <div class="subtitle">把当前网页变成可导航的阅读界面</div>
+        </div>
+      </div>
+
+      <div class="status-card">
+        <div>
+          <div class="status-label">当前站点启用</div>
+          <div class="status-value" id="domainStatus">Ready</div>
+        </div>
+        <div class="toggle" id="toggle" aria-label="切换当前站点启用状态"></div>
+      </div>
+    </div>
+
+    <div class="content">
+      <section class="section">
+        <div class="section-head">
+          <div class="section-title">当前页面</div>
+          <div class="section-note" id="domainHint">自动检测中</div>
+        </div>
+        <div class="meta-list">
+          <div class="meta-row">
+            <span class="meta-label">站点</span>
+            <span class="meta-value" id="domain">-</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">检测到标题</span>
+            <span class="meta-value" id="headingCount">-</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div class="section-title">主题</div>
+          <div class="section-note">实时作用于整个插件</div>
+        </div>
+        <div class="theme-grid" id="themeGrid">
+          <button type="button" class="theme-chip" data-theme="paper">
+            <span class="theme-name">Paper</span>
+            <span class="theme-tone">默认浅色</span>
+          </button>
+          <button type="button" class="theme-chip" data-theme="linen">
+            <span class="theme-name">Linen</span>
+            <span class="theme-tone">暖调浅色</span>
+          </button>
+          <button type="button" class="theme-chip" data-theme="graphite">
+            <span class="theme-name">Graphite</span>
+            <span class="theme-tone">柔和深色</span>
+          </button>
+          <button type="button" class="theme-chip" data-theme="midnight">
+            <span class="theme-name">Midnight</span>
+            <span class="theme-tone">冷调深色</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="footer">
+        <a href="#" class="ghost-link" id="settingsLink">打开完整设置</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

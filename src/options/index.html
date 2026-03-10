@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PageNav 设置</title>
+  <style>
+    :root {
+      --page-bg: #f4efe7;
+      --panel-bg: rgba(248, 244, 238, 0.96);
+      --panel-strong: rgba(255, 252, 247, 0.98);
+      --border: rgba(76, 66, 56, 0.1);
+      --shadow: 0 24px 60px rgba(31, 24, 18, 0.12);
+      --text: #28211c;
+      --muted: rgba(77, 66, 55, 0.72);
+      --soft: rgba(77, 66, 55, 0.08);
+      --soft-strong: rgba(77, 66, 55, 0.14);
+      --toggle-active: #2f2925;
+      --primary: #312922;
+      --primary-text: #fbf8f4;
+      --toast-bg: rgba(35, 29, 24, 0.94);
+      --toast-text: #f7f2eb;
+    }
+
+    body[data-theme='linen'] {
+      --page-bg: #efe4d6;
+      --panel-bg: rgba(245, 236, 226, 0.96);
+      --panel-strong: rgba(251, 245, 237, 0.98);
+      --border: rgba(112, 89, 67, 0.12);
+      --shadow: 0 24px 62px rgba(62, 45, 31, 0.14);
+      --text: #2d241d;
+      --muted: rgba(92, 73, 56, 0.72);
+      --soft: rgba(111, 87, 63, 0.09);
+      --soft-strong: rgba(111, 87, 63, 0.16);
+      --toggle-active: #4a3827;
+      --primary: #4e3b2a;
+      --primary-text: #fdf8f1;
+      --toast-bg: rgba(71, 53, 38, 0.94);
+      --toast-text: #f9f1e6;
+    }
+
+    body[data-theme='graphite'] {
+      --page-bg: #1b1d20;
+      --panel-bg: rgba(35, 37, 41, 0.96);
+      --panel-strong: rgba(43, 45, 50, 0.98);
+      --border: rgba(255, 255, 255, 0.08);
+      --shadow: 0 26px 64px rgba(0, 0, 0, 0.32);
+      --text: #f2ede6;
+      --muted: rgba(227, 220, 211, 0.74);
+      --soft: rgba(255, 255, 255, 0.06);
+      --soft-strong: rgba(255, 255, 255, 0.12);
+      --toggle-active: #efe7dd;
+      --primary: #efe7dd;
+      --primary-text: #26272b;
+      --toast-bg: rgba(245, 237, 227, 0.96);
+      --toast-text: #24252a;
+    }
+
+    body[data-theme='midnight'] {
+      --page-bg: #0f141b;
+      --panel-bg: rgba(18, 23, 30, 0.96);
+      --panel-strong: rgba(24, 30, 38, 0.98);
+      --border: rgba(194, 210, 228, 0.1);
+      --shadow: 0 28px 68px rgba(0, 0, 0, 0.38);
+      --text: #edf3fa;
+      --muted: rgba(214, 223, 233, 0.74);
+      --soft: rgba(214, 223, 233, 0.07);
+      --soft-strong: rgba(214, 223, 233, 0.14);
+      --toggle-active: #edf3fa;
+      --primary: #edf3fa;
+      --primary-text: #14202c;
+      --toast-bg: rgba(236, 243, 250, 0.96);
+      --toast-text: #152230;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 28px 18px 40px;
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.32), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(255, 255, 255, 0.18), transparent 24%),
+        var(--page-bg);
+      color: var(--text);
+      font: 14px/1.5 "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      background: var(--panel-bg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .eyebrow {
+      margin-bottom: 6px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .title {
+      margin-bottom: 6px;
+      font-size: 30px;
+      line-height: 1.08;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .subtitle {
+      max-width: 540px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: var(--panel-bg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .card-title {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-row .form-label {
+      margin-bottom: 0;
+    }
+
+    .form-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .toggle {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--soft);
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--panel-strong);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+      transition: transform 180ms ease;
+    }
+
+    .toggle.active {
+      background: var(--toggle-active);
+      border-color: transparent;
+    }
+
+    .toggle.active::after {
+      transform: translateX(20px);
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--panel-strong);
+      color: var(--text);
+      font: inherit;
+      transition: border-color 160ms ease, background 160ms ease;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      outline: none;
+      border-color: var(--soft-strong);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .input-number {
+      width: 96px;
+      text-align: center;
+    }
+
+    .textarea {
+      min-height: 120px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .btn {
+      padding: 12px 18px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      background: var(--primary);
+      color: var(--primary-text);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+      transition: transform 160ms ease, opacity 160ms ease, background 160ms ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    .btn-secondary {
+      border-color: var(--border);
+      background: transparent;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: var(--soft);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(110px);
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: var(--toast-bg);
+      color: var(--toast-text);
+      font-size: 13px;
+      opacity: 0;
+      transition: transform 180ms ease, opacity 180ms ease;
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.16);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 18px 12px 32px;
+      }
+
+      .hero,
+      .card {
+        padding: 18px;
+        border-radius: 22px;
+      }
+
+      .title {
+        font-size: 26px;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body data-theme="paper">
+  <div class="container">
+    <div class="hero">
+      <div class="eyebrow">PageNav</div>
+      <h1 class="title">PageNav 设置</h1>
+      <p class="subtitle">统一控制悬浮目录、插件弹窗和主题风格。</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2 class="card-title">基础设置</h2>
+
+        <div class="form-group">
+          <div class="form-row">
+            <label class="form-label">启用插件</label>
+            <div class="toggle active" id="enabledToggle"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">触发方式</label>
+          <select class="select" id="triggerMode">
+            <option value="hover">鼠标悬停</option>
+            <option value="click">鼠标点击</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">面板宽度</label>
+          <input type="number" class="input input-number" id="panelWidth" value="300" min="200" max="500">
+          <span class="form-hint">像素（200-500）</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">插件主题</label>
+          <select class="select" id="theme">
+            <option value="paper">Paper</option>
+            <option value="linen">Linen</option>
+            <option value="graphite">Graphite</option>
+            <option value="midnight">Midnight</option>
+          </select>
+          <span class="form-hint">同时作用于悬浮目录、插件弹窗和当前设置页</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">导航设置</h2>
+
+        <div class="form-group">
+          <div class="form-row">
+            <label class="form-label">平滑滚动</label>
+            <div class="toggle active" id="smoothScrollToggle"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">最小标题数量</label>
+          <input type="number" class="input input-number" id="minHeadings" value="2" min="1" max="10">
+          <span class="form-hint">页面至少需要多少个标题才显示目录</span>
+        </div>
+
+        <div class="form-group">
+          <div class="form-row">
+            <label class="form-label">无可用目录时自动隐藏</label>
+            <div class="toggle active" id="autoHideToggle"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">高级设置</h2>
+
+        <div class="form-group">
+          <label class="form-label">域名黑名单</label>
+          <textarea class="textarea" id="blacklist" placeholder="每行一个域名，例如:&#10;example.com&#10;test.com"></textarea>
+          <span class="form-hint">这些域名将不会显示目录</span>
+        </div>
+
+        <div class="form-group">
+          <div class="form-row">
+            <label class="form-label">白名单模式</label>
+            <div class="toggle" id="whitelistModeToggle"></div>
+          </div>
+          <span class="form-hint">开启后，只有黑名单中的域名会显示目录</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="saveBtn">保存设置</button>
+        <button class="btn btn-secondary" id="resetBtn">重置为默认</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">设置已保存</div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

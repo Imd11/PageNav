@@ -1,0 +1,54 @@
+import { pageNav } from './runtime/bootstrap';
+import { logger } from '../shared/log';
+import { STORAGE_KEYS } from '../shared/constants';
+import type { MessageType } from '../shared/types';
+
+// 等待 DOM 加载完成后初始化
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    pageNav.init();
+  });
+} else {
+  // DOM 已经加载完成
+  void pageNav.init();
+}
+
+chrome.runtime.onMessage.addListener((message: MessageType, _sender, sendResponse) => {
+  void handleMessage(message)
+    .then((response) => sendResponse(response))
+    .catch((error) => {
+      logger.error('Content message handling error:', error);
+      sendResponse({ success: false, error: String(error) });
+    });
+
+  return true;
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local') {
+    return;
+  }
+
+  if (changes[STORAGE_KEYS.SETTINGS] || changes[STORAGE_KEYS.SITE_SETTINGS]) {
+    void pageNav.syncState();
+  }
+});
+
+async function handleMessage(message: MessageType): Promise<unknown> {
+  switch (message.type) {
+    case 'GET_HEADING_COUNT':
+      return { count: pageNav.getHeadingCount() };
+    case 'REFRESH_OUTLINE':
+      pageNav.refresh();
+      return { success: true };
+    default:
+      return { success: false, error: 'Unsupported message type' };
+  }
+}
+
+// 页面卸载时清理
+window.addEventListener('unload', () => {
+  pageNav.destroy();
+});
+
+logger.info('PageNav content script loaded');

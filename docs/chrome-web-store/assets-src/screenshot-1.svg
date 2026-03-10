@@ -1,0 +1,61 @@
+<svg width="1280" height="800" viewBox="0 0 1280 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="logoBg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#B45BEA"/>
+      <stop offset="0.55" stop-color="#5E91E3"/>
+      <stop offset="1" stop-color="#43C7C0"/>
+    </linearGradient>
+    <linearGradient id="line1" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#8A63DA"/>
+      <stop offset="1" stop-color="#4FA3DE"/>
+    </linearGradient>
+    <linearGradient id="line2" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#6290E0"/>
+      <stop offset="1" stop-color="#49B9D0"/>
+    </linearGradient>
+    <linearGradient id="line3" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#4FA3DE"/>
+      <stop offset="1" stop-color="#44C1C6"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="800" fill="#F2EEE9"/>
+  <rect x="28" y="24" width="1224" height="752" rx="22" fill="#FFFFFF" stroke="#DDD5CC"/>
+  <rect x="28" y="24" width="1224" height="54" rx="22" fill="#F7F3EE"/>
+  <circle cx="66" cy="51" r="6" fill="#E6DCD1"/>
+  <circle cx="88" cy="51" r="6" fill="#E6DCD1"/>
+  <circle cx="110" cy="51" r="6" fill="#E6DCD1"/>
+  <rect x="148" y="40" width="380" height="22" rx="11" fill="#EFE9E2"/>
+
+  <text x="122" y="126" fill="#23201C" font-family="Arial, sans-serif" font-size="38" font-weight="700">Read long pages with instant outline navigation</text>
+  <text x="122" y="164" fill="#6A6258" font-family="Arial, sans-serif" font-size="20">PageNav adds a lightweight floating outline to the right side of the page.</text>
+
+  <text x="122" y="236" fill="#23201C" font-family="Arial, sans-serif" font-size="26" font-weight="700">Why it helps</text>
+  <text x="122" y="278" fill="#4C453D" font-family="Arial, sans-serif" font-size="20">- Preview structure before you scroll</text>
+  <text x="122" y="314" fill="#4C453D" font-family="Arial, sans-serif" font-size="20">- Jump directly to the section you need</text>
+  <text x="122" y="350" fill="#4C453D" font-family="Arial, sans-serif" font-size="20">- Keep context with current-section highlighting</text>
+
+  <text x="122" y="432" fill="#23201C" font-family="Arial, sans-serif" font-size="26" font-weight="700">PageNav in action</text>
+  <rect x="914" y="164" width="24" height="110" rx="12" fill="#FFFFFF"/>
+  <rect x="918" y="194" width="16" height="6" rx="3" fill="#544D45"/>
+  <rect x="920" y="210" width="14" height="6" rx="3" fill="#8B837A"/>
+  <rect x="922" y="226" width="12" height="6" rx="3" fill="#B7AEA5"/>
+  <rect x="924" y="242" width="10" height="6" rx="3" fill="#D1C8BF"/>
+
+  <rect x="942" y="136" width="250" height="420" rx="20" fill="#F7F3EE" stroke="#DDD3C8"/>
+  <text x="970" y="182" fill="#2A241E" font-family="Arial, sans-serif" font-size="26" font-weight="700">Article Outline</text>
+  <rect x="970" y="212" width="180" height="38" rx="12" fill="#E4DDD5"/>
+  <text x="998" y="236" fill="#5A5249" font-family="Arial, sans-serif" font-size="16" font-weight="700">Overview</text>
+  <text x="978" y="290" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">1. Problem</text>
+  <text x="978" y="330" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">2. Trigger Design</text>
+  <text x="978" y="370" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">3. Hover Panel</text>
+  <text x="978" y="410" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">4. Theme Support</text>
+  <text x="978" y="450" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">5. Review Notes</text>
+
+  <rect x="102" y="560" width="72" height="72" rx="20" fill="#FFFFFF" stroke="url(#logoBg)" stroke-width="10"/>
+  <rect x="126" y="585" width="36" height="8" rx="4" fill="url(#line1)"/>
+  <rect x="136" y="607" width="26" height="8" rx="4" fill="url(#line2)"/>
+  <rect x="146" y="629" width="16" height="8" rx="4" fill="url(#line3)"/>
+  <text x="196" y="604" fill="#23201C" font-family="Arial, sans-serif" font-size="28" font-weight="700">PageNav</text>
+  <text x="196" y="634" fill="#6A6258" font-family="Arial, sans-serif" font-size="18">Floating outline for long-form pages</text>
+</svg>
