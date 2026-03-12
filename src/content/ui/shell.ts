@@ -9,6 +9,8 @@ export class UIShell {
   private container: HTMLDivElement | null = null;
   private shadowRoot: ShadowRoot | null = null;
   private isExpanded = false;
+  private activeAnchorId: string | null = null;
+  private activeRevealTimers: number[] = [];
   private onToggle?: (expanded: boolean) => void;
   private outlineClickHandler?: (anchorId: string) => void;
   private triggerMode: PageNavSettings['triggerMode'] = 'hover';
@@ -219,7 +221,8 @@ export class UIShell {
       }
 
       .${PREFIX}-panel-content {
-        flex: 0 1 auto;
+        flex: 1 1 auto;
+        min-height: 0;
         overflow-y: auto;
         padding: 8px 8px 10px 10px;
       }
@@ -335,11 +338,15 @@ export class UIShell {
   expand(): void {
     if (!this.shadowRoot) return;
     this.cancelScheduledCollapse();
+    if (this.isExpanded) {
+      return;
+    }
     this.isExpanded = true;
     const panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
     if (panel) {
       panel.classList.add('expanded');
     }
+    this.scheduleActiveItemReveal('center');
     this.onToggle?.(true);
   }
 
@@ -348,7 +355,11 @@ export class UIShell {
    */
   collapse(): void {
     if (!this.shadowRoot) return;
+    if (!this.isExpanded) {
+      return;
+    }
     this.isExpanded = false;
+    this.clearActiveRevealTimers();
     const panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
     if (panel) {
       panel.classList.remove('expanded');
@@ -429,6 +440,13 @@ export class UIShell {
       if (title) title.textContent = pageTitle || '目录';
       if (outline) outline.innerHTML = outlineItems;
     }
+
+    if (this.activeAnchorId) {
+      this.setActiveItem(this.activeAnchorId);
+      if (this.isExpanded) {
+        this.scheduleActiveItemReveal('nearest');
+      }
+    }
   }
 
   /**
@@ -478,9 +496,13 @@ export class UIShell {
   /**
    * 更新当前高亮项
    */
-  setActiveItem(anchorId: string): void {
+  setActiveItem(
+    anchorId: string,
+    options: { revealMode?: 'none' | 'nearest' | 'center' } = {}
+  ): void {
     if (!this.shadowRoot) return;
 
+    this.activeAnchorId = anchorId;
     const items = this.shadowRoot.querySelectorAll(`.${PREFIX}-outline-item`);
     items.forEach((item) => {
       if (item.getAttribute('data-anchor') === anchorId) {
@@ -489,6 +511,11 @@ export class UIShell {
         item.classList.remove('active');
       }
     });
+
+    const revealMode = options.revealMode ?? (this.isExpanded ? 'nearest' : 'none');
+    if (revealMode !== 'none') {
+      this.scheduleActiveItemReveal(revealMode);
+    }
   }
 
   /**
@@ -496,6 +523,7 @@ export class UIShell {
    */
   renderEmpty(): void {
     if (!this.shadowRoot) return;
+    this.activeAnchorId = null;
     this.updateTriggerPreview([]);
 
     let panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
@@ -504,6 +532,10 @@ export class UIShell {
     } else {
       const outline = panel.querySelector(`.${PREFIX}-outline`);
       if (outline) {
+        if (outline instanceof HTMLElement) {
+          outline.style.paddingTop = '0px';
+          outline.style.paddingBottom = '0px';
+        }
         outline.innerHTML = `<div class="${PREFIX}-empty">未检测到目录结构</div>`;
       }
     }
@@ -557,6 +589,83 @@ export class UIShell {
   hide(): void {
     this.collapse();
     this.container?.classList.add('hidden');
+  }
+
+  private scheduleActiveItemReveal(mode: 'nearest' | 'center'): void {
+    if (!this.shadowRoot || !this.activeAnchorId || !this.isExpanded) {
+      return;
+    }
+
+    this.clearActiveRevealTimers();
+
+    const runSync = () => {
+      if (this.isExpanded) {
+        this.syncActiveItemVisibility(mode);
+      }
+    };
+
+    window.requestAnimationFrame(runSync);
+    this.activeRevealTimers.push(
+      window.setTimeout(runSync, 0),
+      window.setTimeout(runSync, 120),
+      window.setTimeout(runSync, 280)
+    );
+  }
+
+  private clearActiveRevealTimers(): void {
+    this.activeRevealTimers.forEach((timer) => {
+      window.clearTimeout(timer);
+    });
+    this.activeRevealTimers = [];
+  }
+
+  private syncActiveItemVisibility(mode: 'nearest' | 'center'): void {
+    if (!this.shadowRoot || !this.activeAnchorId) {
+      return;
+    }
+
+    const panelContent = this.shadowRoot.querySelector(`.${PREFIX}-panel-content`);
+    if (!(panelContent instanceof HTMLElement)) {
+      return;
+    }
+
+    const items = this.shadowRoot.querySelectorAll(`.${PREFIX}-outline-item`);
+    const activeItem = Array.from(items).find(
+      (item) => item.getAttribute('data-anchor') === this.activeAnchorId
+    );
+    if (!(activeItem instanceof HTMLElement)) {
+      return;
+    }
+
+    const panelRect = panelContent.getBoundingClientRect();
+    const itemRect = activeItem.getBoundingClientRect();
+    const itemTop = panelContent.scrollTop + (itemRect.top - panelRect.top);
+    const itemBottom = itemTop + activeItem.offsetHeight;
+    const itemCenter = itemTop + activeItem.offsetHeight / 2;
+    const maxScrollTop = Math.max(0, panelContent.scrollHeight - panelContent.clientHeight);
+    let targetTop = panelContent.scrollTop;
+
+    if (mode === 'center') {
+      targetTop = Math.max(0, Math.min(itemCenter - panelContent.clientHeight / 2, maxScrollTop));
+    } else {
+      const topEdge = panelContent.scrollTop;
+      const bottomEdge = topEdge + panelContent.clientHeight;
+      const padding = 12;
+
+      if (itemTop < topEdge + padding) {
+        targetTop = Math.max(0, itemTop - padding);
+      } else if (itemBottom > bottomEdge - padding) {
+        targetTop = Math.min(maxScrollTop, itemBottom - panelContent.clientHeight + padding);
+      } else {
+        return;
+      }
+    }
+
+    if (Math.abs(panelContent.scrollTop - targetTop) < 1) {
+      return;
+    }
+
+    panelContent.scrollTop = targetTop;
   }
 
   private scheduleCollapse(): void {

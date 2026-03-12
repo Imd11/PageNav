@@ -1,42 +1,44 @@
 /**
  * 打包脚本
- * 将构建产物打包为可发布的 Chrome 扩展
+ * 将构建产物整理为可发布的 Chrome 扩展，并输出可直接上传的 zip。
  */
 
 import { execSync } from 'child_process';
-import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'fs';
-import { join, dirname } from 'path';
+import { cpSync, mkdirSync, readFileSync, rmSync } from 'fs';
+import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(__dirname, '..');
 const distDir = join(projectRoot, 'dist');
 const packageDir = join(projectRoot, 'package');
-
-console.log('Starting package process...');
-
-// 清理旧的 package 目录
-try {
-  rmSync(packageDir, { recursive: true });
-} catch {}
-
-// 创建 package 目录
-mkdirSync(packageDir, { recursive: false });
-
-// 复制 dist 目录内容
-cpSync(distDir, packageDir, { recursive: true });
-
-// 复制 public 目录中的静态资源
 const publicDir = join(projectRoot, 'public');
-cpSync(join(publicDir, 'manifest.json'), join(packageDir, 'manifest.json'));
+const manifestPath = join(publicDir, 'manifest.json');
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+const zipFileName = `PageNav-${manifest.version}.zip`;
+const zipPath = join(projectRoot, zipFileName);
 
-// 复制 assets 目录
-mkdirSync(join(packageDir, 'assets'), { recursive: true });
+console.log(`Starting package process for v${manifest.version}...`);
+
+rmSync(packageDir, { recursive: true, force: true });
+rmSync(zipPath, { force: true });
+
+mkdirSync(packageDir, { recursive: true });
+
+cpSync(distDir, packageDir, { recursive: true });
+cpSync(manifestPath, join(packageDir, 'manifest.json'));
+
 try {
   cpSync(join(publicDir, 'assets'), join(packageDir, 'assets'), { recursive: true });
 } catch {
   console.warn('No assets directory found');
 }
 
-console.log('Package created at:', packageDir);
+execSync(`zip -qr "${zipPath}" .`, {
+  cwd: packageDir,
+  stdio: 'inherit'
+});
+
+console.log('Package directory created at:', packageDir);
+console.log('Zip created at:', zipPath);
 console.log('Done!');

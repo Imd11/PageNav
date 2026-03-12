@@ -46,8 +46,8 @@ async function handleMessage(message: MessageType): Promise<unknown> {
   }
 }
 
-// 页面卸载时清理
-window.addEventListener('unload', () => {
+// `unload` 在部分站点会被 Permissions Policy 禁用，`pagehide` 足够覆盖清理时机。
+window.addEventListener('pagehide', () => {
   pageNav.destroy();
 });
 

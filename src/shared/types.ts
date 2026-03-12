@@ -6,6 +6,7 @@ export interface OutlineItem {
   anchorId: string;
   index: number;
   elementPath?: string;
+  element?: Element;
   top?: number;
   visible?: boolean;
 }

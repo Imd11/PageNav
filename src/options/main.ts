@@ -6,14 +6,12 @@ let settings: PageNavSettings = { ...DEFAULT_SETTINGS };
 
 // DOM 元素
 const enabledToggle = document.getElementById('enabledToggle') as HTMLDivElement;
-const triggerModeSelect = document.getElementById('triggerMode') as HTMLSelectElement;
-const panelWidthInput = document.getElementById('panelWidth') as HTMLInputElement;
-const themeSelect = document.getElementById('theme') as HTMLSelectElement;
-const smoothScrollToggle = document.getElementById('smoothScrollToggle') as HTMLDivElement;
-const minHeadingsInput = document.getElementById('minHeadings') as HTMLInputElement;
-const autoHideToggle = document.getElementById('autoHideToggle') as HTMLDivElement;
+const ruleModeGroup = document.getElementById('ruleMode') as HTMLDivElement;
+const ruleModeButtons = Array.from(
+  ruleModeGroup.querySelectorAll<HTMLButtonElement>('.segment')
+);
+const ruleModeHint = document.getElementById('ruleModeHint') as HTMLSpanElement;
 const blacklistTextarea = document.getElementById('blacklist') as HTMLTextAreaElement;
-const whitelistModeToggle = document.getElementById('whitelistModeToggle') as HTMLDivElement;
 const saveBtn = document.getElementById('saveBtn') as HTMLButtonElement;
 const resetBtn = document.getElementById('resetBtn') as HTMLButtonElement;
 const toast = document.getElementById('toast') as HTMLDivElement;
@@ -53,30 +51,15 @@ function renderSettings(): void {
   // 启用状态
   updateToggle(enabledToggle, settings.enabled);
 
-  // 触发方式
-  triggerModeSelect.value = settings.triggerMode;
-
-  // 面板宽度
-  panelWidthInput.value = String(settings.panelWidth);
-
-  // 主题
-  themeSelect.value = settings.theme;
+  // 设置页沿用当前主题
   applyOptionsTheme(settings.theme);
 
-  // 平滑滚动
-  updateToggle(smoothScrollToggle, settings.smoothScroll);
+  // 规则模式
+  setRuleMode(settings.domainWhitelistMode ? 'whitelist' : 'blacklist');
+  updateRuleModeCopy();
 
-  // 最小标题数量
-  minHeadingsInput.value = String(settings.minHeadings);
-
-  // 自动隐藏
-  updateToggle(autoHideToggle, settings.autoHideWhenEmpty);
-
-  // 黑名单
+  // 站点列表
   blacklistTextarea.value = settings.domainBlacklist.join('\n');
-
-  // 白名单模式
-  updateToggle(whitelistModeToggle, settings.domainWhitelistMode);
 }
 
 /**
@@ -104,23 +87,42 @@ function handleToggleClick(el: HTMLDivElement): boolean {
  */
 function collectSettings(): PageNavSettings {
   return {
+    ...settings,
     enabled: enabledToggle.classList.contains('active'),
-    triggerMode: triggerModeSelect.value as 'hover' | 'click',
-    panelWidth: parseInt(panelWidthInput.value, 10) || 300,
-    theme: themeSelect.value as PageNavSettings['theme'],
-    smoothScroll: smoothScrollToggle.classList.contains('active'),
-    minHeadings: parseInt(minHeadingsInput.value, 10) || 2,
-    autoHideWhenEmpty: autoHideToggle.classList.contains('active'),
     domainBlacklist: blacklistTextarea.value
       .split('\n')
       .map((s) => s.trim())
       .filter((s) => s.length > 0),
-    domainWhitelistMode: whitelistModeToggle.classList.contains('active'),
+    domainWhitelistMode: getRuleMode() === 'whitelist',
   };
 }
 
 function applyOptionsTheme(theme: PageNavTheme): void {
   document.body.dataset.theme = theme;
+}
+
+function updateRuleModeCopy(): void {
+  if (getRuleMode() === 'whitelist') {
+    ruleModeHint.textContent = '只有列表中的网站会显示 PageNav。';
+    return;
+  }
+
+  ruleModeHint.textContent = '列表中的网站不会显示 PageNav。';
+}
+
+function getRuleMode(): 'blacklist' | 'whitelist' {
+  const activeButton = ruleModeButtons.find((button) => button.classList.contains('active'));
+  return activeButton?.dataset.value === 'whitelist' ? 'whitelist' : 'blacklist';
+}
+
+function setRuleMode(mode: 'blacklist' | 'whitelist'): void {
+  ruleModeButtons.forEach((button) => {
+    if (button.dataset.value === mode) {
+      button.classList.add('active');
+    } else {
+      button.classList.remove('active');
+    }
+  });
 }
 
 /**
@@ -168,11 +170,12 @@ function showToast(message: string): void {
 function bindEvents(): void {
   // 切换按钮
   enabledToggle.addEventListener('click', () => handleToggleClick(enabledToggle));
-  smoothScrollToggle.addEventListener('click', () => handleToggleClick(smoothScrollToggle));
-  autoHideToggle.addEventListener('click', () => handleToggleClick(autoHideToggle));
-  whitelistModeToggle.addEventListener('click', () => handleToggleClick(whitelistModeToggle));
-  themeSelect.addEventListener('change', () => {
-    applyOptionsTheme(themeSelect.value as PageNavTheme);
+  ruleModeButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      const mode = button.dataset.value === 'whitelist' ? 'whitelist' : 'blacklist';
+      setRuleMode(mode);
+      updateRuleModeCopy();
+    });
   });
 
   // 保存按钮

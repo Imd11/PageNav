@@ -5,14 +5,20 @@ import { logger } from '../../shared/log';
 
 /**
  * 滚动跟踪器
- * 使用 IntersectionObserver 跟踪当前可见章节
+ * 根据可视区域中的标题位置跟踪当前章节
  */
 export class ScrollTracker {
   private items: OutlineItem[] = [];
   private currentIndex = -1;
-  private observer: IntersectionObserver | null = null;
   private onHighlight?: (item: OutlineItem | null) => void;
   private scrollRoot: HTMLElement | null = null;
+  private scrollListenerTargets: Array<HTMLElement | Window> = [];
+  private scrollHandler: (() => void) | null = null;
+  private resizeHandler: (() => void) | null = null;
+  private frameId: number | null = null;
+  private navigationLockAnchorId: string | null = null;
+  private navigationLockIdleTimer: number | null = null;
+  private navigationLockMaxTimer: number | null = null;
 
   constructor(onHighlight?: (item: OutlineItem | null) => void) {
     this.onHighlight = onHighlight;
@@ -22,76 +28,43 @@ export class ScrollTracker {
    * 初始化跟踪器
    */
   init(items: OutlineItem[], analysis?: Pick<OutlineAnalysisResult, 'scrollContainerType' | 'scrollContainerSelector'>): void {
+    this.destroy();
     this.items = items;
     this.currentIndex = -1;
     this.scrollRoot = this.resolveScrollRoot(analysis);
 
-    // 清理旧的观察器
-    this.destroy();
-
-    // 创建新的观察器
-    this.createObserver();
+    this.bindPositionTracking();
+    this.updateCurrentPosition();
   }
 
   /**
-   * 创建 IntersectionObserver
+   * 绑定滚动与尺寸变化监听
    */
-  private createObserver(): void {
-    const options: IntersectionObserverInit = {
-      root: this.scrollRoot,
-      rootMargin: `-${SCROLL_CONFIG.TOP_OFFSET}px 0px -50% 0px`,
-      threshold: 0,
+  private bindPositionTracking(): void {
+    this.scrollHandler = () => {
+      if (this.navigationLockAnchorId) {
+        this.bumpNavigationLock();
+        return;
+      }
+      this.schedulePositionUpdate();
+    };
+    this.resizeHandler = () => {
+      this.schedulePositionUpdate();
     };
 
-    this.observer = new IntersectionObserver(
-      (entries) => {
-        this.handleIntersection(entries);
-      },
-      options
-    );
-
-    // 观察所有标题元素
-    this.items.forEach((item) => {
-      const element = this.getElementByAnchor(item.anchorId);
-      if (element) {
-        this.observer?.observe(element);
-      }
-    });
+    this.updateScrollListenerTargets();
+    window.addEventListener('resize', this.resizeHandler, { passive: true });
   }
 
-  /**
-   * 处理交叉观察回调
-   */
-  private handleIntersection(entries: IntersectionObserverEntry[]): void {
-    // 找出所有可见的标题
-    const visibleItems: { item: OutlineItem; ratio: number }[] = [];
-
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        const anchorId = entry.target.id;
-        const item = this.items.find((i) => i.anchorId === anchorId);
-        if (item) {
-          visibleItems.push({
-            item,
-            ratio: entry.intersectionRatio,
-          });
-        }
-      }
-    });
-
-    if (visibleItems.length === 0) {
-      // 没有可见标题，保持当前高亮或使用最后一个
-      if (this.currentIndex === -1 && this.items.length > 0) {
-        this.setCurrentItem(this.items[0]);
-      }
+  private schedulePositionUpdate(): void {
+    if (this.frameId !== null) {
       return;
     }
 
-    // 选择最接近顶部的可见标题
-    visibleItems.sort((a, b) => a.item.index - b.item.index);
-    const topItem = visibleItems[0];
-
-    this.setCurrentItem(topItem.item);
+    this.frameId = window.requestAnimationFrame(() => {
+      this.frameId = null;
+      this.updateCurrentPosition();
+    });
   }
 
   /**
@@ -123,10 +96,16 @@ export class ScrollTracker {
 
     // 计算滚动位置
     const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto';
+    if (smooth) {
+      this.lockNavigation(anchorId);
+    } else {
+      this.releaseNavigationLock();
+    }
     const runtimeScrollRoot = findScrollContainer(element);
 
-    if (runtimeScrollRoot) {
+    if (runtimeScrollRoot && runtimeScrollRoot !== this.scrollRoot) {
       this.scrollRoot = runtimeScrollRoot;
+      this.updateScrollListenerTargets();
     }
 
     if (this.scrollRoot) {
@@ -153,14 +132,28 @@ export class ScrollTracker {
   }
 
   /**
-   * 销毁观察器
+   * 销毁跟踪器
    */
   destroy(): void {
-    if (this.observer) {
-      this.observer.disconnect();
-      this.observer = null;
+    if (this.scrollHandler) {
+      this.scrollListenerTargets.forEach((target) => {
+        target.removeEventListener('scroll', this.scrollHandler as EventListener);
+      });
     }
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+    }
+    if (this.frameId !== null) {
+      window.cancelAnimationFrame(this.frameId);
+      this.frameId = null;
+    }
+    this.clearNavigationLockTimers();
+
+    this.scrollListenerTargets = [];
+    this.scrollHandler = null;
+    this.resizeHandler = null;
     this.currentIndex = -1;
+    this.navigationLockAnchorId = null;
   }
 
   /**
@@ -174,29 +167,129 @@ export class ScrollTracker {
    * 手动设置当前高亮（用于初始状态）
    */
   updateCurrentPosition(): void {
-    // 手动检测当前位置
-    let closestItem: OutlineItem | null = null;
-    let closestDistance = Infinity;
+    if (this.navigationLockAnchorId) {
+      return;
+    }
+
+    const visibleBounds = this.getVisibleBounds();
+    let lastPassedItem: OutlineItem | null = null;
 
     for (const item of this.items) {
       const element = this.getElementByAnchor(item.anchorId);
       if (!element) continue;
 
       const rect = element.getBoundingClientRect();
-      const rootTop = this.scrollRoot?.getBoundingClientRect().top ?? 0;
-      const targetTop = this.scrollRoot ? rootTop + SCROLL_CONFIG.TOP_OFFSET : SCROLL_CONFIG.TOP_OFFSET;
-      const distance = Math.abs(rect.top - targetTop);
-      const visibleBottom = this.scrollRoot?.getBoundingClientRect().bottom ?? window.innerHeight;
+      if (this.isFullyVisible(rect, visibleBounds)) {
+        this.setCurrentItem(item);
+        return;
+      }
 
-      if (distance < closestDistance && rect.top <= visibleBottom) {
-        closestDistance = distance;
-        closestItem = item;
+      if (rect.top < visibleBounds.top) {
+        lastPassedItem = item;
       }
     }
 
-    if (closestItem) {
-      this.setCurrentItem(closestItem);
+    if (lastPassedItem) {
+      this.setCurrentItem(lastPassedItem);
+      return;
     }
+
+    if (this.items.length > 0) {
+      this.setCurrentItem(this.items[0]);
+    }
+  }
+
+  private updateScrollListenerTargets(): void {
+    if (!this.scrollHandler) {
+      return;
+    }
+
+    this.scrollListenerTargets.forEach((target) => {
+      target.removeEventListener('scroll', this.scrollHandler as EventListener);
+    });
+
+    const nextTargets: Array<HTMLElement | Window> = [window];
+    if (this.scrollRoot && !nextTargets.includes(this.scrollRoot)) {
+      nextTargets.push(this.scrollRoot);
+    }
+
+    this.scrollListenerTargets = nextTargets;
+    this.scrollListenerTargets.forEach((target) => {
+      target.addEventListener('scroll', this.scrollHandler as EventListener, { passive: true });
+    });
+  }
+
+  private lockNavigation(anchorId: string): void {
+    this.navigationLockAnchorId = anchorId;
+
+    const targetItem = this.items.find((item) => item.anchorId === anchorId);
+    if (targetItem) {
+      this.setCurrentItem(targetItem);
+    }
+
+    this.bumpNavigationLock();
+    if (this.navigationLockMaxTimer !== null) {
+      window.clearTimeout(this.navigationLockMaxTimer);
+    }
+    this.navigationLockMaxTimer = window.setTimeout(() => {
+      this.releaseNavigationLock();
+    }, 1400);
+  }
+
+  private bumpNavigationLock(): void {
+    if (!this.navigationLockAnchorId) {
+      return;
+    }
+
+    if (this.navigationLockIdleTimer !== null) {
+      window.clearTimeout(this.navigationLockIdleTimer);
+    }
+    this.navigationLockIdleTimer = window.setTimeout(() => {
+      this.releaseNavigationLock();
+    }, 180);
+  }
+
+  private releaseNavigationLock(): void {
+    if (!this.navigationLockAnchorId && this.navigationLockIdleTimer === null && this.navigationLockMaxTimer === null) {
+      return;
+    }
+
+    this.navigationLockAnchorId = null;
+    this.clearNavigationLockTimers();
+    this.schedulePositionUpdate();
+  }
+
+  private clearNavigationLockTimers(): void {
+    if (this.navigationLockIdleTimer !== null) {
+      window.clearTimeout(this.navigationLockIdleTimer);
+      this.navigationLockIdleTimer = null;
+    }
+    if (this.navigationLockMaxTimer !== null) {
+      window.clearTimeout(this.navigationLockMaxTimer);
+      this.navigationLockMaxTimer = null;
+    }
+  }
+
+  private getVisibleBounds(): { top: number; bottom: number } {
+    if (this.scrollRoot) {
+      const rootRect = this.scrollRoot.getBoundingClientRect();
+      return {
+        top: Math.max(0, rootRect.top),
+        bottom: Math.min(window.innerHeight, rootRect.bottom),
+      };
+    }
+
+    return {
+      top: 0,
+      bottom: window.innerHeight,
+    };
+  }
+
+  private isFullyVisible(
+    rect: Pick<DOMRect, 'top' | 'bottom'>,
+    bounds: { top: number; bottom: number }
+  ): boolean {
+    return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
   }
 
   private resolveScrollRoot(
