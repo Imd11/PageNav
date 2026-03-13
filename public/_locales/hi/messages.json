@@ -1,0 +1,206 @@
+{
+  "extensionName": {
+    "message": "PageNav"
+  },
+  "extensionDescription": {
+    "message": "लंबे वेब पेजों पर एक फ्लोटिंग आउटलाइन जोड़ता है, ताकि आप संरचना देख सकें और सेक्शनों के बीच जल्दी जा सकें।"
+  },
+  "commandToggleOutlineDescription": {
+    "message": "मौजूदा पेज पर PageNav आउटलाइन पैनल टॉगल करें"
+  },
+  "popupPageTitle": {
+    "message": "PageNav"
+  },
+  "popupLogoAlt": {
+    "message": "PageNav लोगो"
+  },
+  "popupHeroTitle": {
+    "message": "PageNav"
+  },
+  "popupHeroSubtitle": {
+    "message": "इस पेज में नेविगेशन जोड़ें।"
+  },
+  "popupStatusLabel": {
+    "message": "इस साइट पर सक्षम"
+  },
+  "popupStatusChecking": {
+    "message": "जांच हो रही है"
+  },
+  "popupToggleAriaLabel": {
+    "message": "इस साइट के लिए PageNav टॉगल करें"
+  },
+  "popupCurrentPageTitle": {
+    "message": "वर्तमान पेज"
+  },
+  "popupCurrentPageDetecting": {
+    "message": "पता लगाया जा रहा है"
+  },
+  "popupSiteLabel": {
+    "message": "साइट"
+  },
+  "popupHeadingCountLabel": {
+    "message": "पता चले शीर्षक"
+  },
+  "popupThemeTitle": {
+    "message": "थीम"
+  },
+  "popupThemeNote": {
+    "message": ""
+  },
+  "themePaperName": {
+    "message": "Paper"
+  },
+  "themePaperTone": {
+    "message": "डिफ़ॉल्ट लाइट"
+  },
+  "themeLinenName": {
+    "message": "Linen"
+  },
+  "themeLinenTone": {
+    "message": "गरम लाइट"
+  },
+  "themeGraphiteName": {
+    "message": "Graphite"
+  },
+  "themeGraphiteTone": {
+    "message": "मुलायम डार्क"
+  },
+  "themeMidnightName": {
+    "message": "Midnight"
+  },
+  "themeMidnightTone": {
+    "message": "ठंडी डार्क"
+  },
+  "popupOpenSettings": {
+    "message": "उन्नत सेटिंग्स"
+  },
+  "popupUnknownDomain": {
+    "message": "अज्ञात"
+  },
+  "popupStatusEnabled": {
+    "message": "सक्षम"
+  },
+  "popupStatusDisabled": {
+    "message": "अक्षम"
+  },
+  "popupDisabledByGlobal": {
+    "message": "PageNav वैश्विक रूप से बंद है। इसे सेटिंग्स में चालू करें।"
+  },
+  "optionsPageTitle": {
+    "message": "PageNav सेटिंग्स"
+  },
+  "optionsHeroTitle": {
+    "message": "PageNav सेटिंग्स"
+  },
+  "optionsHeroSubtitle": {
+    "message": "एक ही जगह से एक्सटेंशन की स्थिति और उन्नत नियम नियंत्रित करें।"
+  },
+  "optionsBasicTitle": {
+    "message": "मूल सेटिंग्स"
+  },
+  "optionsEnableLabel": {
+    "message": "एक्सटेंशन सक्षम करें"
+  },
+  "optionsBlacklistLabel": {
+    "message": "ब्लैकलिस्ट साइटें"
+  },
+  "optionsWhitelistLabel": {
+    "message": "व्हाइटलिस्ट साइटें"
+  },
+  "optionsBlacklistSitesLabel": {
+    "message": "ब्लैकलिस्ट साइटें"
+  },
+  "optionsWhitelistSitesLabel": {
+    "message": "व्हाइटलिस्ट साइटें"
+  },
+  "optionsAdvancedTitle": {
+    "message": "उन्नत सेटिंग्स"
+  },
+  "optionsRuleModeLabel": {
+    "message": "नियम मोड"
+  },
+  "optionsRuleModeBlacklist": {
+    "message": "ब्लॉकलिस्ट"
+  },
+  "optionsRuleModeWhitelist": {
+    "message": "अलाउलिस्ट"
+  },
+  "optionsRuleModeBlacklistHint": {
+    "message": "इस सूची में मौजूद साइटों पर PageNav दिखाई नहीं देगा।"
+  },
+  "optionsRuleModeWhitelistHint": {
+    "message": "PageNav केवल इस सूची में मौजूद साइटों पर दिखाई देगा।"
+  },
+  "optionsShortcutLabel": {
+    "message": "शॉर्टकट"
+  },
+  "optionsShortcutHint": {
+    "message": "यह PageNav के लिए वर्तमान में असाइन किया गया शॉर्टकट दिखाता है। आप इसे ब्राउज़र की शॉर्टकट सेटिंग्स में बदल सकते हैं।"
+  },
+  "optionsShortcutButton": {
+    "message": "शॉर्टकट सेटिंग्स खोलें"
+  },
+  "optionsShortcutUnassigned": {
+    "message": "इस समय कोई शॉर्टकट असाइन नहीं है।"
+  },
+  "optionsShortcutNotSet": {
+    "message": "सेट नहीं है"
+  },
+  "optionsDomainListLabel": {
+    "message": "साइट सूची"
+  },
+  "optionsDomainInputPlaceholder": {
+    "message": "example.com"
+  },
+  "optionsDomainListPlaceholder": {
+    "message": "प्रत्येक पंक्ति में एक डोमेन, उदाहरण:\nexample.com\nnews.ycombinator.com"
+  },
+  "optionsDomainListHint": {
+    "message": "केवल सटीक hostname समर्थित हैं। यदि दोनों चाहिए हों तो www.example.com और example.com अलग-अलग जोड़ें।"
+  },
+  "optionsAddDomain": {
+    "message": "साइट जोड़ें"
+  },
+  "optionsRemoveDomain": {
+    "message": "साइट हटाएँ"
+  },
+  "optionsInvalidDomain": {
+    "message": "कृपया एक मान्य डोमेन दर्ज करें, जैसे example.com।"
+  },
+  "optionsSave": {
+    "message": "सेटिंग्स सहेजें"
+  },
+  "optionsReset": {
+    "message": "सभी सेटिंग्स रीसेट करें"
+  },
+  "optionsToastSaved": {
+    "message": "सेटिंग्स सहेजी गईं"
+  },
+  "optionsToastSaveFailed": {
+    "message": "सेटिंग्स सहेजने में विफल"
+  },
+  "optionsToastInvalidDomains": {
+    "message": "सहेजने से पहले अमान्य साइटों को ठीक करें।"
+  },
+  "optionsToastShortcutOpenFailed": {
+    "message": "शॉर्टकट बदलने के लिए chrome://extensions/shortcuts खोलें।"
+  },
+  "optionsToastReset": {
+    "message": "डिफ़ॉल्ट सेटिंग्स बहाल कर दी गईं"
+  },
+  "contentOutlineTitle": {
+    "message": "आउटलाइन"
+  },
+  "contentEmptyState": {
+    "message": "कोई आउटलाइन संरचना नहीं मिली"
+  },
+  "contentTriggerLabel": {
+    "message": "PageNav आउटलाइन खोलें"
+  },
+  "contentShortcutNoOutline": {
+    "message": "इस पेज पर कोई उपलब्ध आउटलाइन नहीं है।"
+  },
+  "contentShortcutDisabled": {
+    "message": "इस पेज पर PageNav बंद है।"
+  }
+}

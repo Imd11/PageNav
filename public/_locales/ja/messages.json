@@ -1,0 +1,206 @@
+{
+  "extensionName": {
+    "message": "PageNav"
+  },
+  "extensionDescription": {
+    "message": "長いウェブページにフローティングアウトラインを追加し、構成の確認やセクション間の移動をすばやく行えます。"
+  },
+  "commandToggleOutlineDescription": {
+    "message": "現在のページで PageNav アウトラインパネルを切り替える"
+  },
+  "popupPageTitle": {
+    "message": "PageNav"
+  },
+  "popupLogoAlt": {
+    "message": "PageNav ロゴ"
+  },
+  "popupHeroTitle": {
+    "message": "PageNav"
+  },
+  "popupHeroSubtitle": {
+    "message": "このページにナビゲーションを追加"
+  },
+  "popupStatusLabel": {
+    "message": "このサイトで有効"
+  },
+  "popupStatusChecking": {
+    "message": "確認中"
+  },
+  "popupToggleAriaLabel": {
+    "message": "このサイトで PageNav を切り替える"
+  },
+  "popupCurrentPageTitle": {
+    "message": "現在のページ"
+  },
+  "popupCurrentPageDetecting": {
+    "message": "検出中"
+  },
+  "popupSiteLabel": {
+    "message": "サイト"
+  },
+  "popupHeadingCountLabel": {
+    "message": "検出された見出し"
+  },
+  "popupThemeTitle": {
+    "message": "テーマ"
+  },
+  "popupThemeNote": {
+    "message": ""
+  },
+  "themePaperName": {
+    "message": "Paper"
+  },
+  "themePaperTone": {
+    "message": "標準ライト"
+  },
+  "themeLinenName": {
+    "message": "Linen"
+  },
+  "themeLinenTone": {
+    "message": "暖色ライト"
+  },
+  "themeGraphiteName": {
+    "message": "Graphite"
+  },
+  "themeGraphiteTone": {
+    "message": "やわらかいダーク"
+  },
+  "themeMidnightName": {
+    "message": "Midnight"
+  },
+  "themeMidnightTone": {
+    "message": "寒色ダーク"
+  },
+  "popupOpenSettings": {
+    "message": "詳細設定"
+  },
+  "popupUnknownDomain": {
+    "message": "不明"
+  },
+  "popupStatusEnabled": {
+    "message": "有効"
+  },
+  "popupStatusDisabled": {
+    "message": "無効"
+  },
+  "popupDisabledByGlobal": {
+    "message": "PageNav は全体で無効になっています。設定で有効にしてください。"
+  },
+  "optionsPageTitle": {
+    "message": "PageNav 設定"
+  },
+  "optionsHeroTitle": {
+    "message": "PageNav 設定"
+  },
+  "optionsHeroSubtitle": {
+    "message": "拡張機能の状態と詳細ルールを一か所で管理します。"
+  },
+  "optionsBasicTitle": {
+    "message": "基本設定"
+  },
+  "optionsEnableLabel": {
+    "message": "拡張機能を有効にする"
+  },
+  "optionsBlacklistLabel": {
+    "message": "ブラックリストのサイト"
+  },
+  "optionsWhitelistLabel": {
+    "message": "ホワイトリストのサイト"
+  },
+  "optionsBlacklistSitesLabel": {
+    "message": "ブラックリストのサイト"
+  },
+  "optionsWhitelistSitesLabel": {
+    "message": "ホワイトリストのサイト"
+  },
+  "optionsAdvancedTitle": {
+    "message": "詳細設定"
+  },
+  "optionsRuleModeLabel": {
+    "message": "ルールモード"
+  },
+  "optionsRuleModeBlacklist": {
+    "message": "ブロックリスト"
+  },
+  "optionsRuleModeWhitelist": {
+    "message": "許可リスト"
+  },
+  "optionsRuleModeBlacklistHint": {
+    "message": "このリストにあるサイトでは PageNav は表示されません。"
+  },
+  "optionsRuleModeWhitelistHint": {
+    "message": "PageNav はこのリストにあるサイトでのみ表示されます。"
+  },
+  "optionsShortcutLabel": {
+    "message": "ショートカット"
+  },
+  "optionsShortcutHint": {
+    "message": "現在 PageNav に割り当てられているショートカットを表示します。ブラウザのショートカット設定で変更できます。"
+  },
+  "optionsShortcutButton": {
+    "message": "ショートカット設定を開く"
+  },
+  "optionsShortcutUnassigned": {
+    "message": "現在ショートカットは割り当てられていません。"
+  },
+  "optionsShortcutNotSet": {
+    "message": "未設定"
+  },
+  "optionsDomainListLabel": {
+    "message": "サイト一覧"
+  },
+  "optionsDomainInputPlaceholder": {
+    "message": "example.com"
+  },
+  "optionsDomainListPlaceholder": {
+    "message": "1 行に 1 ドメイン、例:\nexample.com\nnews.ycombinator.com"
+  },
+  "optionsDomainListHint": {
+    "message": "完全一致の hostname のみ対応します。両方必要な場合は www.example.com と example.com を別々に追加してください。"
+  },
+  "optionsAddDomain": {
+    "message": "サイトを追加"
+  },
+  "optionsRemoveDomain": {
+    "message": "サイトを削除"
+  },
+  "optionsInvalidDomain": {
+    "message": "example.com のような有効なドメインを入力してください。"
+  },
+  "optionsSave": {
+    "message": "設定を保存"
+  },
+  "optionsReset": {
+    "message": "すべての設定をリセット"
+  },
+  "optionsToastSaved": {
+    "message": "設定を保存しました"
+  },
+  "optionsToastSaveFailed": {
+    "message": "設定の保存に失敗しました"
+  },
+  "optionsToastInvalidDomains": {
+    "message": "保存する前に無効なサイトを修正してください。"
+  },
+  "optionsToastShortcutOpenFailed": {
+    "message": "ショートカットを変更するには chrome://extensions/shortcuts を開いてください。"
+  },
+  "optionsToastReset": {
+    "message": "デフォルト設定に戻しました"
+  },
+  "contentOutlineTitle": {
+    "message": "アウトライン"
+  },
+  "contentEmptyState": {
+    "message": "アウトライン構造が見つかりませんでした"
+  },
+  "contentTriggerLabel": {
+    "message": "PageNav アウトラインを開く"
+  },
+  "contentShortcutNoOutline": {
+    "message": "このページでは利用できるアウトラインがありません。"
+  },
+  "contentShortcutDisabled": {
+    "message": "このページでは PageNav が無効です。"
+  }
+}

@@ -1,9 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "PageNav",
-  "version": "1.0.1",
-  "description": "为长内容网页自动生成右侧悬浮目录，帮助快速预览页面结构并进行章节跳转",
+  "name": "__MSG_extensionName__",
+  "version": "1.1.0",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "en",
   "permissions": [
+    "downloads",
     "storage",
     "tabs"
   ],
@@ -26,6 +28,15 @@
       "16": "assets/icon16.png",
       "32": "assets/icon32.png",
       "48": "assets/icon48.png"
+    }
+  },
+  "commands": {
+    "toggle-outline-panel": {
+      "suggested_key": {
+        "default": "Alt+N",
+        "mac": "Alt+N"
+      },
+      "description": "__MSG_commandToggleOutlineDescription__"
     }
   },
   "options_page": "src/options/index.html",

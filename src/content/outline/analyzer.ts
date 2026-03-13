@@ -11,6 +11,7 @@ import {
   getElementText,
   getElementPath,
 } from '../../shared/dom';
+import { getMessage } from '../../shared/i18n';
 import { logger } from '../../shared/log';
 
 /**
@@ -275,7 +276,7 @@ export class OutlineAnalyzer {
       return ogTitle.getAttribute('content') || '';
     }
 
-    return document.title || '目录';
+    return document.title || getMessage('contentOutlineTitle', undefined, 'Outline');
   }
 
   /**

@@ -2,10 +2,13 @@ import type { PageNavSettings, OutlineItem, SiteSettings } from '../../shared/ty
 import { OBSERVER_CONFIG, STABILITY_CONFIG } from '../../shared/constants';
 import { escapeHtml } from '../../shared/dom';
 import { debounce } from '../../shared/dom';
+import { getMessage } from '../../shared/i18n';
 import { logger } from '../../shared/log';
 import { UIShell } from '../ui/shell';
 import { OutlineAnalyzer } from '../outline/analyzer';
 import { ScrollTracker } from '../scroll/tracker';
+import { articleToMarkdown, fetchArticleFromCurrentPage } from '../export/article-extractor';
+import { buildDocumentBaseName, slugify } from '../export/files';
 
 /**
  * 页面变化观察器
@@ -126,6 +129,7 @@ export class PageNavRuntime {
   private lastSnapshot = '';
   private loadHandler: (() => void) | null = null;
   private visibilityHandler: (() => void) | null = null;
+  private isDownloading = false;
 
   constructor() {
     this.ui = new UIShell();
@@ -146,7 +150,8 @@ export class PageNavRuntime {
       minHeadings: 2,
       autoHideWhenEmpty: true,
       domainBlacklist: [],
-      domainWhitelistMode: false,
+      domainWhitelist: [],
+      activeListMode: 'none',
       theme: 'paper',
     };
   }
@@ -220,13 +225,17 @@ export class PageNavRuntime {
     }
 
     const domain = window.location.hostname;
-    const listed = this.settings.domainBlacklist.includes(domain);
+    if (
+      this.settings.activeListMode === 'blacklist' &&
+      this.settings.domainBlacklist.includes(domain)
+    ) {
+      return false;
+    }
 
-    if (this.settings.domainWhitelistMode) {
-      if (!listed) {
-        return false;
-      }
-    } else if (listed) {
+    if (
+      this.settings.activeListMode === 'whitelist' &&
+      !this.settings.domainWhitelist.includes(domain)
+    ) {
       return false;
     }
 
@@ -251,6 +260,9 @@ export class PageNavRuntime {
     this.ui.createTrigger();
     this.ui.setOutlineClickHandler((anchorId) => {
       this.tracker.scrollToAnchor(anchorId, this.settings.smoothScroll);
+    });
+    this.ui.setDownloadClickHandler(() => {
+      void this.downloadCurrentPageAsMarkdown();
     });
 
     this.isInitialized = true;
@@ -438,6 +450,106 @@ export class PageNavRuntime {
    */
   getHeadingCount(): number {
     return this.analyzer.getHeadings().length;
+  }
+
+  /**
+   * 切换当前页面目录面板的显示状态
+   */
+  toggleOutlinePanel(options: { showFeedback?: boolean } = {}): boolean {
+    if (!this.isInitialized) {
+      if (options.showFeedback) {
+        this.ui.showToast(
+          getMessage('contentShortcutDisabled', undefined, 'PageNav is disabled on this page.')
+        );
+      }
+      return false;
+    }
+
+    if (this.analyzer.getHeadings().length < this.settings.minHeadings) {
+      if (options.showFeedback) {
+        this.ui.showToast(
+          getMessage(
+            'contentShortcutNoOutline',
+            undefined,
+            'No outline available on this page.'
+          )
+        );
+      }
+      return false;
+    }
+
+    this.ui.show();
+    this.ui.toggle();
+    return true;
+  }
+
+  private async downloadCurrentPageAsMarkdown(): Promise<boolean> {
+    if (this.isDownloading) {
+      return false;
+    }
+
+    const container = this.analyzer.getContainer();
+    void container;
+
+    let result: { markdown: string; fileName: string } | null = null;
+    try {
+      const article = await fetchArticleFromCurrentPage(window.location.href);
+      const baseName = buildDocumentBaseName(slugify(article.title), new Date(article.fetchedAt));
+      result = {
+        markdown: articleToMarkdown(article),
+        fileName: `${baseName}.md`,
+      };
+    } catch (error) {
+      logger.error('Failed to extract article for markdown download:', error);
+    }
+
+    if (!result?.markdown) {
+      this.ui.showToast(
+        getMessage(
+          'contentDownloadUnavailable',
+          undefined,
+          'No readable content found on this page.'
+        )
+      );
+      return false;
+    }
+
+    this.isDownloading = true;
+
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: 'DOWNLOAD_MARKDOWN',
+        payload: {
+          markdown: result.markdown,
+          fileName: result.fileName,
+        },
+      });
+
+      if (!response?.success) {
+        throw new Error(response?.error || 'Download failed');
+      }
+
+      this.ui.showToast(
+        getMessage(
+          'contentDownloadSuccess',
+          undefined,
+          'Markdown downloaded.'
+        )
+      );
+      return true;
+    } catch (error) {
+      logger.error('Failed to download markdown:', error);
+      this.ui.showToast(
+        getMessage(
+          'contentDownloadFailed',
+          undefined,
+          'Failed to download Markdown.'
+        )
+      );
+      return false;
+    } finally {
+      this.isDownloading = false;
+    }
   }
 
   /**

@@ -1,38 +1,42 @@
-// Options 主脚本
-import type { PageNavSettings, PageNavTheme } from '../shared/types';
+import type { PageNavSettings, PageNavTheme, RuleListMode } from '../shared/types';
 import { DEFAULT_SETTINGS } from '../shared/constants';
+import { getMessage, localizeDocument } from '../shared/i18n';
 
 let settings: PageNavSettings = { ...DEFAULT_SETTINGS };
 
-// DOM 元素
 const enabledToggle = document.getElementById('enabledToggle') as HTMLDivElement;
-const ruleModeGroup = document.getElementById('ruleMode') as HTMLDivElement;
-const ruleModeButtons = Array.from(
-  ruleModeGroup.querySelectorAll<HTMLButtonElement>('.segment')
-);
-const ruleModeHint = document.getElementById('ruleModeHint') as HTMLSpanElement;
-const blacklistTextarea = document.getElementById('blacklist') as HTMLTextAreaElement;
+const blacklistRow = document.getElementById('blacklistRow') as HTMLDivElement;
+const whitelistRow = document.getElementById('whitelistRow') as HTMLDivElement;
+const blacklistOption = document.getElementById('blacklistOption') as HTMLButtonElement;
+const whitelistOption = document.getElementById('whitelistOption') as HTMLButtonElement;
+const blacklistToggle = document.getElementById('blacklistToggle') as HTMLDivElement;
+const whitelistToggle = document.getElementById('whitelistToggle') as HTMLDivElement;
+const shortcutValue = document.getElementById('shortcutValue') as HTMLSpanElement;
+const shortcutSettingsBtn = document.getElementById('shortcutSettingsBtn') as HTMLButtonElement;
+const shortcutStatusHint = document.getElementById('shortcutStatusHint') as HTMLSpanElement;
+const listEditorSection = document.getElementById('listEditorSection') as HTMLDivElement;
+const domainListFields = document.getElementById('domainListFields') as HTMLDivElement;
 const saveBtn = document.getElementById('saveBtn') as HTMLButtonElement;
+const saveIndicator = document.getElementById('saveIndicator') as HTMLSpanElement;
 const resetBtn = document.getElementById('resetBtn') as HTMLButtonElement;
 const toast = document.getElementById('toast') as HTMLDivElement;
 
-/**
- * 初始化
- */
+let blacklistEntries: string[] = [''];
+let whitelistEntries: string[] = [''];
+let blacklistErrors = new Map<number, string>();
+let whitelistErrors = new Map<number, string>();
+let shortcutDisplay = '';
+let hasUnsavedChanges = false;
+
+localizeDocument();
+
 async function init(): Promise<void> {
-  // 加载设置
-  await loadSettings();
-
-  // 渲染到表单
+  await Promise.all([loadSettings(), loadShortcutBinding()]);
   renderSettings();
-
-  // 绑定事件
   bindEvents();
+  markToggleTransitionsReady();
 }
 
-/**
- * 加载设置
- */
 async function loadSettings(): Promise<void> {
   try {
     const response = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
@@ -44,118 +48,401 @@ async function loadSettings(): Promise<void> {
   }
 }
 
-/**
- * 渲染设置到表单
- */
 function renderSettings(): void {
-  // 启用状态
   updateToggle(enabledToggle, settings.enabled);
-
-  // 设置页沿用当前主题
   applyOptionsTheme(settings.theme);
-
-  // 规则模式
-  setRuleMode(settings.domainWhitelistMode ? 'whitelist' : 'blacklist');
-  updateRuleModeCopy();
-
-  // 站点列表
-  blacklistTextarea.value = settings.domainBlacklist.join('\n');
+  renderShortcutState();
+  blacklistEntries = settings.domainBlacklist.length > 0 ? [...settings.domainBlacklist] : [''];
+  whitelistEntries = settings.domainWhitelist.length > 0 ? [...settings.domainWhitelist] : [''];
+  updateModeOptions();
+  renderActiveListEditor();
+  setDirtyState(false);
 }
 
-/**
- * 更新切换按钮状态
- */
 function updateToggle(el: HTMLDivElement, active: boolean): void {
-  if (active) {
-    el.classList.add('active');
-  } else {
-    el.classList.remove('active');
-  }
+  el.classList.toggle('active', active);
 }
 
-/**
- * 切换按钮点击处理
- */
 function handleToggleClick(el: HTMLDivElement): boolean {
   const isActive = el.classList.contains('active');
   updateToggle(el, !isActive);
   return !isActive;
 }
 
-/**
- * 从表单收集设置
- */
-function collectSettings(): PageNavSettings {
-  return {
-    ...settings,
-    enabled: enabledToggle.classList.contains('active'),
-    domainBlacklist: blacklistTextarea.value
-      .split('\n')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0),
-    domainWhitelistMode: getRuleMode() === 'whitelist',
-  };
+function setDirtyState(nextValue: boolean): void {
+  hasUnsavedChanges = nextValue;
+  saveIndicator.hidden = !hasUnsavedChanges;
 }
 
 function applyOptionsTheme(theme: PageNavTheme): void {
   document.body.dataset.theme = theme;
 }
 
-function updateRuleModeCopy(): void {
-  if (getRuleMode() === 'whitelist') {
-    ruleModeHint.textContent = '只有列表中的网站会显示 PageNav。';
-    return;
-  }
-
-  ruleModeHint.textContent = '列表中的网站不会显示 PageNav。';
+function getActiveListMode(): RuleListMode {
+  return settings.activeListMode;
 }
 
-function getRuleMode(): 'blacklist' | 'whitelist' {
-  const activeButton = ruleModeButtons.find((button) => button.classList.contains('active'));
-  return activeButton?.dataset.value === 'whitelist' ? 'whitelist' : 'blacklist';
+function setActiveListMode(mode: RuleListMode): void {
+  settings.activeListMode = mode;
 }
 
-function setRuleMode(mode: 'blacklist' | 'whitelist'): void {
-  ruleModeButtons.forEach((button) => {
-    if (button.dataset.value === mode) {
-      button.classList.add('active');
-    } else {
-      button.classList.remove('active');
-    }
+function toggleListMode(mode: Exclude<RuleListMode, 'none'>): void {
+  setActiveListMode(getActiveListMode() === mode ? 'none' : mode);
+  updateModeOptions();
+  renderActiveListEditor();
+  setDirtyState(true);
+}
+
+function updateModeOptions(): void {
+  const activeMode = getActiveListMode();
+  syncModeOption(blacklistOption, blacklistToggle, activeMode === 'blacklist', activeMode);
+  syncModeOption(whitelistOption, whitelistToggle, activeMode === 'whitelist', activeMode);
+  blacklistRow.hidden = false;
+  whitelistRow.hidden = activeMode === 'blacklist';
+}
+
+function syncModeOption(
+  option: HTMLButtonElement,
+  toggle: HTMLDivElement,
+  isActive: boolean,
+  activeMode: RuleListMode
+): void {
+  updateToggle(toggle, isActive);
+  option.classList.toggle('is-active', isActive);
+  option.classList.toggle('is-muted', activeMode !== 'none' && !isActive);
+}
+
+function markToggleTransitionsReady(): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      [enabledToggle, blacklistToggle, whitelistToggle].forEach((toggle) => {
+        toggle.classList.remove('is-pending');
+        toggle.classList.add('transitions-ready');
+      });
+    });
   });
 }
 
-/**
- * 保存设置
- */
+function collectSettings(): PageNavSettings {
+  const blacklistResult = collectDomainList(blacklistEntries);
+  const whitelistResult = collectDomainList(whitelistEntries);
+  blacklistErrors = blacklistResult.errors;
+  whitelistErrors = whitelistResult.errors;
+
+  return {
+    ...settings,
+    enabled: enabledToggle.classList.contains('active'),
+    domainBlacklist: blacklistResult.values,
+    domainWhitelist: whitelistResult.values,
+    activeListMode: getActiveListMode(),
+  };
+}
+
+function collectDomainList(entries: string[]): {
+  values: string[];
+  errors: Map<number, string>;
+} {
+  const values: string[] = [];
+  const errors = new Map<number, string>();
+
+  entries.forEach((entry, index) => {
+    const normalized = normalizeDomainEntry(entry);
+    if (!normalized) {
+      return;
+    }
+
+    if (normalized.error) {
+      errors.set(index, normalized.error);
+      return;
+    }
+
+    values.push(normalized.value);
+  });
+
+  return { values, errors };
+}
+
+function renderActiveListEditor(focusIndex?: number): void {
+  const mode = getActiveListMode();
+  if (mode === 'none') {
+    listEditorSection.hidden = true;
+    domainListFields.innerHTML = '';
+    return;
+  }
+
+  listEditorSection.hidden = false;
+  domainListFields.innerHTML = '';
+  const entries = getEntriesForMode(mode);
+  const errors = getErrorsForMode(mode);
+
+  entries.forEach((entry, index) => {
+    const item = document.createElement('div');
+    item.className = 'domain-item';
+
+    const field = document.createElement('div');
+    field.className = 'domain-field';
+
+    const input = document.createElement('input');
+    input.className = 'input';
+    input.type = 'text';
+    input.value = entry;
+    input.placeholder = getMessage('optionsDomainInputPlaceholder', undefined, 'example.com');
+    input.autocapitalize = 'off';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.addEventListener('input', () => {
+      entries[index] = input.value;
+      setDirtyState(true);
+      if (errors.has(index)) {
+        errors.delete(index);
+        renderActiveListEditor(index);
+      }
+    });
+
+    if (errors.has(index)) {
+      input.classList.add('invalid');
+    }
+
+    const error = document.createElement('div');
+    error.className = 'field-error';
+    error.textContent = errors.get(index) || '';
+    field.append(input, error);
+
+    const actions = document.createElement('div');
+    actions.className = 'domain-actions';
+
+    if (entries.length > 1 && index > 0) {
+      actions.appendChild(
+        createDomainActionButton('−', 'optionsRemoveDomain', 'Remove site', () => {
+          entries.splice(index, 1);
+          setDirtyState(true);
+          renderActiveListEditor(Math.max(0, index - 1));
+        })
+      );
+    } else {
+      actions.appendChild(createDomainActionPlaceholder());
+    }
+
+    actions.appendChild(
+      createDomainActionButton('+', 'optionsAddDomain', 'Add site', () => {
+        entries.splice(index + 1, 0, '');
+        setDirtyState(true);
+        renderActiveListEditor(index + 1);
+      })
+    );
+
+    item.append(field, actions);
+    domainListFields.appendChild(item);
+  });
+
+  if (typeof focusIndex === 'number') {
+    const inputs = domainListFields.querySelectorAll<HTMLInputElement>('input');
+    const target = inputs[focusIndex];
+    if (target) {
+      target.focus();
+      target.setSelectionRange(target.value.length, target.value.length);
+    }
+  }
+}
+
+function getEntriesForMode(mode: Exclude<RuleListMode, 'none'>): string[] {
+  return mode === 'blacklist' ? blacklistEntries : whitelistEntries;
+}
+
+function getErrorsForMode(mode: Exclude<RuleListMode, 'none'>): Map<number, string> {
+  return mode === 'blacklist' ? blacklistErrors : whitelistErrors;
+}
+
+function createDomainActionButton(
+  symbol: string,
+  messageKey: string,
+  fallbackLabel: string,
+  onClick: () => void
+): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'domain-action';
+  button.textContent = symbol;
+  const label = getMessage(messageKey, undefined, fallbackLabel);
+  button.setAttribute('aria-label', label);
+  button.setAttribute('title', label);
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function createDomainActionPlaceholder(): HTMLSpanElement {
+  const placeholder = document.createElement('span');
+  placeholder.className = 'domain-action placeholder';
+  placeholder.setAttribute('aria-hidden', 'true');
+  placeholder.textContent = '−';
+  return placeholder;
+}
+
+function normalizeDomainEntry(raw: string): { value: string; error?: string } | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (/\s/.test(trimmed)) {
+    return {
+      value: trimmed,
+      error: getMessage(
+        'optionsInvalidDomain',
+        undefined,
+        'Enter a valid domain, for example example.com.'
+      ),
+    };
+  }
+
+  try {
+    const candidate = hasScheme(trimmed) ? trimmed : `https://${trimmed}`;
+    const url = new URL(candidate);
+    const hostname = url.hostname.toLowerCase();
+
+    if (!isValidHostname(hostname)) {
+      throw new Error('Invalid hostname');
+    }
+
+    return { value: hostname };
+  } catch {
+    return {
+      value: trimmed,
+      error: getMessage(
+        'optionsInvalidDomain',
+        undefined,
+        'Enter a valid domain, for example example.com.'
+      ),
+    };
+  }
+}
+
+function hasScheme(value: string): boolean {
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(value);
+}
+
+function isValidHostname(hostname: string): boolean {
+  if (!hostname) {
+    return false;
+  }
+
+  if (hostname === 'localhost') {
+    return true;
+  }
+
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) {
+    return hostname.split('.').every((segment) => {
+      const value = Number(segment);
+      return value >= 0 && value <= 255;
+    });
+  }
+
+  const labels = hostname.split('.');
+  if (labels.length < 2) {
+    return false;
+  }
+
+  return labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+}
+
+async function loadShortcutBinding(): Promise<void> {
+  try {
+    const commands = await chrome.commands.getAll();
+    const toggleCommand = commands.find((command) => command.name === 'toggle-outline-panel');
+    shortcutDisplay = formatShortcut(toggleCommand?.shortcut || '');
+  } catch (e) {
+    console.error('Failed to load shortcuts:', e);
+    shortcutDisplay = '';
+  }
+}
+
+function formatShortcut(shortcut: string): string {
+  if (!shortcut) {
+    return '';
+  }
+
+  const labels: Record<string, string> = {
+    Ctrl: 'Ctrl',
+    Command: 'Command',
+    Shift: 'Shift',
+    Alt: 'Alt',
+    Option: 'Option',
+    MacCtrl: 'Control',
+  };
+
+  return shortcut
+    .split('+')
+    .map((part) => labels[part] || part)
+    .join(' + ');
+}
+
+function renderShortcutState(): void {
+  if (!shortcutDisplay) {
+    shortcutValue.hidden = true;
+    shortcutValue.textContent = '';
+    shortcutStatusHint.hidden = false;
+    shortcutStatusHint.textContent = getMessage(
+      'optionsShortcutUnassigned',
+      undefined,
+      'No shortcut is currently assigned.'
+    );
+    return;
+  }
+
+  shortcutValue.hidden = false;
+  shortcutValue.textContent = shortcutDisplay;
+  shortcutStatusHint.hidden = true;
+  shortcutStatusHint.textContent = '';
+}
+
 async function saveSettings(): Promise<void> {
   try {
     const newSettings = collectSettings();
+    if (blacklistErrors.size > 0 || whitelistErrors.size > 0) {
+      if (blacklistErrors.size > 0) {
+        setActiveListMode('blacklist');
+      } else if (whitelistErrors.size > 0) {
+        setActiveListMode('whitelist');
+      }
+      updateModeOptions();
+      renderActiveListEditor();
+      showToast(
+        getMessage(
+          'optionsToastInvalidDomains',
+          undefined,
+          'Fix invalid sites before saving.'
+        )
+      );
+      return;
+    }
+
     await chrome.runtime.sendMessage({
       type: 'SET_SETTINGS',
       payload: newSettings,
     });
     settings = newSettings;
-    showToast('设置已保存');
+    blacklistEntries = newSettings.domainBlacklist.length > 0 ? [...newSettings.domainBlacklist] : [''];
+    whitelistEntries = newSettings.domainWhitelist.length > 0 ? [...newSettings.domainWhitelist] : [''];
+    blacklistErrors = new Map();
+    whitelistErrors = new Map();
+    renderSettings();
+    setDirtyState(false);
+    showToast(getMessage('optionsToastSaved', undefined, 'Settings saved'));
   } catch (e) {
     console.error('Failed to save settings:', e);
-    showToast('保存失败');
+    showToast(getMessage('optionsToastSaveFailed', undefined, 'Failed to save settings'));
   }
 }
 
-/**
- * 重置设置
- */
 async function resetSettings(): Promise<void> {
   settings = { ...DEFAULT_SETTINGS };
+  blacklistErrors = new Map();
+  whitelistErrors = new Map();
   renderSettings();
   await saveSettings();
-  showToast('已重置为默认设置');
+  showToast(getMessage('optionsToastReset', undefined, 'Reset to default settings'));
 }
 
-/**
- * 显示提示
- */
 function showToast(message: string): void {
   toast.textContent = message;
   toast.classList.add('show');
@@ -164,26 +451,40 @@ function showToast(message: string): void {
   }, 2000);
 }
 
-/**
- * 绑定事件
- */
 function bindEvents(): void {
-  // 切换按钮
-  enabledToggle.addEventListener('click', () => handleToggleClick(enabledToggle));
-  ruleModeButtons.forEach((button) => {
-    button.addEventListener('click', () => {
-      const mode = button.dataset.value === 'whitelist' ? 'whitelist' : 'blacklist';
-      setRuleMode(mode);
-      updateRuleModeCopy();
-    });
+  enabledToggle.addEventListener('click', () => {
+    handleToggleClick(enabledToggle);
+    setDirtyState(true);
+  });
+  blacklistOption.addEventListener('click', () => toggleListMode('blacklist'));
+  whitelistOption.addEventListener('click', () => toggleListMode('whitelist'));
+  saveBtn.addEventListener('click', saveSettings);
+  resetBtn.addEventListener('click', resetSettings);
+
+  shortcutSettingsBtn.addEventListener('click', async () => {
+    try {
+      await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+    } catch (e) {
+      console.error('Failed to open shortcut settings:', e);
+      showToast(
+        getMessage(
+          'optionsToastShortcutOpenFailed',
+          undefined,
+          'Open chrome://extensions/shortcuts to change the shortcut.'
+        )
+      );
+    }
   });
 
-  // 保存按钮
-  saveBtn.addEventListener('click', saveSettings);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') {
+      return;
+    }
 
-  // 重置按钮
-  resetBtn.addEventListener('click', resetSettings);
+    void loadShortcutBinding().then(() => {
+      renderShortcutState();
+    });
+  });
 }
 
-// 初始化
-init();
+void init();

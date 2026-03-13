@@ -1,5 +1,6 @@
 import type { OutlineItem, PageNavSettings, PageNavTheme } from '../../shared/types';
 import { PREFIX, TRIGGER_CONFIG } from '../../shared/constants';
+import { getMessage } from '../../shared/i18n';
 
 /**
  * UI Shell - Shadow DOM 容器管理
@@ -11,8 +12,10 @@ export class UIShell {
   private isExpanded = false;
   private activeAnchorId: string | null = null;
   private activeRevealTimers: number[] = [];
+  private toastTimer: number | null = null;
   private onToggle?: (expanded: boolean) => void;
   private outlineClickHandler?: (anchorId: string) => void;
+  private downloadClickHandler?: () => void;
   private triggerMode: PageNavSettings['triggerMode'] = 'hover';
   private theme: PageNavTheme = 'paper';
   private collapseTimer: number | null = null;
@@ -139,6 +142,11 @@ export class UIShell {
         display: none;
       }
 
+      :host(.toast-only) .${PREFIX}-trigger,
+      :host(.toast-only) .${PREFIX}-panel {
+        display: none;
+      }
+
       .${PREFIX}-trigger {
         position: absolute;
         right: 14px;
@@ -201,16 +209,19 @@ export class UIShell {
       }
 
       .${PREFIX}-panel-header {
+        position: relative;
         display: flex;
         align-items: flex-start;
         justify-content: flex-start;
         gap: 12px;
-        padding: 14px 16px 10px;
+        padding: 14px 56px 10px 16px;
         border-bottom: 1px solid var(--${PREFIX}-panel-border);
         flex-shrink: 0;
       }
 
       .${PREFIX}-panel-title {
+        flex: 1 1 auto;
+        min-width: 0;
         font-size: 15px;
         font-weight: 600;
         color: var(--${PREFIX}-title);
@@ -218,6 +229,46 @@ export class UIShell {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+
+      .${PREFIX}-panel-action {
+        position: absolute;
+        top: 12px;
+        right: 14px;
+        z-index: 2;
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        border-radius: 10px;
+        border: 1px solid var(--${PREFIX}-panel-border);
+        background: rgba(255, 255, 255, 0.28);
+        color: var(--${PREFIX}-muted);
+        cursor: pointer;
+        transition: background 150ms ease, color 150ms ease, transform 150ms ease, border-color 150ms ease;
+      }
+
+      .${PREFIX}-panel-action:hover {
+        background: var(--${PREFIX}-hover-bg);
+        color: var(--${PREFIX}-title);
+        border-color: var(--${PREFIX}-muted-soft);
+        transform: translateY(-1px);
+      }
+
+      .${PREFIX}-panel-action:active {
+        transform: translateY(0);
+      }
+
+      .${PREFIX}-panel-action svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
 
       .${PREFIX}-panel-content {
@@ -282,6 +333,30 @@ export class UIShell {
         text-align: center;
         color: var(--${PREFIX}-muted);
         font-size: 12px;
+      }
+
+      .${PREFIX}-toast {
+        position: absolute;
+        right: 16px;
+        bottom: 20px;
+        max-width: min(280px, calc(100vw - 40px));
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: rgba(36, 30, 25, 0.94);
+        color: rgba(248, 243, 236, 0.96);
+        font-size: 12px;
+        line-height: 1.4;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 160ms ease, transform 180ms ease;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .${PREFIX}-toast.show {
+        opacity: 1;
+        transform: translateY(0);
       }
 
       /* 滚动条样式 */
@@ -421,7 +496,12 @@ export class UIShell {
       panel.className = `${PREFIX}-panel`;
       panel.innerHTML = `
         <div class="${PREFIX}-panel-header">
-          <h2 class="${PREFIX}-panel-title">${pageTitle || '目录'}</h2>
+          <h2 class="${PREFIX}-panel-title">${pageTitle || this.getDefaultTitle()}</h2>
+          <button class="${PREFIX}-panel-action" type="button" aria-label="${this.escapeAttr(
+            this.getDownloadButtonLabel()
+          )}" title="${this.escapeAttr(this.getDownloadButtonLabel())}">
+            ${this.getDownloadIconMarkup()}
+          </button>
         </div>
         <div class="${PREFIX}-panel-content">
           <ul class="${PREFIX}-outline">${outlineItems}</ul>
@@ -437,7 +517,7 @@ export class UIShell {
       // 更新面板内容
       const title = panel.querySelector(`.${PREFIX}-panel-title`);
       const outline = panel.querySelector(`.${PREFIX}-outline`);
-      if (title) title.textContent = pageTitle || '目录';
+      if (title) title.textContent = pageTitle || this.getDefaultTitle();
       if (outline) outline.innerHTML = outlineItems;
     }
 
@@ -478,6 +558,13 @@ export class UIShell {
 
     panel.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
+      const downloadButton = target.closest(`.${PREFIX}-panel-action`);
+      if (downloadButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.downloadClickHandler?.();
+        return;
+      }
       const item = target.closest(`.${PREFIX}-outline-item`);
       const anchorId = item?.getAttribute('data-anchor');
       if (anchorId) {
@@ -491,6 +578,10 @@ export class UIShell {
    */
   setOutlineClickHandler(handler: (anchorId: string) => void): void {
     this.outlineClickHandler = handler;
+  }
+
+  setDownloadClickHandler(handler: () => void): void {
+    this.downloadClickHandler = handler;
   }
 
   /**
@@ -528,7 +619,10 @@ export class UIShell {
 
     let panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
     if (!panel) {
-      this.renderPanel('目录', `<div class="${PREFIX}-empty">未检测到目录结构</div>`);
+      this.renderPanel(
+        this.getDefaultTitle(),
+        `<div class="${PREFIX}-empty">${this.getEmptyStateMessage()}</div>`
+      );
     } else {
       const outline = panel.querySelector(`.${PREFIX}-outline`);
       if (outline) {
@@ -536,7 +630,7 @@ export class UIShell {
           outline.style.paddingTop = '0px';
           outline.style.paddingBottom = '0px';
         }
-        outline.innerHTML = `<div class="${PREFIX}-empty">未检测到目录结构</div>`;
+        outline.innerHTML = `<div class="${PREFIX}-empty">${this.getEmptyStateMessage()}</div>`;
       }
     }
   }
@@ -553,6 +647,9 @@ export class UIShell {
     const trigger = document.createElement('div');
     trigger.className = `${PREFIX}-trigger`;
     trigger.innerHTML = this.getFallbackPreviewMarkup();
+    trigger.setAttribute('role', 'button');
+    trigger.setAttribute('aria-label', this.getTriggerLabel());
+    trigger.setAttribute('title', this.getTriggerLabel());
 
     trigger.addEventListener('click', () => {
       if (this.triggerMode === 'click') {
@@ -591,6 +688,52 @@ export class UIShell {
     this.container?.classList.add('hidden');
   }
 
+  showToast(message: string): void {
+    if (!message) {
+      return;
+    }
+
+    if (!this.shadowRoot || !this.container) {
+      this.init();
+    }
+
+    if (!this.shadowRoot || !this.container) {
+      return;
+    }
+
+    const wasHidden = this.container.classList.contains('hidden');
+    const wasToastOnly = this.container.classList.contains('toast-only');
+    if (this.container.classList.contains('hidden')) {
+      this.container.classList.remove('hidden');
+      this.container.classList.add('toast-only');
+    } else if (wasToastOnly) {
+      this.container.classList.add('toast-only');
+    }
+
+    let toast = this.shadowRoot.querySelector(`.${PREFIX}-toast`) as HTMLDivElement | null;
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = `${PREFIX}-toast`;
+      this.shadowRoot.appendChild(toast);
+    }
+
+    toast.textContent = message;
+    toast.classList.add('show');
+
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+    }
+
+    this.toastTimer = window.setTimeout(() => {
+      toast?.classList.remove('show');
+      if (wasHidden || wasToastOnly) {
+        this.container?.classList.remove('toast-only');
+        this.container?.classList.add('hidden');
+      }
+      this.toastTimer = null;
+    }, 1800);
+  }
+
   private scheduleActiveItemReveal(mode: 'nearest' | 'center'): void {
     if (!this.shadowRoot || !this.activeAnchorId || !this.isExpanded) {
       return;
@@ -617,6 +760,36 @@ export class UIShell {
       window.clearTimeout(timer);
     });
     this.activeRevealTimers = [];
+  }
+
+  private getDefaultTitle(): string {
+    return getMessage('contentOutlineTitle', undefined, 'Outline');
+  }
+
+  private getEmptyStateMessage(): string {
+    return getMessage('contentEmptyState', undefined, 'No outline structure detected');
+  }
+
+  private getTriggerLabel(): string {
+    return getMessage('contentTriggerLabel', undefined, 'Open PageNav outline');
+  }
+
+  private getDownloadButtonLabel(): string {
+    return getMessage(
+      'contentDownloadMarkdown',
+      undefined,
+      'Download this page as Markdown'
+    );
+  }
+
+  private getDownloadIconMarkup(): string {
+    return `
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M10 3.5v7.25"></path>
+        <path d="m6.8 8.75 3.2 3.35 3.2-3.35"></path>
+        <path d="M4.5 14.5h11"></path>
+      </svg>
+    `;
   }
 
   private syncActiveItemVisibility(mode: 'nearest' | 'center'): void {
@@ -714,6 +887,10 @@ export class UIShell {
    */
   destroy(): void {
     this.cancelScheduledCollapse();
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
     if (this.container) {
       this.container.remove();
       this.container = null;

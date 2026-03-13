@@ -24,6 +24,7 @@ export interface OutlineAnalysisResult {
 }
 
 export type PageNavTheme = 'paper' | 'linen' | 'graphite' | 'midnight';
+export type RuleListMode = 'none' | 'blacklist' | 'whitelist';
 
 // 用户设置
 export interface PageNavSettings {
@@ -34,7 +35,8 @@ export interface PageNavSettings {
   minHeadings: number;
   autoHideWhenEmpty: boolean;
   domainBlacklist: string[];
-  domainWhitelistMode: boolean;
+  domainWhitelist: string[];
+  activeListMode: RuleListMode;
   theme: PageNavTheme;
 }
 
@@ -50,9 +52,11 @@ export type MessageType =
   | { type: 'SET_SETTINGS'; payload: Partial<PageNavSettings> }
   | { type: 'GET_SITE_SETTINGS'; payload: { domain: string } }
   | { type: 'SET_SITE_SETTINGS'; payload: SiteSettings }
+  | { type: 'DOWNLOAD_MARKDOWN'; payload: { markdown: string; fileName: string } }
   | { type: 'GET_HEADING_COUNT' }
   | { type: 'GET_ANALYSIS_RESULT'; payload: { tabId: number } }
-  | { type: 'REFRESH_OUTLINE' };
+  | { type: 'REFRESH_OUTLINE' }
+  | { type: 'TOGGLE_OUTLINE_PANEL' };
 
 export interface MessageResponse<T = unknown> {
   success: boolean;
@@ -69,6 +73,7 @@ export const DEFAULT_SETTINGS: PageNavSettings = {
   minHeadings: 2,
   autoHideWhenEmpty: true,
   domainBlacklist: [],
-  domainWhitelistMode: false,
+  domainWhitelist: [],
+  activeListMode: 'none',
   theme: 'paper',
 };

@@ -34,6 +34,12 @@ try {
   console.warn('No assets directory found');
 }
 
+try {
+  cpSync(join(publicDir, '_locales'), join(packageDir, '_locales'), { recursive: true });
+} catch {
+  console.warn('No _locales directory found');
+}
+
 execSync(`zip -qr "${zipPath}" .`, {
   cwd: packageDir,
   stdio: 'inherit'

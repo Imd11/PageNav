@@ -1,0 +1,206 @@
+{
+  "extensionName": {
+    "message": "PageNav"
+  },
+  "extensionDescription": {
+    "message": "為長篇網頁加入浮動目錄，幫助你快速預覽頁面結構並跳轉到對應章節。"
+  },
+  "commandToggleOutlineDescription": {
+    "message": "切換目前頁面的 PageNav 目錄面板"
+  },
+  "popupPageTitle": {
+    "message": "PageNav"
+  },
+  "popupLogoAlt": {
+    "message": "PageNav 標誌"
+  },
+  "popupHeroTitle": {
+    "message": "PageNav"
+  },
+  "popupHeroSubtitle": {
+    "message": "為目前頁面加入導覽目錄"
+  },
+  "popupStatusLabel": {
+    "message": "在此網站啟用"
+  },
+  "popupStatusChecking": {
+    "message": "檢查中"
+  },
+  "popupToggleAriaLabel": {
+    "message": "切換此網站的 PageNav 啟用狀態"
+  },
+  "popupCurrentPageTitle": {
+    "message": "目前頁面"
+  },
+  "popupCurrentPageDetecting": {
+    "message": "偵測中"
+  },
+  "popupSiteLabel": {
+    "message": "網站"
+  },
+  "popupHeadingCountLabel": {
+    "message": "偵測到的標題"
+  },
+  "popupThemeTitle": {
+    "message": "主題"
+  },
+  "popupThemeNote": {
+    "message": ""
+  },
+  "themePaperName": {
+    "message": "Paper"
+  },
+  "themePaperTone": {
+    "message": "預設淺色"
+  },
+  "themeLinenName": {
+    "message": "Linen"
+  },
+  "themeLinenTone": {
+    "message": "暖色淺色"
+  },
+  "themeGraphiteName": {
+    "message": "Graphite"
+  },
+  "themeGraphiteTone": {
+    "message": "柔和深色"
+  },
+  "themeMidnightName": {
+    "message": "Midnight"
+  },
+  "themeMidnightTone": {
+    "message": "冷色深色"
+  },
+  "popupOpenSettings": {
+    "message": "進階設定"
+  },
+  "popupUnknownDomain": {
+    "message": "未知網站"
+  },
+  "popupStatusEnabled": {
+    "message": "已啟用"
+  },
+  "popupStatusDisabled": {
+    "message": "已停用"
+  },
+  "popupDisabledByGlobal": {
+    "message": "PageNav 已全域停用，請到設定頁開啟。"
+  },
+  "optionsPageTitle": {
+    "message": "PageNav 設定"
+  },
+  "optionsHeroTitle": {
+    "message": "PageNav 設定"
+  },
+  "optionsHeroSubtitle": {
+    "message": "在同一處統一控制擴充功能狀態與進階規則。"
+  },
+  "optionsBasicTitle": {
+    "message": "基本設定"
+  },
+  "optionsEnableLabel": {
+    "message": "啟用擴充功能"
+  },
+  "optionsBlacklistLabel": {
+    "message": "黑名單網站"
+  },
+  "optionsWhitelistLabel": {
+    "message": "白名單網站"
+  },
+  "optionsBlacklistSitesLabel": {
+    "message": "黑名單網站"
+  },
+  "optionsWhitelistSitesLabel": {
+    "message": "白名單網站"
+  },
+  "optionsAdvancedTitle": {
+    "message": "進階設定"
+  },
+  "optionsRuleModeLabel": {
+    "message": "規則模式"
+  },
+  "optionsRuleModeBlacklist": {
+    "message": "封鎖清單"
+  },
+  "optionsRuleModeWhitelist": {
+    "message": "允許清單"
+  },
+  "optionsRuleModeBlacklistHint": {
+    "message": "PageNav 不會顯示在這個清單中的網站。"
+  },
+  "optionsRuleModeWhitelistHint": {
+    "message": "PageNav 只會顯示在這個清單中的網站。"
+  },
+  "optionsShortcutLabel": {
+    "message": "快捷鍵"
+  },
+  "optionsShortcutHint": {
+    "message": "顯示目前實際綁定的快捷鍵。可在瀏覽器快捷鍵設定中修改。"
+  },
+  "optionsShortcutButton": {
+    "message": "開啟快捷鍵設定"
+  },
+  "optionsShortcutUnassigned": {
+    "message": "目前沒有分配快捷鍵。"
+  },
+  "optionsShortcutNotSet": {
+    "message": "未設定"
+  },
+  "optionsDomainListLabel": {
+    "message": "網站清單"
+  },
+  "optionsDomainInputPlaceholder": {
+    "message": "example.com"
+  },
+  "optionsDomainListPlaceholder": {
+    "message": "每行一個網域，例如：\nexample.com\nnews.ycombinator.com"
+  },
+  "optionsDomainListHint": {
+    "message": "僅支援精確 hostname 比對；若需要同時匹配，請分別加入 www.example.com 與 example.com。"
+  },
+  "optionsAddDomain": {
+    "message": "新增網站"
+  },
+  "optionsRemoveDomain": {
+    "message": "刪除網站"
+  },
+  "optionsInvalidDomain": {
+    "message": "請輸入有效網域，例如 example.com。"
+  },
+  "optionsSave": {
+    "message": "儲存設定"
+  },
+  "optionsReset": {
+    "message": "恢復預設設定"
+  },
+  "optionsToastSaved": {
+    "message": "設定已儲存"
+  },
+  "optionsToastSaveFailed": {
+    "message": "儲存失敗"
+  },
+  "optionsToastInvalidDomains": {
+    "message": "請先修正無效網站後再儲存。"
+  },
+  "optionsToastShortcutOpenFailed": {
+    "message": "請打開 chrome://extensions/shortcuts 修改快捷鍵。"
+  },
+  "optionsToastReset": {
+    "message": "已恢復為預設設定"
+  },
+  "contentOutlineTitle": {
+    "message": "目錄"
+  },
+  "contentEmptyState": {
+    "message": "未偵測到目錄結構"
+  },
+  "contentTriggerLabel": {
+    "message": "開啟 PageNav 目錄"
+  },
+  "contentShortcutNoOutline": {
+    "message": "目前頁面沒有可用目錄。"
+  },
+  "contentShortcutDisabled": {
+    "message": "PageNav 已在目前頁面停用。"
+  }
+}

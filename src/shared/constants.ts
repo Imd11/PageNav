@@ -92,17 +92,17 @@ export const DEFAULT_SETTINGS = {
   minHeadings: 2,
   autoHideWhenEmpty: true,
   domainBlacklist: [] as string[],
-  domainWhitelistMode: false,
+  domainWhitelist: [] as string[],
+  activeListMode: 'none' as const,
   theme: 'paper' as const,
 };
 
 export const THEME_OPTIONS: Array<{
   value: PageNavTheme;
-  label: string;
   mode: 'light' | 'dark';
 }> = [
-  { value: 'paper', label: 'Paper', mode: 'light' },
-  { value: 'linen', label: 'Linen', mode: 'light' },
-  { value: 'graphite', label: 'Graphite', mode: 'dark' },
-  { value: 'midnight', label: 'Midnight', mode: 'dark' },
+  { value: 'paper', mode: 'light' },
+  { value: 'linen', mode: 'light' },
+  { value: 'graphite', mode: 'dark' },
+  { value: 'midnight', mode: 'dark' },
 ];

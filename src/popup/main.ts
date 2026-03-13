@@ -1,5 +1,6 @@
 import type { PageNavTheme } from '../shared/types';
 import { DEFAULT_SETTINGS, THEME_OPTIONS } from '../shared/constants';
+import { getMessage, localizeDocument } from '../shared/i18n';
 
 let isEnabled = true;
 let isGloballyEnabled = true;
@@ -8,11 +9,10 @@ let currentTheme: PageNavTheme = DEFAULT_SETTINGS.theme;
 
 const toggleEl = document.getElementById('toggle') as HTMLDivElement;
 const domainEl = document.getElementById('domain') as HTMLSpanElement;
-const headingCountEl = document.getElementById('headingCount') as HTMLSpanElement;
 const settingsLink = document.getElementById('settingsLink') as HTMLAnchorElement;
-const domainStatusEl = document.getElementById('domainStatus') as HTMLDivElement;
-const domainHintEl = document.getElementById('domainHint') as HTMLDivElement;
 const themeGrid = document.getElementById('themeGrid') as HTMLDivElement;
+
+localizeDocument();
 
 async function init(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -21,16 +21,14 @@ async function init(): Promise<void> {
       const url = new URL(tab.url);
       currentDomain = url.hostname;
       domainEl.textContent = currentDomain;
-      domainHintEl.textContent = currentDomain;
     } catch {
-      domainEl.textContent = 'unknown';
-      domainHintEl.textContent = 'unknown';
+      const unknownDomain = getMessage('popupUnknownDomain', undefined, 'Unknown');
+      domainEl.textContent = unknownDomain;
     }
   }
 
   await loadSettings();
   await loadSiteSettings();
-  await fetchHeadingCount();
   renderThemeSelection();
   bindEvents();
 }
@@ -73,8 +71,15 @@ async function loadSiteSettings(): Promise<void> {
 
 function updateToggleUI(): void {
   toggleEl.classList.toggle('active', isEnabled);
-  domainStatusEl.textContent = isEnabled ? '已启用' : '已停用';
-  toggleEl.title = isGloballyEnabled ? '' : '全局已禁用，请在设置页开启';
+  toggleEl.classList.toggle('disabled', !isGloballyEnabled);
+  toggleEl.setAttribute('aria-disabled', String(!isGloballyEnabled));
+  toggleEl.title = isGloballyEnabled
+    ? ''
+    : getMessage(
+        'popupDisabledByGlobal',
+        undefined,
+        'PageNav is disabled globally. Enable it in Settings.'
+      );
 }
 
 function applyPopupTheme(theme: PageNavTheme): void {
@@ -86,18 +91,6 @@ function renderThemeSelection(): void {
   chips.forEach((chip) => {
     chip.classList.toggle('active', chip.dataset.theme === currentTheme);
   });
-}
-
-async function fetchHeadingCount(): Promise<void> {
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab?.id) {
-      const response = await chrome.tabs.sendMessage(tab.id, { type: 'GET_HEADING_COUNT' });
-      headingCountEl.textContent = String(response?.count || 0);
-    }
-  } catch {
-    headingCountEl.textContent = '0';
-  }
 }
 
 async function saveTheme(theme: PageNavTheme): Promise<void> {
@@ -112,7 +105,12 @@ async function saveTheme(theme: PageNavTheme): Promise<void> {
 
 function bindEvents(): void {
   toggleEl.addEventListener('click', async () => {
+    if (!isGloballyEnabled) {
+      return;
+    }
+
     try {
+      toggleEl.classList.add('animate');
       const nextEnabled = !isEnabled;
       isEnabled = nextEnabled;
       updateToggleUI();
@@ -125,8 +123,6 @@ function bindEvents(): void {
         type: 'SET_SITE_SETTINGS',
         payload: { domain: currentDomain, enabled: nextEnabled },
       });
-
-      setTimeout(fetchHeadingCount, 300);
     } catch (e) {
       console.error('Failed to save settings:', e);
       await loadSiteSettings();

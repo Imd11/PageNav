@@ -27,35 +27,36 @@
   <circle cx="110" cy="51" r="6" fill="#E6DCD1"/>
   <rect x="148" y="40" width="380" height="22" rx="11" fill="#EFE9E2"/>
 
-  <text x="122" y="126" fill="#23201C" font-family="Arial, sans-serif" font-size="38" font-weight="700">Read long pages with instant outline navigation</text>
-  <text x="122" y="164" fill="#6A6258" font-family="Arial, sans-serif" font-size="20">PageNav adds a lightweight floating outline to the right side of the page.</text>
+  <text x="122" y="126" fill="#1E1915" font-family="Arial, sans-serif" font-size="46" font-weight="700">Read long pages with instant outline navigation</text>
+  <text x="122" y="170" fill="#4E463E" font-family="Arial, sans-serif" font-size="24" font-weight="600">PageNav adds a lightweight floating outline to the right side of the page.</text>
 
-  <text x="122" y="236" fill="#23201C" font-family="Arial, sans-serif" font-size="26" font-weight="700">Why it helps</text>
-  <text x="122" y="278" fill="#4C453D" font-family="Arial, sans-serif" font-size="20">- Preview structure before you scroll</text>
-  <text x="122" y="314" fill="#4C453D" font-family="Arial, sans-serif" font-size="20">- Jump directly to the section you need</text>
-  <text x="122" y="350" fill="#4C453D" font-family="Arial, sans-serif" font-size="20">- Keep context with current-section highlighting</text>
+  <text x="122" y="244" fill="#1E1915" font-family="Arial, sans-serif" font-size="30" font-weight="700">Why it helps</text>
+  <text x="122" y="292" fill="#312B25" font-family="Arial, sans-serif" font-size="24" font-weight="600">- Preview structure before you scroll</text>
+  <text x="122" y="332" fill="#312B25" font-family="Arial, sans-serif" font-size="24" font-weight="600">- Jump directly to the section you need</text>
+  <text x="122" y="372" fill="#312B25" font-family="Arial, sans-serif" font-size="24" font-weight="600">- Keep context with current-section highlighting</text>
 
-  <text x="122" y="432" fill="#23201C" font-family="Arial, sans-serif" font-size="26" font-weight="700">PageNav in action</text>
+  <text x="122" y="454" fill="#1E1915" font-family="Arial, sans-serif" font-size="30" font-weight="700">PageNav in action</text>
   <rect x="914" y="164" width="24" height="110" rx="12" fill="#FFFFFF"/>
   <rect x="918" y="194" width="16" height="6" rx="3" fill="#544D45"/>
   <rect x="920" y="210" width="14" height="6" rx="3" fill="#8B837A"/>
   <rect x="922" y="226" width="12" height="6" rx="3" fill="#B7AEA5"/>
   <rect x="924" y="242" width="10" height="6" rx="3" fill="#D1C8BF"/>
 
-  <rect x="942" y="136" width="250" height="420" rx="20" fill="#F7F3EE" stroke="#DDD3C8"/>
-  <text x="970" y="182" fill="#2A241E" font-family="Arial, sans-serif" font-size="26" font-weight="700">Article Outline</text>
-  <rect x="970" y="212" width="180" height="38" rx="12" fill="#E4DDD5"/>
-  <text x="998" y="236" fill="#5A5249" font-family="Arial, sans-serif" font-size="16" font-weight="700">Overview</text>
-  <text x="978" y="290" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">1. Problem</text>
-  <text x="978" y="330" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">2. Trigger Design</text>
-  <text x="978" y="370" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">3. Hover Panel</text>
-  <text x="978" y="410" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">4. Theme Support</text>
-  <text x="978" y="450" fill="#5A5249" font-family="Arial, sans-serif" font-size="18">5. Review Notes</text>
+  <rect x="942" y="136" width="258" height="434" rx="20" fill="#F7F3EE" stroke="#DDD3C8"/>
+  <text x="970" y="186" fill="#1F1914" font-family="Arial, sans-serif" font-size="30" font-weight="700">Article Outline</text>
+  <rect x="970" y="218" width="188" height="42" rx="12" fill="#E4DDD5"/>
+  <text x="1000" y="245" fill="#463F37" font-family="Arial, sans-serif" font-size="18" font-weight="700">Overview</text>
+  <text x="978" y="304" fill="#312B25" font-family="Arial, sans-serif" font-size="22" font-weight="600">1. Problem</text>
+  <text x="978" y="348" fill="#312B25" font-family="Arial, sans-serif" font-size="22" font-weight="600">2. Trigger Design</text>
+  <text x="978" y="392" fill="#312B25" font-family="Arial, sans-serif" font-size="22" font-weight="600">3. Hover Panel</text>
+  <text x="978" y="436" fill="#312B25" font-family="Arial, sans-serif" font-size="22" font-weight="600">4. Theme Support</text>
+  <text x="978" y="480" fill="#312B25" font-family="Arial, sans-serif" font-size="22" font-weight="600">5. Review Notes</text>
 
-  <rect x="102" y="560" width="72" height="72" rx="20" fill="#FFFFFF" stroke="url(#logoBg)" stroke-width="10"/>
-  <rect x="126" y="585" width="36" height="8" rx="4" fill="url(#line1)"/>
-  <rect x="136" y="607" width="26" height="8" rx="4" fill="url(#line2)"/>
-  <rect x="146" y="629" width="16" height="8" rx="4" fill="url(#line3)"/>
-  <text x="196" y="604" fill="#23201C" font-family="Arial, sans-serif" font-size="28" font-weight="700">PageNav</text>
-  <text x="196" y="634" fill="#6A6258" font-family="Arial, sans-serif" font-size="18">Floating outline for long-form pages</text>
+  <rect x="102" y="560" width="72" height="72" fill="url(#logoBg)"/>
+  <rect x="112" y="570" width="52" height="52" fill="#F7F5F2"/>
+  <rect x="126" y="585" width="36" height="8" fill="url(#line1)"/>
+  <rect x="138" y="607" width="24" height="8" fill="url(#line2)"/>
+  <rect x="148" y="629" width="14" height="8" fill="url(#line3)"/>
+  <text x="196" y="604" fill="#1E1915" font-family="Arial, sans-serif" font-size="32" font-weight="700">PageNav</text>
+  <text x="196" y="638" fill="#4E463E" font-family="Arial, sans-serif" font-size="20" font-weight="600">Floating outline for long-form pages</text>
 </svg>

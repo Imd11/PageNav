@@ -12,6 +12,12 @@ chrome.runtime.onInstalled.addListener((details) => {
   logger.info('Extension installed:', details.reason);
 });
 
+chrome.commands.onCommand.addListener((command) => {
+  void handleCommand(command).catch((error) => {
+    logger.error('Command handling error:', error);
+  });
+});
+
 // 消息处理
 chrome.runtime.onMessage.addListener(
   (
@@ -55,9 +61,49 @@ async function handleMessage(message: MessageType): Promise<MessageResponse> {
       return { success: true };
     }
 
+    case 'DOWNLOAD_MARKDOWN': {
+      await downloadMarkdownFile(message.payload.markdown, message.payload.fileName);
+      return { success: true };
+    }
+
     default:
       return { success: false, error: 'Unknown message type' };
   }
 }
 
+async function handleCommand(command: string): Promise<void> {
+  switch (command) {
+    case 'toggle-outline-panel':
+      await sendMessageToActiveTab({ type: 'TOGGLE_OUTLINE_PANEL' });
+      break;
+    default:
+      logger.debug(`Unhandled command: ${command}`);
+  }
+}
+
+async function sendMessageToActiveTab(message: MessageType): Promise<void> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id) {
+    logger.debug('No active tab available for command message');
+    return;
+  }
+
+  try {
+    await chrome.tabs.sendMessage(tab.id, message);
+  } catch (error) {
+    logger.debug('Unable to reach active tab for command message', error);
+  }
+}
+
 logger.info('Background service worker started');
+
+async function downloadMarkdownFile(markdown: string, fileName: string): Promise<void> {
+  const url = `data:text/markdown;charset=utf-8,${encodeURIComponent(markdown)}`;
+
+  await chrome.downloads.download({
+    url,
+    filename: fileName,
+    saveAs: false,
+    conflictAction: 'uniquify',
+  });
+}

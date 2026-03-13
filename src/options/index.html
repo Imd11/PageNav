@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PageNav 设置</title>
+  <title data-i18n="optionsPageTitle">PageNav 设置</title>
   <style>
     :root {
       --page-bg: #f4efe7;
@@ -91,7 +91,7 @@
     }
 
     .container {
-      max-width: 760px;
+      max-width: 680px;
       margin: 0 auto;
     }
 
@@ -144,9 +144,18 @@
     .card-title {
       margin-bottom: 16px;
       padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
       font-size: 16px;
       font-weight: 700;
+    }
+
+    .section-split {
+      margin-top: 18px;
+      padding-top: 20px;
+    }
+
+    #listEditorSection.section-split {
+      margin-top: 8px;
+      padding-top: 12px;
     }
 
     .form-group {
@@ -176,10 +185,51 @@
       margin-bottom: 0;
     }
 
+    .form-label.prominent {
+      font-size: 16px;
+    }
+
+    .setting-row {
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
     .form-hint {
       margin-top: 6px;
       font-size: 12px;
       color: var(--muted);
+    }
+
+    .shortcut-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .shortcut-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-inline {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+      transition: transform 160ms ease, background 160ms ease, opacity 160ms ease;
+      flex-shrink: 0;
+    }
+
+    .btn-inline:hover {
+      transform: translateY(-1px);
+      background: var(--soft);
+      opacity: 0.95;
     }
 
     .toggle {
@@ -190,7 +240,6 @@
       border-radius: 999px;
       background: var(--soft);
       cursor: pointer;
-      transition: background 180ms ease, border-color 180ms ease;
     }
 
     .toggle::after {
@@ -203,6 +252,13 @@
       border-radius: 50%;
       background: var(--panel-strong);
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .toggle.transitions-ready {
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .toggle.transitions-ready::after {
       transition: transform 180ms ease;
     }
 
@@ -213,6 +269,11 @@
 
     .toggle.active::after {
       transform: translateX(20px);
+    }
+
+    .toggle.is-pending {
+      opacity: 0;
+      pointer-events: none;
     }
 
     .input,
@@ -247,37 +308,102 @@
       font-family: inherit;
     }
 
-    .segmented {
+    .domain-list {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
-      padding: 6px;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      background: var(--soft);
     }
 
-    .segment {
-      border: 0;
+    .domain-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .domain-field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .domain-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 42px);
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .domain-action {
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--border);
       border-radius: 14px;
-      background: transparent;
+      background: var(--soft);
       color: var(--muted);
       font: inherit;
-      font-weight: 600;
-      padding: 12px 14px;
+      font-size: 22px;
+      line-height: 1;
       cursor: pointer;
-      transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 160ms ease, background 160ms ease, color 160ms ease,
+        border-color 160ms ease;
     }
 
-    .segment:hover {
-      color: var(--text);
+    .domain-action:hover {
       transform: translateY(-1px);
-    }
-
-    .segment.active {
       background: var(--panel-strong);
       color: var(--text);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      border-color: var(--soft-strong);
+    }
+
+    .domain-action:active {
+      transform: translateY(0);
+    }
+
+    .domain-action.placeholder {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .input.invalid {
+      border-color: #c45c4e;
+      background: rgba(196, 92, 78, 0.08);
+    }
+
+    .field-error {
+      min-height: 16px;
+      font-size: 12px;
+      color: #b34d40;
+    }
+
+    .mode-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      text-align: left;
+      transition: opacity 160ms ease;
+    }
+
+    .mode-option:hover {
+      transform: none;
+    }
+
+    .mode-option.is-muted {
+      opacity: 0.46;
+    }
+
+    .mode-option .toggle {
+      pointer-events: none;
     }
 
     .actions {
@@ -287,6 +413,7 @@
     }
 
     .btn {
+      position: relative;
       padding: 12px 18px;
       border: 1px solid transparent;
       border-radius: 16px;
@@ -311,6 +438,17 @@
 
     .btn-secondary:hover {
       background: var(--soft);
+    }
+
+    .save-indicator {
+      position: absolute;
+      top: -1px;
+      right: -1px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #5f9d6a;
+      box-shadow: 0 0 0 3px var(--page-bg);
     }
 
     .toast {
@@ -362,49 +500,59 @@
   <div class="container">
     <div class="hero">
       <div class="eyebrow">PageNav</div>
-      <h1 class="title">PageNav 设置</h1>
-      <p class="subtitle">统一控制插件启用状态和高级规则。</p>
+      <h1 class="title" data-i18n="optionsHeroTitle">PageNav 设置</h1>
+      <p class="subtitle" data-i18n="optionsHeroSubtitle">统一控制插件启用状态和高级规则。</p>
     </div>
 
     <div class="grid">
       <div class="card">
-        <h2 class="card-title">基础设置</h2>
+        <div class="form-group setting-row">
+          <div class="form-row">
+            <label class="form-label prominent" data-i18n="optionsEnableLabel">启用插件</label>
+            <div class="toggle is-pending" id="enabledToggle"></div>
+          </div>
+        </div>
 
         <div class="form-group">
           <div class="form-row">
-            <label class="form-label">启用插件</label>
-            <div class="toggle active" id="enabledToggle"></div>
+            <label class="form-label prominent" data-i18n="optionsShortcutLabel">快捷键</label>
+            <div class="shortcut-controls">
+              <span class="shortcut-value" id="shortcutValue" hidden></span>
+              <button type="button" class="btn-inline" id="shortcutSettingsBtn" data-i18n="optionsShortcutButton">打开快捷键设置</button>
+            </div>
           </div>
+          <span class="form-hint" id="shortcutStatusHint" hidden></span>
         </div>
       </div>
 
       <div class="card">
-        <h2 class="card-title">高级设置</h2>
-
-        <div class="form-group">
-          <label class="form-label">规则模式</label>
-          <div class="segmented" id="ruleMode">
-            <button type="button" class="segment active" data-value="blacklist">黑名单</button>
-            <button type="button" class="segment" data-value="whitelist">白名单</button>
-          </div>
-          <span class="form-hint" id="ruleModeHint">列表中的网站不会显示 PageNav。</span>
+        <div class="form-group setting-row" id="blacklistRow">
+          <button type="button" class="mode-option" id="blacklistOption">
+            <span class="form-label prominent" data-i18n="optionsBlacklistLabel">黑名单</span>
+            <div class="toggle" id="blacklistToggle"></div>
+          </button>
+        </div>
+        <div class="form-group" id="whitelistRow">
+          <button type="button" class="mode-option" id="whitelistOption">
+            <span class="form-label prominent" data-i18n="optionsWhitelistLabel">白名单</span>
+            <div class="toggle" id="whitelistToggle"></div>
+          </button>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">站点列表</label>
-          <textarea class="textarea" id="blacklist" placeholder="每行一个域名，例如:&#10;example.com&#10;news.ycombinator.com"></textarea>
-          <span class="form-hint">仅支持精确域名匹配，例如 `www.example.com` 和 `example.com` 需要分别填写。</span>
+        <div class="form-group section-split" id="listEditorSection" hidden>
+          <div class="domain-list" id="domainListFields"></div>
+          <span class="form-hint" data-i18n="optionsDomainListHint">仅支持精确域名匹配，例如 `www.example.com` 和 `example.com` 需要分别填写。</span>
         </div>
       </div>
 
       <div class="actions">
-        <button class="btn" id="saveBtn">保存设置</button>
-        <button class="btn btn-secondary" id="resetBtn">重置为默认</button>
+        <button class="btn" id="saveBtn"><span data-i18n="optionsSave">保存设置</span><span class="save-indicator" id="saveIndicator" hidden></span></button>
+        <button class="btn btn-secondary" id="resetBtn" data-i18n="optionsReset">重置为默认</button>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast">设置已保存</div>
+  <div class="toast" id="toast" data-i18n="optionsToastSaved">设置已保存</div>
 
   <script type="module" src="./main.ts"></script>
 </body>

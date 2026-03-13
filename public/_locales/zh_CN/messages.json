@@ -1,0 +1,218 @@
+{
+  "extensionName": {
+    "message": "PageNav"
+  },
+  "extensionDescription": {
+    "message": "为长内容网页添加悬浮目录，帮助你快速预览页面结构并跳转到对应章节。"
+  },
+  "commandToggleOutlineDescription": {
+    "message": "切换当前页面的 PageNav 目录面板"
+  },
+  "popupPageTitle": {
+    "message": "PageNav"
+  },
+  "popupLogoAlt": {
+    "message": "PageNav 标志"
+  },
+  "popupHeroTitle": {
+    "message": "PageNav"
+  },
+  "popupHeroSubtitle": {
+    "message": "为当前页面增加导航目录"
+  },
+  "popupStatusLabel": {
+    "message": "当前站点启用"
+  },
+  "popupStatusChecking": {
+    "message": "检测中"
+  },
+  "popupToggleAriaLabel": {
+    "message": "切换当前站点的 PageNav 启用状态"
+  },
+  "popupCurrentPageTitle": {
+    "message": "当前页面"
+  },
+  "popupCurrentPageDetecting": {
+    "message": "自动检测中"
+  },
+  "popupSiteLabel": {
+    "message": "站点"
+  },
+  "popupHeadingCountLabel": {
+    "message": "检测到标题"
+  },
+  "popupThemeTitle": {
+    "message": "主题"
+  },
+  "popupThemeNote": {
+    "message": ""
+  },
+  "themePaperName": {
+    "message": "Paper"
+  },
+  "themePaperTone": {
+    "message": "默认浅色"
+  },
+  "themeLinenName": {
+    "message": "Linen"
+  },
+  "themeLinenTone": {
+    "message": "暖调浅色"
+  },
+  "themeGraphiteName": {
+    "message": "Graphite"
+  },
+  "themeGraphiteTone": {
+    "message": "柔和深色"
+  },
+  "themeMidnightName": {
+    "message": "Midnight"
+  },
+  "themeMidnightTone": {
+    "message": "冷调深色"
+  },
+  "popupOpenSettings": {
+    "message": "高级设置"
+  },
+  "popupUnknownDomain": {
+    "message": "未知站点"
+  },
+  "popupStatusEnabled": {
+    "message": "已启用"
+  },
+  "popupStatusDisabled": {
+    "message": "已停用"
+  },
+  "popupDisabledByGlobal": {
+    "message": "PageNav 已全局停用，请在设置页开启。"
+  },
+  "optionsPageTitle": {
+    "message": "PageNav 设置"
+  },
+  "optionsHeroTitle": {
+    "message": "PageNav 设置"
+  },
+  "optionsHeroSubtitle": {
+    "message": "统一控制插件启用状态和高级规则。"
+  },
+  "optionsBasicTitle": {
+    "message": "基础设置"
+  },
+  "optionsEnableLabel": {
+    "message": "启用插件"
+  },
+  "optionsBlacklistLabel": {
+    "message": "黑名单站点"
+  },
+  "optionsWhitelistLabel": {
+    "message": "白名单站点"
+  },
+  "optionsBlacklistSitesLabel": {
+    "message": "黑名单站点"
+  },
+  "optionsWhitelistSitesLabel": {
+    "message": "白名单站点"
+  },
+  "optionsAdvancedTitle": {
+    "message": "高级设置"
+  },
+  "optionsRuleModeLabel": {
+    "message": "规则模式"
+  },
+  "optionsRuleModeBlacklist": {
+    "message": "黑名单"
+  },
+  "optionsRuleModeWhitelist": {
+    "message": "白名单"
+  },
+  "optionsRuleModeBlacklistHint": {
+    "message": "列表中的网站不会显示 PageNav。"
+  },
+  "optionsRuleModeWhitelistHint": {
+    "message": "只有列表中的网站会显示 PageNav。"
+  },
+  "optionsShortcutLabel": {
+    "message": "快捷键"
+  },
+  "optionsShortcutHint": {
+    "message": "显示当前实际绑定的快捷键。可在浏览器快捷键设置中修改。"
+  },
+  "optionsShortcutButton": {
+    "message": "打开快捷键设置"
+  },
+  "optionsShortcutUnassigned": {
+    "message": "当前没有分配快捷键。"
+  },
+  "optionsShortcutNotSet": {
+    "message": "未设置"
+  },
+  "optionsDomainListLabel": {
+    "message": "站点列表"
+  },
+  "optionsDomainInputPlaceholder": {
+    "message": "example.com"
+  },
+  "optionsDomainListPlaceholder": {
+    "message": "每行一个域名，例如:\nexample.com\nnews.ycombinator.com"
+  },
+  "optionsDomainListHint": {
+    "message": "仅支持精确域名匹配，例如 www.example.com 和 example.com 需要分别填写。"
+  },
+  "optionsAddDomain": {
+    "message": "新增站点"
+  },
+  "optionsRemoveDomain": {
+    "message": "删除站点"
+  },
+  "optionsInvalidDomain": {
+    "message": "请输入有效域名，例如 example.com。"
+  },
+  "optionsSave": {
+    "message": "保存设置"
+  },
+  "optionsReset": {
+    "message": "恢复默认设置"
+  },
+  "optionsToastSaved": {
+    "message": "设置已保存"
+  },
+  "optionsToastSaveFailed": {
+    "message": "保存失败"
+  },
+  "optionsToastInvalidDomains": {
+    "message": "请先修正无效站点后再保存。"
+  },
+  "optionsToastShortcutOpenFailed": {
+    "message": "请打开 chrome://extensions/shortcuts 修改快捷键。"
+  },
+  "optionsToastReset": {
+    "message": "已重置为默认设置"
+  },
+  "contentOutlineTitle": {
+    "message": "目录"
+  },
+  "contentEmptyState": {
+    "message": "未检测到目录结构"
+  },
+  "contentTriggerLabel": {
+    "message": "打开 PageNav 目录"
+  },
+  "contentShortcutNoOutline": {
+    "message": "当前页面没有可用目录。"
+  },
+  "contentShortcutDisabled": {
+    "message": "PageNav 已在当前页面停用。"
+  },
+  "contentDownloadMarkdown": {
+    "message": "下载当前页面 Markdown"
+  },
+  "contentDownloadSuccess": {
+    "message": "Markdown 已下载。"
+  },
+  "contentDownloadFailed": {
+    "message": "Markdown 下载失败。"
+  },
+  "contentDownloadUnavailable": {
+    "message": "当前页面没有可导出的正文内容。"
+  }
+}

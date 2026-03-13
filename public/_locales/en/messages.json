@@ -1,0 +1,218 @@
+{
+  "extensionName": {
+    "message": "PageNav"
+  },
+  "extensionDescription": {
+    "message": "Adds a floating outline to long-form web pages so you can preview structure and jump between sections quickly."
+  },
+  "commandToggleOutlineDescription": {
+    "message": "Toggle the PageNav outline panel on the current page"
+  },
+  "popupPageTitle": {
+    "message": "PageNav"
+  },
+  "popupLogoAlt": {
+    "message": "PageNav logo"
+  },
+  "popupHeroTitle": {
+    "message": "PageNav"
+  },
+  "popupHeroSubtitle": {
+    "message": "Add navigation to this page."
+  },
+  "popupStatusLabel": {
+    "message": "Enabled on this site"
+  },
+  "popupStatusChecking": {
+    "message": "Checking"
+  },
+  "popupToggleAriaLabel": {
+    "message": "Toggle PageNav for the current site"
+  },
+  "popupCurrentPageTitle": {
+    "message": "Current page"
+  },
+  "popupCurrentPageDetecting": {
+    "message": "Detecting"
+  },
+  "popupSiteLabel": {
+    "message": "Site"
+  },
+  "popupHeadingCountLabel": {
+    "message": "Detected headings"
+  },
+  "popupThemeTitle": {
+    "message": "Theme"
+  },
+  "popupThemeNote": {
+    "message": ""
+  },
+  "themePaperName": {
+    "message": "Paper"
+  },
+  "themePaperTone": {
+    "message": "Default light"
+  },
+  "themeLinenName": {
+    "message": "Linen"
+  },
+  "themeLinenTone": {
+    "message": "Warm light"
+  },
+  "themeGraphiteName": {
+    "message": "Graphite"
+  },
+  "themeGraphiteTone": {
+    "message": "Soft dark"
+  },
+  "themeMidnightName": {
+    "message": "Midnight"
+  },
+  "themeMidnightTone": {
+    "message": "Cool dark"
+  },
+  "popupOpenSettings": {
+    "message": "Advanced settings"
+  },
+  "popupUnknownDomain": {
+    "message": "Unknown"
+  },
+  "popupStatusEnabled": {
+    "message": "Enabled"
+  },
+  "popupStatusDisabled": {
+    "message": "Disabled"
+  },
+  "popupDisabledByGlobal": {
+    "message": "PageNav is disabled globally. Enable it in Settings."
+  },
+  "optionsPageTitle": {
+    "message": "PageNav Settings"
+  },
+  "optionsHeroTitle": {
+    "message": "PageNav Settings"
+  },
+  "optionsHeroSubtitle": {
+    "message": "Control the extension state and advanced rules in one place."
+  },
+  "optionsBasicTitle": {
+    "message": "Basic settings"
+  },
+  "optionsEnableLabel": {
+    "message": "Enable extension"
+  },
+  "optionsBlacklistLabel": {
+    "message": "Blacklist sites"
+  },
+  "optionsWhitelistLabel": {
+    "message": "Whitelist sites"
+  },
+  "optionsBlacklistSitesLabel": {
+    "message": "Blacklist sites"
+  },
+  "optionsWhitelistSitesLabel": {
+    "message": "Whitelist sites"
+  },
+  "optionsAdvancedTitle": {
+    "message": "Advanced settings"
+  },
+  "optionsRuleModeLabel": {
+    "message": "Rule mode"
+  },
+  "optionsRuleModeBlacklist": {
+    "message": "Blocklist"
+  },
+  "optionsRuleModeWhitelist": {
+    "message": "Allowlist"
+  },
+  "optionsRuleModeBlacklistHint": {
+    "message": "PageNav will not appear on the sites in this list."
+  },
+  "optionsRuleModeWhitelistHint": {
+    "message": "PageNav will only appear on the sites in this list."
+  },
+  "optionsShortcutLabel": {
+    "message": "Shortcut"
+  },
+  "optionsShortcutHint": {
+    "message": "Shows the shortcut currently assigned to PageNav. You can change it in browser shortcut settings."
+  },
+  "optionsShortcutButton": {
+    "message": "Open shortcut settings"
+  },
+  "optionsShortcutUnassigned": {
+    "message": "No shortcut is currently assigned."
+  },
+  "optionsShortcutNotSet": {
+    "message": "Not set"
+  },
+  "optionsDomainListLabel": {
+    "message": "Site list"
+  },
+  "optionsDomainInputPlaceholder": {
+    "message": "example.com"
+  },
+  "optionsDomainListPlaceholder": {
+    "message": "One domain per line, for example:\nexample.com\nnews.ycombinator.com"
+  },
+  "optionsDomainListHint": {
+    "message": "Only exact hostnames are supported. Add www.example.com and example.com separately if you need both."
+  },
+  "optionsAddDomain": {
+    "message": "Add site"
+  },
+  "optionsRemoveDomain": {
+    "message": "Remove site"
+  },
+  "optionsInvalidDomain": {
+    "message": "Enter a valid domain, for example example.com."
+  },
+  "optionsSave": {
+    "message": "Save settings"
+  },
+  "optionsReset": {
+    "message": "Reset all settings"
+  },
+  "optionsToastSaved": {
+    "message": "Settings saved"
+  },
+  "optionsToastSaveFailed": {
+    "message": "Failed to save settings"
+  },
+  "optionsToastInvalidDomains": {
+    "message": "Fix invalid sites before saving."
+  },
+  "optionsToastShortcutOpenFailed": {
+    "message": "Open chrome://extensions/shortcuts to change the shortcut."
+  },
+  "optionsToastReset": {
+    "message": "Reset to default settings"
+  },
+  "contentOutlineTitle": {
+    "message": "Outline"
+  },
+  "contentEmptyState": {
+    "message": "No outline structure detected"
+  },
+  "contentTriggerLabel": {
+    "message": "Open PageNav outline"
+  },
+  "contentShortcutNoOutline": {
+    "message": "No outline available on this page."
+  },
+  "contentShortcutDisabled": {
+    "message": "PageNav is disabled on this page."
+  },
+  "contentDownloadMarkdown": {
+    "message": "Download this page as Markdown"
+  },
+  "contentDownloadSuccess": {
+    "message": "Markdown downloaded."
+  },
+  "contentDownloadFailed": {
+    "message": "Failed to download Markdown."
+  },
+  "contentDownloadUnavailable": {
+    "message": "No readable content found on this page."
+  }
+}

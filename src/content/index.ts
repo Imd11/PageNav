@@ -41,6 +41,8 @@ async function handleMessage(message: MessageType): Promise<unknown> {
     case 'REFRESH_OUTLINE':
       pageNav.refresh();
       return { success: true };
+    case 'TOGGLE_OUTLINE_PANEL':
+      return { success: pageNav.toggleOutlinePanel({ showFeedback: true }) };
     default:
       return { success: false, error: 'Unsupported message type' };
   }

@@ -2,8 +2,8 @@
 
 ## Package
 
-- [ ] Upload `PageNav-1.0.1.zip`
-- [ ] Confirm manifest version is `1.0.1`
+- [ ] Upload `PageNav-1.1.0.zip`
+- [ ] Confirm manifest version is `1.1.0`
 - [ ] Confirm the package includes `icon16.png`, `icon32.png`, `icon48.png`, `icon128.png`
 
 ## Store Listing
