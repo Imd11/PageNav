@@ -183,7 +183,7 @@
     "message": "保存する前に無効なサイトを修正してください。"
   },
   "optionsToastShortcutOpenFailed": {
-    "message": "ショートカットを変更するには chrome://extensions/shortcuts を開いてください。"
+    "message": "ショートカットを変更するにはブラウザーのショートカット設定を開いてください。"
   },
   "optionsToastReset": {
     "message": "デフォルト設定に戻しました"

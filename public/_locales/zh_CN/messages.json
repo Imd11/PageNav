@@ -183,7 +183,7 @@
     "message": "请先修正无效站点后再保存。"
   },
   "optionsToastShortcutOpenFailed": {
-    "message": "请打开 chrome://extensions/shortcuts 修改快捷键。"
+    "message": "请打开浏览器的快捷键设置页面修改快捷键。"
   },
   "optionsToastReset": {
     "message": "已重置为默认设置"

@@ -356,6 +356,12 @@ async function loadShortcutBinding(): Promise<void> {
   }
 }
 
+function getShortcutSettingsUrl(): string {
+  return navigator.userAgent.includes('Edg/')
+    ? 'edge://extensions/shortcuts'
+    : 'chrome://extensions/shortcuts';
+}
+
 function formatShortcut(shortcut: string): string {
   if (!shortcut) {
     return '';
@@ -463,14 +469,14 @@ function bindEvents(): void {
 
   shortcutSettingsBtn.addEventListener('click', async () => {
     try {
-      await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+      await chrome.tabs.create({ url: getShortcutSettingsUrl() });
     } catch (e) {
       console.error('Failed to open shortcut settings:', e);
       showToast(
         getMessage(
           'optionsToastShortcutOpenFailed',
           undefined,
-          'Open chrome://extensions/shortcuts to change the shortcut.'
+          'Open the browser shortcut settings to change the shortcut.'
         )
       );
     }

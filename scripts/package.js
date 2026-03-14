@@ -1,6 +1,6 @@
 /**
  * 打包脚本
- * 将构建产物整理为可发布的 Chrome 扩展，并输出可直接上传的 zip。
+ * 将构建产物整理为可发布的浏览器扩展，并输出可直接上传的 zip。
  */
 
 import { execSync } from 'child_process';
@@ -11,14 +11,24 @@ import { fileURLToPath } from 'url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(__dirname, '..');
 const distDir = join(projectRoot, 'dist');
-const packageDir = join(projectRoot, 'package');
 const publicDir = join(projectRoot, 'public');
 const manifestPath = join(publicDir, 'manifest.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-const zipFileName = `PageNav-${manifest.version}.zip`;
+const target = process.argv[2] || 'chrome';
+
+if (!['chrome', 'edge'].includes(target)) {
+  throw new Error(`Unsupported package target: ${target}`);
+}
+
+const packageDirName = target === 'edge' ? 'package-edge' : 'package';
+const packageDir = join(projectRoot, packageDirName);
+const zipFileName =
+  target === 'edge'
+    ? `PageNav-${manifest.version}-edge.zip`
+    : `PageNav-${manifest.version}.zip`;
 const zipPath = join(projectRoot, zipFileName);
 
-console.log(`Starting package process for v${manifest.version}...`);
+console.log(`Starting ${target} package process for v${manifest.version}...`);
 
 rmSync(packageDir, { recursive: true, force: true });
 rmSync(zipPath, { force: true });

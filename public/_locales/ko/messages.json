@@ -183,7 +183,7 @@
     "message": "저장하기 전에 잘못된 사이트를 수정하세요."
   },
   "optionsToastShortcutOpenFailed": {
-    "message": "단축키를 변경하려면 chrome://extensions/shortcuts 를 여세요."
+    "message": "단축키를 변경하려면 브라우저의 단축키 설정을 여세요."
   },
   "optionsToastReset": {
     "message": "기본 설정으로 복원되었습니다"

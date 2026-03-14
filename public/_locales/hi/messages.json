@@ -183,7 +183,7 @@
     "message": "सहेजने से पहले अमान्य साइटों को ठीक करें।"
   },
   "optionsToastShortcutOpenFailed": {
-    "message": "शॉर्टकट बदलने के लिए chrome://extensions/shortcuts खोलें।"
+    "message": "शॉर्टकट बदलने के लिए ब्राउज़र की शॉर्टकट सेटिंग्स खोलें।"
   },
   "optionsToastReset": {
     "message": "डिफ़ॉल्ट सेटिंग्स बहाल कर दी गईं"

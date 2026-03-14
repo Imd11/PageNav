@@ -183,7 +183,7 @@
     "message": "請先修正無效網站後再儲存。"
   },
   "optionsToastShortcutOpenFailed": {
-    "message": "請打開 chrome://extensions/shortcuts 修改快捷鍵。"
+    "message": "請打開瀏覽器的快捷鍵設定頁面修改快捷鍵。"
   },
   "optionsToastReset": {
     "message": "已恢復為預設設定"

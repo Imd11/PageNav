@@ -183,7 +183,7 @@
     "message": "Fix invalid sites before saving."
   },
   "optionsToastShortcutOpenFailed": {
-    "message": "Open chrome://extensions/shortcuts to change the shortcut."
+    "message": "Open the browser shortcut settings to change the shortcut."
   },
   "optionsToastReset": {
     "message": "Reset to default settings"
