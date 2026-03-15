@@ -235,5 +235,8 @@
   },
   "changelog120Item2": {
     "message": "버전 기록 페이지 추가"
+  },
+  "changelog121Item1": {
+    "message": "Markdown 내보내기의 표 렌더링 오류 수정"
   }
 }

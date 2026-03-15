@@ -235,5 +235,8 @@
   },
   "changelog120Item2": {
     "message": "新增歷史版本說明頁面"
+  },
+  "changelog121Item1": {
+    "message": "修復文章下載功能中的表格渲染問題"
   }
 }

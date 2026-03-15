@@ -247,5 +247,8 @@
   },
   "changelog120Item2": {
     "message": "Ajout de la page d'historique des versions"
+  },
+  "changelog121Item1": {
+    "message": "Correction du rendu des tableaux dans l'export Markdown"
   }
 }

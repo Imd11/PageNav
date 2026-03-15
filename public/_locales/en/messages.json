@@ -247,5 +247,8 @@
   },
   "changelog120Item2": {
     "message": "Added version history page"
+  },
+  "changelog121Item1": {
+    "message": "Fixed table rendering in Markdown export"
   }
 }

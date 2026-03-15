@@ -52,6 +52,54 @@ function isLikelyLineWrapper(element: HTMLElement): boolean {
   return classList.some(token => /(^|-)line($|-|\d)/i.test(token) || /^code-line/i.test(token) || token === "hljs-line");
 }
 
+turndown.addRule("tables", {
+  filter: "table",
+  replacement: (_content: any, node: any): string => {
+    if (!(node instanceof HTMLTableElement)) return _content ?? "";
+
+    const rows: string[][] = [];
+    const allRows = Array.from(node.querySelectorAll("tr")) as HTMLTableRowElement[];
+
+    for (const row of allRows) {
+      const cells = Array.from(row.querySelectorAll("td, th")) as HTMLTableCellElement[];
+      const cellTexts = cells.map(cell =>
+        (cell.textContent ?? "").replace(/\n+/g, " ").replace(/\|/g, "\\|").trim()
+      );
+      if (cellTexts.some(t => t)) {
+        rows.push(cellTexts);
+      }
+    }
+
+    if (!rows.length) return _content ?? "";
+
+    const columnCount = Math.max(...rows.map(r => r.length));
+    if (!columnCount) return _content ?? "";
+
+    for (const row of rows) {
+      while (row.length < columnCount) row.push("");
+    }
+
+    const firstRowHasHeaders = allRows[0]?.querySelector("th") !== null || allRows[0]?.closest("thead") !== null;
+    const separator = Array(columnCount).fill("---");
+    const lines: string[] = [];
+
+    if (firstRowHasHeaders) {
+      lines.push("| " + rows[0].join(" | ") + " |");
+      lines.push("| " + separator.join(" | ") + " |");
+      for (const row of rows.slice(1)) {
+        lines.push("| " + row.join(" | ") + " |");
+      }
+    } else {
+      lines.push("| " + separator.join(" | ") + " |");
+      for (const row of rows) {
+        lines.push("| " + row.join(" | ") + " |");
+      }
+    }
+
+    return "\n\n" + lines.join("\n") + "\n\n";
+  }
+});
+
 turndown.addRule("removeEmpty", {
   filter: (node: any) =>
     node.nodeName === "DIV" &&

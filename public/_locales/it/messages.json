@@ -247,5 +247,8 @@
   },
   "changelog120Item2": {
     "message": "Aggiunta pagina della cronologia delle versioni"
+  },
+  "changelog121Item1": {
+    "message": "Risolto il rendering delle tabelle nell'esportazione Markdown"
   }
 }

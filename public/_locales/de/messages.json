@@ -247,5 +247,8 @@
   },
   "changelog120Item2": {
     "message": "Versionshistorie-Seite hinzugefügt"
+  },
+  "changelog121Item1": {
+    "message": "Tabellendarstellung beim Markdown-Export behoben"
   }
 }
