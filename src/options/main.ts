@@ -20,6 +20,7 @@ const saveBtn = document.getElementById('saveBtn') as HTMLButtonElement;
 const saveIndicator = document.getElementById('saveIndicator') as HTMLSpanElement;
 const resetBtn = document.getElementById('resetBtn') as HTMLButtonElement;
 const toast = document.getElementById('toast') as HTMLDivElement;
+const versionBtn = document.getElementById('versionBtn') as HTMLButtonElement;
 
 let blacklistEntries: string[] = [''];
 let whitelistEntries: string[] = [''];
@@ -35,6 +36,17 @@ async function init(): Promise<void> {
   renderSettings();
   bindEvents();
   markToggleTransitionsReady();
+  renderVersionLine();
+}
+
+function renderVersionLine(): void {
+  const version = chrome.runtime.getManifest().version;
+  versionBtn.textContent = `v${version}`;
+  const label = getMessage('optionsVersionAriaLabel', undefined, 'View changelog');
+  versionBtn.setAttribute('aria-label', label);
+  versionBtn.addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/changelog/index.html') });
+  });
 }
 
 async function loadSettings(): Promise<void> {

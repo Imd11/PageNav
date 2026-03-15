@@ -214,5 +214,38 @@
   },
   "contentDownloadUnavailable": {
     "message": "当前页面没有可导出的正文内容。"
+  },
+  "changelogPageTitle": {
+    "message": "版本历史 — PageNav"
+  },
+  "changelogHeroTitle": {
+    "message": "版本历史"
+  },
+  "changelogHeroSubtitle": {
+    "message": "PageNav 的历史版本更新与改进记录。"
+  },
+  "changelogTagNew": {
+    "message": "新增"
+  },
+  "changelogTagFixed": {
+    "message": "修复"
+  },
+  "changelogTagImproved": {
+    "message": "改进"
+  },
+  "changelog110Item1": {
+    "message": "新增键盘快捷键（Alt / Option + N）快速切换目录面板"
+  },
+  "changelog110Item2": {
+    "message": "支持一键下载网页文章全文（Markdown 格式）"
+  },
+  "optionsVersionAriaLabel": {
+    "message": "查看更新日志"
+  },
+  "changelog120Item1": {
+    "message": "新增多语言适配（10 种语言）"
+  },
+  "changelog120Item2": {
+    "message": "新增历史版本说明页面"
   }
 }

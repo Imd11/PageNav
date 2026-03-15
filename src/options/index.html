@@ -81,18 +81,22 @@
 
     body {
       min-height: 100vh;
-      padding: 28px 18px 40px;
+      padding: 28px 18px 0;
       background:
         radial-gradient(circle at top left, rgba(255, 255, 255, 0.32), transparent 28%),
         radial-gradient(circle at bottom right, rgba(255, 255, 255, 0.18), transparent 24%),
         var(--page-bg);
       color: var(--text);
       font: 14px/1.5 "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
     }
 
     .container {
       max-width: 680px;
+      width: 100%;
       margin: 0 auto;
+      flex: 1;
     }
 
     .hero {
@@ -494,6 +498,28 @@
         width: 100%;
       }
     }
+
+    .version-footer {
+      padding: 20px 0 24px;
+      text-align: center;
+    }
+
+    .version-link {
+      padding: 4px 12px;
+      border: none;
+      border-radius: 8px;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    .version-link:hover {
+      background: var(--soft);
+      color: var(--text);
+    }
   </style>
 </head>
 <body data-theme="paper">
@@ -551,6 +577,10 @@
       </div>
     </div>
   </div>
+
+  <footer class="version-footer">
+    <button type="button" class="version-link" id="versionBtn"></button>
+  </footer>
 
   <div class="toast" id="toast" data-i18n="optionsToastSaved">设置已保存</div>
 

@@ -202,5 +202,38 @@
   },
   "contentShortcutDisabled": {
     "message": "이 페이지에서는 PageNav가 비활성화되어 있습니다."
+  },
+  "changelogPageTitle": {
+    "message": "버전 기록 — PageNav"
+  },
+  "changelogHeroTitle": {
+    "message": "버전 기록"
+  },
+  "changelogHeroSubtitle": {
+    "message": "PageNav의 버전 업데이트 및 개선 내역입니다."
+  },
+  "changelogTagNew": {
+    "message": "새 기능"
+  },
+  "changelogTagFixed": {
+    "message": "수정"
+  },
+  "changelogTagImproved": {
+    "message": "개선"
+  },
+  "changelog110Item1": {
+    "message": "키보드 단축키(Alt / Option + N)로 아웃라인 패널 전환 기능 추가"
+  },
+  "changelog110Item2": {
+    "message": "페이지 기사 전문을 Markdown으로 원클릭 다운로드 기능 추가"
+  },
+  "optionsVersionAriaLabel": {
+    "message": "변경 로그 보기"
+  },
+  "changelog120Item1": {
+    "message": "다국어 지원 추가 (10개 언어)"
+  },
+  "changelog120Item2": {
+    "message": "버전 기록 페이지 추가"
   }
 }

@@ -17,6 +17,7 @@ export default defineConfig({
         background: resolve(__dirname, 'src/background/index.ts'),
         popup: resolve(__dirname, 'src/popup/index.html'),
         options: resolve(__dirname, 'src/options/index.html'),
+        changelog: resolve(__dirname, 'src/changelog/index.html'),
       },
       output: {
         entryFileNames: '[name].js',

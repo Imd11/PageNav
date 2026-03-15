@@ -1,0 +1,87 @@
+import { getMessage, localizeDocument } from '../shared/i18n';
+
+interface ChangelogEntry {
+  key: string;
+}
+
+interface ChangelogVersion {
+  version: string;
+  date: string;
+  entries: ChangelogEntry[];
+}
+
+const CHANGELOG: ChangelogVersion[] = [
+  {
+    version: '1.2.0',
+    date: '2026-03-15',
+    entries: [
+      { key: 'changelog120Item1' },
+      { key: 'changelog120Item2' },
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-03-14',
+    entries: [
+      { key: 'changelog110Item1' },
+      { key: 'changelog110Item2' },
+    ],
+  },
+];
+
+async function applyStoredTheme(): Promise<void> {
+  try {
+    const response = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
+    if (response?.success && response?.data?.theme) {
+      document.body.dataset.theme = response.data.theme;
+    }
+  } catch {
+    // silently keep default paper theme
+  }
+}
+
+function renderChangelog(): void {
+  const container = document.getElementById('changelogList');
+  if (!container) return;
+
+  container.innerHTML = '';
+
+  for (const item of CHANGELOG) {
+    const section = document.createElement('section');
+    section.className = 'version-section';
+
+    const header = document.createElement('div');
+    header.className = 'version-header';
+
+    const heading = document.createElement('h2');
+    heading.className = 'version-heading';
+    heading.textContent = `v${item.version}`;
+
+    const date = document.createElement('span');
+    date.className = 'version-date';
+    date.textContent = item.date;
+
+    header.append(heading, date);
+
+    const list = document.createElement('ul');
+    list.className = 'changelog-items';
+
+    for (const entry of item.entries) {
+      const li = document.createElement('li');
+      li.textContent = getMessage(entry.key);
+      list.appendChild(li);
+    }
+
+    section.append(header, list);
+    container.appendChild(section);
+  }
+}
+
+async function main(): Promise<void> {
+  await applyStoredTheme();
+  document.title = getMessage('changelogPageTitle', undefined, 'Changelog — PageNav');
+  localizeDocument();
+  renderChangelog();
+}
+
+void main();

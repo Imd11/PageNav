@@ -1,0 +1,251 @@
+{
+  "extensionName": {
+    "message": "PageNav"
+  },
+  "extensionDescription": {
+    "message": "Ajoute une table des matières flottante aux pages web longues pour prévisualiser leur structure et naviguer rapidement entre les sections."
+  },
+  "commandToggleOutlineDescription": {
+    "message": "Afficher/masquer le panneau de plan PageNav sur la page actuelle"
+  },
+  "popupPageTitle": {
+    "message": "PageNav"
+  },
+  "popupLogoAlt": {
+    "message": "Logo PageNav"
+  },
+  "popupHeroTitle": {
+    "message": "PageNav"
+  },
+  "popupHeroSubtitle": {
+    "message": "Ajouter une navigation à cette page."
+  },
+  "popupStatusLabel": {
+    "message": "Activé sur ce site"
+  },
+  "popupStatusChecking": {
+    "message": "Vérification"
+  },
+  "popupToggleAriaLabel": {
+    "message": "Activer/désactiver PageNav pour le site actuel"
+  },
+  "popupCurrentPageTitle": {
+    "message": "Page actuelle"
+  },
+  "popupCurrentPageDetecting": {
+    "message": "Détection"
+  },
+  "popupSiteLabel": {
+    "message": "Site"
+  },
+  "popupHeadingCountLabel": {
+    "message": "Titres détectés"
+  },
+  "popupThemeTitle": {
+    "message": "Thème"
+  },
+  "popupThemeNote": {
+    "message": ""
+  },
+  "themePaperName": {
+    "message": "Paper"
+  },
+  "themePaperTone": {
+    "message": "Clair par défaut"
+  },
+  "themeLinenName": {
+    "message": "Linen"
+  },
+  "themeLinenTone": {
+    "message": "Clair chaud"
+  },
+  "themeGraphiteName": {
+    "message": "Graphite"
+  },
+  "themeGraphiteTone": {
+    "message": "Sombre doux"
+  },
+  "themeMidnightName": {
+    "message": "Midnight"
+  },
+  "themeMidnightTone": {
+    "message": "Sombre froid"
+  },
+  "popupOpenSettings": {
+    "message": "Paramètres avancés"
+  },
+  "popupUnknownDomain": {
+    "message": "Inconnu"
+  },
+  "popupStatusEnabled": {
+    "message": "Activé"
+  },
+  "popupStatusDisabled": {
+    "message": "Désactivé"
+  },
+  "popupDisabledByGlobal": {
+    "message": "PageNav est désactivé globalement. Activez-le dans les Paramètres."
+  },
+  "optionsPageTitle": {
+    "message": "Paramètres PageNav"
+  },
+  "optionsHeroTitle": {
+    "message": "Paramètres PageNav"
+  },
+  "optionsHeroSubtitle": {
+    "message": "Gérez l'état de l'extension et les règles avancées en un seul endroit."
+  },
+  "optionsBasicTitle": {
+    "message": "Paramètres de base"
+  },
+  "optionsEnableLabel": {
+    "message": "Activer l'extension"
+  },
+  "optionsBlacklistLabel": {
+    "message": "Sites bloqués"
+  },
+  "optionsWhitelistLabel": {
+    "message": "Sites autorisés"
+  },
+  "optionsBlacklistSitesLabel": {
+    "message": "Sites bloqués"
+  },
+  "optionsWhitelistSitesLabel": {
+    "message": "Sites autorisés"
+  },
+  "optionsAdvancedTitle": {
+    "message": "Paramètres avancés"
+  },
+  "optionsRuleModeLabel": {
+    "message": "Mode de règle"
+  },
+  "optionsRuleModeBlacklist": {
+    "message": "Liste de blocage"
+  },
+  "optionsRuleModeWhitelist": {
+    "message": "Liste d'autorisation"
+  },
+  "optionsRuleModeBlacklistHint": {
+    "message": "PageNav n'apparaîtra pas sur les sites de cette liste."
+  },
+  "optionsRuleModeWhitelistHint": {
+    "message": "PageNav n'apparaîtra que sur les sites de cette liste."
+  },
+  "optionsShortcutLabel": {
+    "message": "Raccourci"
+  },
+  "optionsShortcutHint": {
+    "message": "Affiche le raccourci actuellement attribué à PageNav. Vous pouvez le modifier dans les paramètres de raccourcis du navigateur."
+  },
+  "optionsShortcutButton": {
+    "message": "Ouvrir les paramètres de raccourcis"
+  },
+  "optionsShortcutUnassigned": {
+    "message": "Aucun raccourci n'est actuellement attribué."
+  },
+  "optionsShortcutNotSet": {
+    "message": "Non défini"
+  },
+  "optionsDomainListLabel": {
+    "message": "Liste de sites"
+  },
+  "optionsDomainInputPlaceholder": {
+    "message": "exemple.fr"
+  },
+  "optionsDomainListPlaceholder": {
+    "message": "Un domaine par ligne, par exemple :\nexemple.fr\nnews.ycombinator.com"
+  },
+  "optionsDomainListHint": {
+    "message": "Seuls les noms d'hôtes exacts sont pris en charge. Ajoutez www.exemple.fr et exemple.fr séparément si vous avez besoin des deux."
+  },
+  "optionsAddDomain": {
+    "message": "Ajouter un site"
+  },
+  "optionsRemoveDomain": {
+    "message": "Supprimer le site"
+  },
+  "optionsInvalidDomain": {
+    "message": "Entrez un domaine valide, par exemple exemple.fr."
+  },
+  "optionsSave": {
+    "message": "Enregistrer les paramètres"
+  },
+  "optionsReset": {
+    "message": "Réinitialiser tous les paramètres"
+  },
+  "optionsToastSaved": {
+    "message": "Paramètres enregistrés"
+  },
+  "optionsToastSaveFailed": {
+    "message": "Échec de l'enregistrement des paramètres"
+  },
+  "optionsToastInvalidDomains": {
+    "message": "Corrigez les sites invalides avant d'enregistrer."
+  },
+  "optionsToastShortcutOpenFailed": {
+    "message": "Ouvrez les paramètres de raccourcis du navigateur pour modifier le raccourci."
+  },
+  "optionsToastReset": {
+    "message": "Réinitialisé aux paramètres par défaut"
+  },
+  "contentOutlineTitle": {
+    "message": "Plan"
+  },
+  "contentEmptyState": {
+    "message": "Aucune structure de plan détectée"
+  },
+  "contentTriggerLabel": {
+    "message": "Ouvrir le plan PageNav"
+  },
+  "contentShortcutNoOutline": {
+    "message": "Aucun plan disponible sur cette page."
+  },
+  "contentShortcutDisabled": {
+    "message": "PageNav est désactivé sur cette page."
+  },
+  "contentDownloadMarkdown": {
+    "message": "Télécharger cette page en Markdown"
+  },
+  "contentDownloadSuccess": {
+    "message": "Markdown téléchargé."
+  },
+  "contentDownloadFailed": {
+    "message": "Échec du téléchargement du Markdown."
+  },
+  "contentDownloadUnavailable": {
+    "message": "Aucun contenu lisible trouvé sur cette page."
+  },
+  "changelogPageTitle": {
+    "message": "Historique des versions — PageNav"
+  },
+  "changelogHeroTitle": {
+    "message": "Historique des versions"
+  },
+  "changelogHeroSubtitle": {
+    "message": "Historique des mises à jour et améliorations de PageNav."
+  },
+  "changelogTagNew": {
+    "message": "Nouveau"
+  },
+  "changelogTagFixed": {
+    "message": "Corrigé"
+  },
+  "changelogTagImproved": {
+    "message": "Amélioré"
+  },
+  "changelog110Item1": {
+    "message": "Ajout d'un raccourci clavier (Alt / Option + N) pour afficher/masquer le panneau de plan"
+  },
+  "changelog110Item2": {
+    "message": "Ajout du téléchargement en un clic du contenu de la page en Markdown"
+  },
+  "optionsVersionAriaLabel": {
+    "message": "Voir le journal des modifications"
+  },
+  "changelog120Item1": {
+    "message": "Ajout de la prise en charge multilingue (10 langues)"
+  },
+  "changelog120Item2": {
+    "message": "Ajout de la page d'historique des versions"
+  }
+}

@@ -202,5 +202,38 @@
   },
   "contentShortcutDisabled": {
     "message": "PageNav 已在目前頁面停用。"
+  },
+  "changelogPageTitle": {
+    "message": "版本歷史 — PageNav"
+  },
+  "changelogHeroTitle": {
+    "message": "版本歷史"
+  },
+  "changelogHeroSubtitle": {
+    "message": "PageNav 的歷史版本更新與改進紀錄。"
+  },
+  "changelogTagNew": {
+    "message": "新增"
+  },
+  "changelogTagFixed": {
+    "message": "修復"
+  },
+  "changelogTagImproved": {
+    "message": "改進"
+  },
+  "changelog110Item1": {
+    "message": "新增鍵盤快捷鍵（Alt / Option + N）快速切換目錄面板"
+  },
+  "changelog110Item2": {
+    "message": "支援一鍵下載網頁文章全文（Markdown 格式）"
+  },
+  "optionsVersionAriaLabel": {
+    "message": "查看更新日誌"
+  },
+  "changelog120Item1": {
+    "message": "新增多語言支援（10 種語言）"
+  },
+  "changelog120Item2": {
+    "message": "新增歷史版本說明頁面"
   }
 }

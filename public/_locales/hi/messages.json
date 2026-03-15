@@ -202,5 +202,38 @@
   },
   "contentShortcutDisabled": {
     "message": "इस पेज पर PageNav बंद है।"
+  },
+  "changelogPageTitle": {
+    "message": "संस्करण इतिहास — PageNav"
+  },
+  "changelogHeroTitle": {
+    "message": "संस्करण इतिहास"
+  },
+  "changelogHeroSubtitle": {
+    "message": "PageNav के संस्करण अपडेट और सुधारों का इतिहास।"
+  },
+  "changelogTagNew": {
+    "message": "नया"
+  },
+  "changelogTagFixed": {
+    "message": "सुधार"
+  },
+  "changelogTagImproved": {
+    "message": "बेहतर"
+  },
+  "changelog110Item1": {
+    "message": "कीबोर्ड शॉर्टकट (Alt / Option + N) से आउटलाइन पैनल टॉगल करने की सुविधा जोड़ी गई"
+  },
+  "changelog110Item2": {
+    "message": "पेज आर्टिकल को एक क्लिक में Markdown के रूप में डाउनलोड करने की सुविधा जोड़ी गई"
+  },
+  "optionsVersionAriaLabel": {
+    "message": "चेंजलॉग देखें"
+  },
+  "changelog120Item1": {
+    "message": "बहुभाषी समर्थन जोड़ा गया (10 भाषाएँ)"
+  },
+  "changelog120Item2": {
+    "message": "संस्करण इतिहास पृष्ठ जोड़ा गया"
   }
 }

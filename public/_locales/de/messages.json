@@ -1,0 +1,251 @@
+{
+  "extensionName": {
+    "message": "PageNav"
+  },
+  "extensionDescription": {
+    "message": "Fügt langen Webseiten ein schwebendes Inhaltsverzeichnis hinzu, damit du die Struktur im Überblick behältst und schnell zwischen Abschnitten wechseln kannst."
+  },
+  "commandToggleOutlineDescription": {
+    "message": "PageNav-Gliederungsbereich auf der aktuellen Seite ein-/ausblenden"
+  },
+  "popupPageTitle": {
+    "message": "PageNav"
+  },
+  "popupLogoAlt": {
+    "message": "PageNav-Logo"
+  },
+  "popupHeroTitle": {
+    "message": "PageNav"
+  },
+  "popupHeroSubtitle": {
+    "message": "Navigation zu dieser Seite hinzufügen."
+  },
+  "popupStatusLabel": {
+    "message": "Auf dieser Website aktiviert"
+  },
+  "popupStatusChecking": {
+    "message": "Wird geprüft"
+  },
+  "popupToggleAriaLabel": {
+    "message": "PageNav für die aktuelle Website umschalten"
+  },
+  "popupCurrentPageTitle": {
+    "message": "Aktuelle Seite"
+  },
+  "popupCurrentPageDetecting": {
+    "message": "Wird erkannt"
+  },
+  "popupSiteLabel": {
+    "message": "Website"
+  },
+  "popupHeadingCountLabel": {
+    "message": "Erkannte Überschriften"
+  },
+  "popupThemeTitle": {
+    "message": "Design"
+  },
+  "popupThemeNote": {
+    "message": ""
+  },
+  "themePaperName": {
+    "message": "Paper"
+  },
+  "themePaperTone": {
+    "message": "Standard hell"
+  },
+  "themeLinenName": {
+    "message": "Linen"
+  },
+  "themeLinenTone": {
+    "message": "Warm hell"
+  },
+  "themeGraphiteName": {
+    "message": "Graphite"
+  },
+  "themeGraphiteTone": {
+    "message": "Sanft dunkel"
+  },
+  "themeMidnightName": {
+    "message": "Midnight"
+  },
+  "themeMidnightTone": {
+    "message": "Kühl dunkel"
+  },
+  "popupOpenSettings": {
+    "message": "Erweiterte Einstellungen"
+  },
+  "popupUnknownDomain": {
+    "message": "Unbekannt"
+  },
+  "popupStatusEnabled": {
+    "message": "Aktiviert"
+  },
+  "popupStatusDisabled": {
+    "message": "Deaktiviert"
+  },
+  "popupDisabledByGlobal": {
+    "message": "PageNav ist global deaktiviert. Aktiviere es in den Einstellungen."
+  },
+  "optionsPageTitle": {
+    "message": "PageNav-Einstellungen"
+  },
+  "optionsHeroTitle": {
+    "message": "PageNav-Einstellungen"
+  },
+  "optionsHeroSubtitle": {
+    "message": "Erweiterungsstatus und erweiterte Regeln an einem Ort verwalten."
+  },
+  "optionsBasicTitle": {
+    "message": "Grundeinstellungen"
+  },
+  "optionsEnableLabel": {
+    "message": "Erweiterung aktivieren"
+  },
+  "optionsBlacklistLabel": {
+    "message": "Blockierte Websites"
+  },
+  "optionsWhitelistLabel": {
+    "message": "Erlaubte Websites"
+  },
+  "optionsBlacklistSitesLabel": {
+    "message": "Blockierte Websites"
+  },
+  "optionsWhitelistSitesLabel": {
+    "message": "Erlaubte Websites"
+  },
+  "optionsAdvancedTitle": {
+    "message": "Erweiterte Einstellungen"
+  },
+  "optionsRuleModeLabel": {
+    "message": "Regelmodus"
+  },
+  "optionsRuleModeBlacklist": {
+    "message": "Blockliste"
+  },
+  "optionsRuleModeWhitelist": {
+    "message": "Zulassungsliste"
+  },
+  "optionsRuleModeBlacklistHint": {
+    "message": "PageNav wird auf Websites in dieser Liste nicht angezeigt."
+  },
+  "optionsRuleModeWhitelistHint": {
+    "message": "PageNav wird nur auf Websites in dieser Liste angezeigt."
+  },
+  "optionsShortcutLabel": {
+    "message": "Tastenkürzel"
+  },
+  "optionsShortcutHint": {
+    "message": "Zeigt das aktuell für PageNav zugewiesene Tastenkürzel an. Du kannst es in den Browser-Tastenkürzel-Einstellungen ändern."
+  },
+  "optionsShortcutButton": {
+    "message": "Tastenkürzel-Einstellungen öffnen"
+  },
+  "optionsShortcutUnassigned": {
+    "message": "Kein Tastenkürzel zugewiesen."
+  },
+  "optionsShortcutNotSet": {
+    "message": "Nicht festgelegt"
+  },
+  "optionsDomainListLabel": {
+    "message": "Website-Liste"
+  },
+  "optionsDomainInputPlaceholder": {
+    "message": "beispiel.de"
+  },
+  "optionsDomainListPlaceholder": {
+    "message": "Eine Domain pro Zeile, zum Beispiel:\nbeispiel.de\nnews.ycombinator.com"
+  },
+  "optionsDomainListHint": {
+    "message": "Es werden nur exakte Hostnamen unterstützt. Füge www.beispiel.de und beispiel.de separat hinzu, wenn du beide benötigst."
+  },
+  "optionsAddDomain": {
+    "message": "Website hinzufügen"
+  },
+  "optionsRemoveDomain": {
+    "message": "Website entfernen"
+  },
+  "optionsInvalidDomain": {
+    "message": "Gib eine gültige Domain ein, zum Beispiel beispiel.de."
+  },
+  "optionsSave": {
+    "message": "Einstellungen speichern"
+  },
+  "optionsReset": {
+    "message": "Alle Einstellungen zurücksetzen"
+  },
+  "optionsToastSaved": {
+    "message": "Einstellungen gespeichert"
+  },
+  "optionsToastSaveFailed": {
+    "message": "Einstellungen konnten nicht gespeichert werden"
+  },
+  "optionsToastInvalidDomains": {
+    "message": "Bitte ungültige Websites vor dem Speichern korrigieren."
+  },
+  "optionsToastShortcutOpenFailed": {
+    "message": "Öffne die Browser-Tastenkürzel-Einstellungen, um das Tastenkürzel zu ändern."
+  },
+  "optionsToastReset": {
+    "message": "Auf Standardeinstellungen zurückgesetzt"
+  },
+  "contentOutlineTitle": {
+    "message": "Gliederung"
+  },
+  "contentEmptyState": {
+    "message": "Keine Gliederungsstruktur erkannt"
+  },
+  "contentTriggerLabel": {
+    "message": "PageNav-Gliederung öffnen"
+  },
+  "contentShortcutNoOutline": {
+    "message": "Auf dieser Seite ist keine Gliederung verfügbar."
+  },
+  "contentShortcutDisabled": {
+    "message": "PageNav ist auf dieser Seite deaktiviert."
+  },
+  "contentDownloadMarkdown": {
+    "message": "Diese Seite als Markdown herunterladen"
+  },
+  "contentDownloadSuccess": {
+    "message": "Markdown heruntergeladen."
+  },
+  "contentDownloadFailed": {
+    "message": "Markdown-Download fehlgeschlagen."
+  },
+  "contentDownloadUnavailable": {
+    "message": "Kein lesbarer Inhalt auf dieser Seite gefunden."
+  },
+  "changelogPageTitle": {
+    "message": "Versionsverlauf — PageNav"
+  },
+  "changelogHeroTitle": {
+    "message": "Versionsverlauf"
+  },
+  "changelogHeroSubtitle": {
+    "message": "Versionshistorie mit allen Updates und Verbesserungen von PageNav."
+  },
+  "changelogTagNew": {
+    "message": "Neu"
+  },
+  "changelogTagFixed": {
+    "message": "Behoben"
+  },
+  "changelogTagImproved": {
+    "message": "Verbessert"
+  },
+  "changelog110Item1": {
+    "message": "Tastenkürzel (Alt / Option + N) zum Ein-/Ausblenden des Gliederungsbereichs hinzugefügt"
+  },
+  "changelog110Item2": {
+    "message": "Einen-Klick-Download des Artikelinhalts als Markdown hinzugefügt"
+  },
+  "optionsVersionAriaLabel": {
+    "message": "Änderungsprotokoll anzeigen"
+  },
+  "changelog120Item1": {
+    "message": "Mehrsprachige Unterstützung hinzugefügt (10 Sprachen)"
+  },
+  "changelog120Item2": {
+    "message": "Versionshistorie-Seite hinzugefügt"
+  }
+}

@@ -214,5 +214,38 @@
   },
   "contentDownloadUnavailable": {
     "message": "No readable content found on this page."
+  },
+  "changelogPageTitle": {
+    "message": "Version History — PageNav"
+  },
+  "changelogHeroTitle": {
+    "message": "Version History"
+  },
+  "changelogHeroSubtitle": {
+    "message": "A history of updates and improvements to PageNav."
+  },
+  "changelogTagNew": {
+    "message": "New"
+  },
+  "changelogTagFixed": {
+    "message": "Fixed"
+  },
+  "changelogTagImproved": {
+    "message": "Improved"
+  },
+  "changelog110Item1": {
+    "message": "Added keyboard shortcut (Alt / Option + N) to toggle the outline panel"
+  },
+  "changelog110Item2": {
+    "message": "Added one-click download of the full page article as Markdown"
+  },
+  "optionsVersionAriaLabel": {
+    "message": "View changelog"
+  },
+  "changelog120Item1": {
+    "message": "Added multilingual support (10 languages)"
+  },
+  "changelog120Item2": {
+    "message": "Added version history page"
   }
 }

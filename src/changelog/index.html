@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Version History — PageNav</title>
+  <style>
+    :root {
+      --page-bg: #f4efe7;
+      --panel-bg: rgba(248, 244, 238, 0.96);
+      --panel-strong: rgba(255, 252, 247, 0.98);
+      --border: rgba(76, 66, 56, 0.1);
+      --shadow: 0 24px 60px rgba(31, 24, 18, 0.12);
+      --text: #28211c;
+      --muted: rgba(77, 66, 55, 0.72);
+      --soft: rgba(77, 66, 55, 0.08);
+      --soft-strong: rgba(77, 66, 55, 0.14);
+      --toggle-active: #2f2925;
+      --primary: #312922;
+      --primary-text: #fbf8f4;
+      --toast-bg: rgba(35, 29, 24, 0.94);
+      --toast-text: #f7f2eb;
+    }
+
+    body[data-theme='linen'] {
+      --page-bg: #efe4d6;
+      --panel-bg: rgba(245, 236, 226, 0.96);
+      --panel-strong: rgba(251, 245, 237, 0.98);
+      --border: rgba(112, 89, 67, 0.12);
+      --shadow: 0 24px 62px rgba(62, 45, 31, 0.14);
+      --text: #2d241d;
+      --muted: rgba(92, 73, 56, 0.72);
+      --soft: rgba(111, 87, 63, 0.09);
+      --soft-strong: rgba(111, 87, 63, 0.16);
+      --toggle-active: #4a3827;
+      --primary: #4e3b2a;
+      --primary-text: #fdf8f1;
+      --toast-bg: rgba(71, 53, 38, 0.94);
+      --toast-text: #f9f1e6;
+    }
+
+    body[data-theme='graphite'] {
+      --page-bg: #1b1d20;
+      --panel-bg: rgba(35, 37, 41, 0.96);
+      --panel-strong: rgba(43, 45, 50, 0.98);
+      --border: rgba(255, 255, 255, 0.08);
+      --shadow: 0 26px 64px rgba(0, 0, 0, 0.32);
+      --text: #f2ede6;
+      --muted: rgba(227, 220, 211, 0.74);
+      --soft: rgba(255, 255, 255, 0.06);
+      --soft-strong: rgba(255, 255, 255, 0.12);
+      --toggle-active: #efe7dd;
+      --primary: #efe7dd;
+      --primary-text: #26272b;
+      --toast-bg: rgba(245, 237, 227, 0.96);
+      --toast-text: #24252a;
+    }
+
+    body[data-theme='midnight'] {
+      --page-bg: #0f141b;
+      --panel-bg: rgba(18, 23, 30, 0.96);
+      --panel-strong: rgba(24, 30, 38, 0.98);
+      --border: rgba(194, 210, 228, 0.1);
+      --shadow: 0 28px 68px rgba(0, 0, 0, 0.38);
+      --text: #edf3fa;
+      --muted: rgba(214, 223, 233, 0.74);
+      --soft: rgba(214, 223, 233, 0.07);
+      --soft-strong: rgba(214, 223, 233, 0.14);
+      --toggle-active: #edf3fa;
+      --primary: #edf3fa;
+      --primary-text: #14202c;
+      --toast-bg: rgba(236, 243, 250, 0.96);
+      --toast-text: #152230;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 48px 18px 60px;
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.32), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(255, 255, 255, 0.18), transparent 24%),
+        var(--page-bg);
+      color: var(--text);
+      font: 15px/1.6 "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      margin-bottom: 32px;
+    }
+
+    .eyebrow {
+      margin-bottom: 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .page-title {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .version-section {
+      padding: 24px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .version-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+
+    .version-heading {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .version-date {
+      font-size: 13px;
+      color: var(--muted);
+      flex-shrink: 0;
+      margin-left: 16px;
+    }
+
+    .changelog-items {
+      list-style: disc;
+      padding-left: 20px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .changelog-items li {
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 32px 16px 48px;
+      }
+
+      .page-title {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body data-theme="paper">
+  <div class="container">
+    <div class="page-header">
+      <div class="eyebrow">PageNav</div>
+      <h1 class="page-title" data-i18n="changelogHeroTitle"></h1>
+    </div>
+    <div id="changelogList"></div>
+  </div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

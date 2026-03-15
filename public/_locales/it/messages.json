@@ -1,0 +1,251 @@
+{
+  "extensionName": {
+    "message": "PageNav"
+  },
+  "extensionDescription": {
+    "message": "Aggiunge un indice flottante alle pagine web lunghe per visualizzare la struttura e spostarsi rapidamente tra le sezioni."
+  },
+  "commandToggleOutlineDescription": {
+    "message": "Mostra o nascondi il pannello struttura di PageNav nella pagina corrente"
+  },
+  "popupPageTitle": {
+    "message": "PageNav"
+  },
+  "popupLogoAlt": {
+    "message": "Logo PageNav"
+  },
+  "popupHeroTitle": {
+    "message": "PageNav"
+  },
+  "popupHeroSubtitle": {
+    "message": "Aggiungi navigazione a questa pagina."
+  },
+  "popupStatusLabel": {
+    "message": "Attivo su questo sito"
+  },
+  "popupStatusChecking": {
+    "message": "Verifica in corso"
+  },
+  "popupToggleAriaLabel": {
+    "message": "Attiva o disattiva PageNav per il sito corrente"
+  },
+  "popupCurrentPageTitle": {
+    "message": "Pagina corrente"
+  },
+  "popupCurrentPageDetecting": {
+    "message": "Rilevamento"
+  },
+  "popupSiteLabel": {
+    "message": "Sito"
+  },
+  "popupHeadingCountLabel": {
+    "message": "Intestazioni rilevate"
+  },
+  "popupThemeTitle": {
+    "message": "Tema"
+  },
+  "popupThemeNote": {
+    "message": ""
+  },
+  "themePaperName": {
+    "message": "Paper"
+  },
+  "themePaperTone": {
+    "message": "Chiaro predefinito"
+  },
+  "themeLinenName": {
+    "message": "Linen"
+  },
+  "themeLinenTone": {
+    "message": "Chiaro caldo"
+  },
+  "themeGraphiteName": {
+    "message": "Graphite"
+  },
+  "themeGraphiteTone": {
+    "message": "Scuro morbido"
+  },
+  "themeMidnightName": {
+    "message": "Midnight"
+  },
+  "themeMidnightTone": {
+    "message": "Scuro freddo"
+  },
+  "popupOpenSettings": {
+    "message": "Impostazioni avanzate"
+  },
+  "popupUnknownDomain": {
+    "message": "Sconosciuto"
+  },
+  "popupStatusEnabled": {
+    "message": "Attivo"
+  },
+  "popupStatusDisabled": {
+    "message": "Disattivo"
+  },
+  "popupDisabledByGlobal": {
+    "message": "PageNav è disattivato globalmente. Attivalo nelle Impostazioni."
+  },
+  "optionsPageTitle": {
+    "message": "Impostazioni PageNav"
+  },
+  "optionsHeroTitle": {
+    "message": "Impostazioni PageNav"
+  },
+  "optionsHeroSubtitle": {
+    "message": "Gestisci lo stato dell'estensione e le regole avanzate in un unico posto."
+  },
+  "optionsBasicTitle": {
+    "message": "Impostazioni di base"
+  },
+  "optionsEnableLabel": {
+    "message": "Abilita estensione"
+  },
+  "optionsBlacklistLabel": {
+    "message": "Siti bloccati"
+  },
+  "optionsWhitelistLabel": {
+    "message": "Siti consentiti"
+  },
+  "optionsBlacklistSitesLabel": {
+    "message": "Siti bloccati"
+  },
+  "optionsWhitelistSitesLabel": {
+    "message": "Siti consentiti"
+  },
+  "optionsAdvancedTitle": {
+    "message": "Impostazioni avanzate"
+  },
+  "optionsRuleModeLabel": {
+    "message": "Modalità regola"
+  },
+  "optionsRuleModeBlacklist": {
+    "message": "Lista di blocco"
+  },
+  "optionsRuleModeWhitelist": {
+    "message": "Lista consentiti"
+  },
+  "optionsRuleModeBlacklistHint": {
+    "message": "PageNav non apparirà sui siti in questo elenco."
+  },
+  "optionsRuleModeWhitelistHint": {
+    "message": "PageNav apparirà solo sui siti in questo elenco."
+  },
+  "optionsShortcutLabel": {
+    "message": "Scorciatoia"
+  },
+  "optionsShortcutHint": {
+    "message": "Mostra la scorciatoia attualmente assegnata a PageNav. Puoi cambiarla nelle impostazioni delle scorciatoie del browser."
+  },
+  "optionsShortcutButton": {
+    "message": "Apri impostazioni scorciatoie"
+  },
+  "optionsShortcutUnassigned": {
+    "message": "Nessuna scorciatoia attualmente assegnata."
+  },
+  "optionsShortcutNotSet": {
+    "message": "Non impostata"
+  },
+  "optionsDomainListLabel": {
+    "message": "Elenco siti"
+  },
+  "optionsDomainInputPlaceholder": {
+    "message": "esempio.it"
+  },
+  "optionsDomainListPlaceholder": {
+    "message": "Un dominio per riga, ad esempio:\nesempio.it\nnews.ycombinator.com"
+  },
+  "optionsDomainListHint": {
+    "message": "Sono supportati solo i nomi host esatti. Aggiungi www.esempio.it e esempio.it separatamente se hai bisogno di entrambi."
+  },
+  "optionsAddDomain": {
+    "message": "Aggiungi sito"
+  },
+  "optionsRemoveDomain": {
+    "message": "Rimuovi sito"
+  },
+  "optionsInvalidDomain": {
+    "message": "Inserisci un dominio valido, ad esempio esempio.it."
+  },
+  "optionsSave": {
+    "message": "Salva impostazioni"
+  },
+  "optionsReset": {
+    "message": "Ripristina tutte le impostazioni"
+  },
+  "optionsToastSaved": {
+    "message": "Impostazioni salvate"
+  },
+  "optionsToastSaveFailed": {
+    "message": "Salvataggio impostazioni non riuscito"
+  },
+  "optionsToastInvalidDomains": {
+    "message": "Correggi i siti non validi prima di salvare."
+  },
+  "optionsToastShortcutOpenFailed": {
+    "message": "Apri le impostazioni delle scorciatoie del browser per modificare la scorciatoia."
+  },
+  "optionsToastReset": {
+    "message": "Ripristinato alle impostazioni predefinite"
+  },
+  "contentOutlineTitle": {
+    "message": "Struttura"
+  },
+  "contentEmptyState": {
+    "message": "Nessuna struttura rilevata"
+  },
+  "contentTriggerLabel": {
+    "message": "Apri struttura PageNav"
+  },
+  "contentShortcutNoOutline": {
+    "message": "Nessuna struttura disponibile su questa pagina."
+  },
+  "contentShortcutDisabled": {
+    "message": "PageNav è disattivato su questa pagina."
+  },
+  "contentDownloadMarkdown": {
+    "message": "Scarica questa pagina come Markdown"
+  },
+  "contentDownloadSuccess": {
+    "message": "Markdown scaricato."
+  },
+  "contentDownloadFailed": {
+    "message": "Download Markdown non riuscito."
+  },
+  "contentDownloadUnavailable": {
+    "message": "Nessun contenuto leggibile trovato su questa pagina."
+  },
+  "changelogPageTitle": {
+    "message": "Cronologia versioni — PageNav"
+  },
+  "changelogHeroTitle": {
+    "message": "Cronologia versioni"
+  },
+  "changelogHeroSubtitle": {
+    "message": "Cronologia degli aggiornamenti e dei miglioramenti di PageNav."
+  },
+  "changelogTagNew": {
+    "message": "Nuovo"
+  },
+  "changelogTagFixed": {
+    "message": "Corretto"
+  },
+  "changelogTagImproved": {
+    "message": "Migliorato"
+  },
+  "changelog110Item1": {
+    "message": "Aggiunta la scorciatoia da tastiera (Alt / Option + N) per mostrare/nascondere il pannello struttura"
+  },
+  "changelog110Item2": {
+    "message": "Aggiunto download con un clic dell'articolo completo della pagina in Markdown"
+  },
+  "optionsVersionAriaLabel": {
+    "message": "Vedi note di rilascio"
+  },
+  "changelog120Item1": {
+    "message": "Aggiunto supporto multilingue (10 lingue)"
+  },
+  "changelog120Item2": {
+    "message": "Aggiunta pagina della cronologia delle versioni"
+  }
+}
