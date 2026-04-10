@@ -250,5 +250,11 @@
   },
   "changelog121Item1": {
     "message": "Correction du rendu des tableaux dans l'export Markdown"
+  },
+  "changelog122Item1": {
+    "message": "Correction du problème de filigrane sur les images lors du téléchargement d'articles"
+  },
+  "changelog130Item1": {
+    "message": "Ajout d'un bouton d'épinglage pour garder le panneau latéral du plan visible jusqu'à ce qu'il soit détaché manuellement"
   }
 }

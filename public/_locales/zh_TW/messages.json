@@ -238,5 +238,11 @@
   },
   "changelog121Item1": {
     "message": "修復文章下載功能中的表格渲染問題"
+  },
+  "changelog122Item1": {
+    "message": "修復文章下載過程中的圖片浮水印問題"
+  },
+  "changelog130Item1": {
+    "message": "新增固定按鈕，可讓目錄側邊面板保持顯示，直到使用者手動取消固定"
   }
 }

@@ -175,3 +175,119 @@ PageNav는 긴 콘텐츠 페이지를 위해 설계된 가벼운 목차 내비�
 - PageNav는 긴 콘텐츠 페이지를 중심으로 설계되었습니다
 - 모든 웹사이트에서 완벽한 목차를 보장하지는 않습니다
 - 페이지 분석은 브라우저 안에서 로컬로 수행되며 외부 서버에 의존하지 않습니다
+
+## Deutsch (`de`)
+
+PageNav ist eine leichtgewichtige Erweiterung, die inhaltsreichen Webseiten ein schwebendes Inhaltsverzeichnis hinzufügt.
+
+Wenn du einen langen Artikel, ein Tutorial, eine Dokumentationsseite oder eine Hilfeseite öffnest, zeigt PageNav auf der rechten Seite einen dezenten Gliederungs-Trigger an. Bewege den Mauszeiger auf den Trigger, um das Gliederungspanel aufzuklappen, die Seitenstruktur zu überblicken und direkt zum gewünschten Abschnitt zu springen.
+
+Nützlich für:
+
+- Lange Artikel lesen, die kein eingebautes Inhaltsverzeichnis haben
+- Dokumentationen, Tutorials und Wissensdatenbanken durchsuchen
+- Die aktuelle Leseposition schneller finden
+- Manuelles Scrollen auf inhaltsreichen Seiten reduzieren
+
+Funktionen:
+
+- Scannt automatisch die Seitenstruktur und erstellt eine Gliederung
+- Schwebender Trigger auf der rechten Seite, der nicht stört
+- Panel per Hover oder Klick öffnen
+- Durch Klick auf einen Gliederungspunkt zum entsprechenden Abschnitt springen
+- Hebt den aktuellen Abschnitt beim Scrollen hervor
+- Unterstützt Designwechsel
+- Unterstützt seitenweises Aktivieren und Deaktivieren
+
+Hinweise:
+
+- PageNav ist auf inhaltsreiche Seiten ausgelegt
+- Eine vollständige Gliederung auf jeder Website wird nicht garantiert
+- Die Seitenanalyse erfolgt lokal im Browser und ist unabhängig von externen Servern
+
+## Français (`fr`)
+
+PageNav est une extension légère qui ajoute une table des matières flottante aux pages web au contenu dense.
+
+Lorsque vous ouvrez un long article, un tutoriel, une page de documentation ou une page d'aide, PageNav affiche un déclencheur discret sur le côté droit de la page. Déplacez le pointeur sur le déclencheur pour développer le panneau, visualiser la structure de la page et accéder directement à la section souhaitée.
+
+Utile pour :
+
+- Lire de longs articles sans table des matières intégrée
+- Parcourir des documentations, tutoriels et bases de connaissances
+- Retrouver rapidement votre position de lecture
+- Réduire le défilement manuel sur les pages au contenu dense
+
+Fonctionnalités :
+
+- Analyse automatiquement les titres de la page et génère un plan
+- Déclencheur flottant discret sur le côté droit
+- Ouvrir le panneau par survol ou clic
+- Cliquer sur un élément du plan pour accéder à la section correspondante
+- Met en évidence la section en cours de lecture lors du défilement
+- Prend en charge le changement de thème
+- Prend en charge l'activation et la désactivation par site
+
+Remarques :
+
+- PageNav est conçu pour les pages au contenu dense
+- Il ne garantit pas un plan parfait sur tous les sites web
+- L'analyse de la page est effectuée localement dans le navigateur, sans dépendance à des serveurs externes
+
+## Español (`es`)
+
+PageNav es una extensión ligera que añade un índice flotante a las páginas web con mucho contenido.
+
+Cuando abres un artículo largo, un tutorial, una página de documentación o un centro de ayuda, PageNav muestra un activador discreto en el lado derecho de la página. Mueve el puntero sobre el activador para desplegar el panel, previsualizar la estructura de la página y saltar directamente a la sección que deseas leer.
+
+Útil para:
+
+- Leer artículos largos sin tabla de contenidos integrada
+- Navegar por documentaciones, tutoriales y bases de conocimiento
+- Encontrar tu posición de lectura actual más rápidamente
+- Reducir el desplazamiento manual en páginas con mucho contenido
+
+Características principales:
+
+- Escanea automáticamente los encabezados de la página y genera un esquema
+- Activador flotante discreto en el lado derecho que no interfiere
+- Abre el panel con hover o clic
+- Salta a la sección correspondiente haciendo clic en un elemento del esquema
+- Resalta la sección actual mientras desplazas
+- Compatible con cambio de tema
+- Compatible con controles de activación por sitio
+
+Notas:
+
+- PageNav está diseñado para páginas con contenido extenso
+- No garantiza un esquema perfecto en todos los sitios web
+- El análisis de la página se realiza localmente en el navegador y no depende de servidores externos
+
+## Italiano (`it`)
+
+PageNav è un'estensione leggera che aggiunge un indice flottante alle pagine web ricche di contenuti.
+
+Quando apri un articolo lungo, un tutorial, una pagina di documentazione o una pagina di supporto, PageNav mostra un trigger discreto sul lato destro della pagina. Sposta il puntatore sul trigger per espandere il pannello, visualizzare la struttura della pagina e saltare direttamente alla sezione che vuoi leggere.
+
+Utile per:
+
+- Leggere articoli lunghi privi di indice integrato
+- Navigare tra documentazioni, tutorial e knowledge base
+- Trovare più rapidamente la posizione di lettura corrente
+- Ridurre lo scorrimento manuale su pagine con molti contenuti
+
+Funzionalità principali:
+
+- Scansiona automaticamente i titoli della pagina e genera una struttura
+- Trigger flottante discreto sul lato destro che non interferisce con la lettura
+- Apri il pannello con hover o clic
+- Fai clic su un elemento della struttura per passare alla sezione corrispondente
+- Evidenzia la sezione corrente durante lo scorrimento
+- Supporta il cambio di tema
+- Supporta i controlli di attivazione per sito
+
+Note:
+
+- PageNav è progettato per le pagine ricche di contenuti
+- Non garantisce una struttura perfetta su ogni sito web
+- L'analisi della pagina viene eseguita localmente nel browser e non dipende da server esterni

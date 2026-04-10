@@ -250,5 +250,11 @@
   },
   "changelog121Item1": {
     "message": "Fixed table rendering in Markdown export"
+  },
+  "changelog122Item1": {
+    "message": "Fixed image watermark issues when downloading articles"
+  },
+  "changelog130Item1": {
+    "message": "Added a pin button so the outline panel can stay visible until manually unpinned"
   }
 }

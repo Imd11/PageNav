@@ -10,6 +10,7 @@ export class UIShell {
   private container: HTMLDivElement | null = null;
   private shadowRoot: ShadowRoot | null = null;
   private isExpanded = false;
+  private isPinned = false;
   private activeAnchorId: string | null = null;
   private activeRevealTimers: number[] = [];
   private toastTimer: number | null = null;
@@ -170,6 +171,12 @@ export class UIShell {
         transform: translateX(-2px);
       }
 
+      :host(.pinned) .${PREFIX}-trigger {
+        opacity: 0;
+        transform: translateX(8px);
+        pointer-events: none;
+      }
+
       .${PREFIX}-trigger-line {
         width: var(--line-width, 24px);
         height: 4px;
@@ -214,7 +221,7 @@ export class UIShell {
         align-items: flex-start;
         justify-content: flex-start;
         gap: 12px;
-        padding: 14px 56px 10px 16px;
+        padding: 14px 94px 10px 16px;
         border-bottom: 1px solid var(--${PREFIX}-panel-border);
         flex-shrink: 0;
       }
@@ -231,11 +238,17 @@ export class UIShell {
         white-space: nowrap;
       }
 
-      .${PREFIX}-panel-action {
+      .${PREFIX}-panel-actions {
         position: absolute;
         top: 12px;
         right: 14px;
         z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .${PREFIX}-panel-action {
         width: 30px;
         height: 30px;
         display: inline-flex;
@@ -255,6 +268,12 @@ export class UIShell {
         color: var(--${PREFIX}-title);
         border-color: var(--${PREFIX}-muted-soft);
         transform: translateY(-1px);
+      }
+
+      .${PREFIX}-panel-action.active {
+        background: var(--${PREFIX}-hover-bg);
+        color: var(--${PREFIX}-title);
+        border-color: var(--${PREFIX}-muted-soft);
       }
 
       .${PREFIX}-panel-action:active {
@@ -428,8 +447,11 @@ export class UIShell {
   /**
    * 收起面板
    */
-  collapse(): void {
+  collapse(force = false): void {
     if (!this.shadowRoot) return;
+    if (this.isPinned && !force) {
+      return;
+    }
     if (!this.isExpanded) {
       return;
     }
@@ -497,11 +519,14 @@ export class UIShell {
       panel.innerHTML = `
         <div class="${PREFIX}-panel-header">
           <h2 class="${PREFIX}-panel-title">${pageTitle || this.getDefaultTitle()}</h2>
-          <button class="${PREFIX}-panel-action" type="button" aria-label="${this.escapeAttr(
-            this.getDownloadButtonLabel()
-          )}" title="${this.escapeAttr(this.getDownloadButtonLabel())}">
-            ${this.getDownloadIconMarkup()}
-          </button>
+          <div class="${PREFIX}-panel-actions">
+            <button class="${PREFIX}-panel-action ${PREFIX}-panel-pin" type="button"></button>
+            <button class="${PREFIX}-panel-action ${PREFIX}-panel-download" type="button" aria-label="${this.escapeAttr(
+              this.getDownloadButtonLabel()
+            )}" title="${this.escapeAttr(this.getDownloadButtonLabel())}">
+              ${this.getDownloadIconMarkup()}
+            </button>
+          </div>
         </div>
         <div class="${PREFIX}-panel-content">
           <ul class="${PREFIX}-outline">${outlineItems}</ul>
@@ -519,6 +544,12 @@ export class UIShell {
       const outline = panel.querySelector(`.${PREFIX}-outline`);
       if (title) title.textContent = pageTitle || this.getDefaultTitle();
       if (outline) outline.innerHTML = outlineItems;
+    }
+
+    this.updatePinButtonState();
+
+    if (this.isPinned) {
+      this.expand();
     }
 
     if (this.activeAnchorId) {
@@ -542,14 +573,14 @@ export class UIShell {
     // 面板 hover 时保持展开
     panel.addEventListener('mouseenter', () => {
       this.cancelScheduledCollapse();
-      if (this.triggerMode === 'hover') {
+      if (this.triggerMode === 'hover' || this.isPinned) {
         this.expand();
       }
     });
 
     // 鼠标移出时收起
     const handleMouseLeave = () => {
-      if (this.triggerMode === 'hover') {
+      if (this.triggerMode === 'hover' && !this.isPinned) {
         this.scheduleCollapse();
       }
     };
@@ -558,7 +589,14 @@ export class UIShell {
 
     panel.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
-      const downloadButton = target.closest(`.${PREFIX}-panel-action`);
+      const pinButton = target.closest(`.${PREFIX}-panel-pin`);
+      if (pinButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.togglePin();
+        return;
+      }
+      const downloadButton = target.closest(`.${PREFIX}-panel-download`);
       if (downloadButton) {
         e.preventDefault();
         e.stopPropagation();
@@ -659,13 +697,13 @@ export class UIShell {
 
     trigger.addEventListener('mouseenter', () => {
       this.cancelScheduledCollapse();
-      if (this.triggerMode === 'hover') {
+      if (this.triggerMode === 'hover' && !this.isPinned) {
         this.expand();
       }
     });
 
     trigger.addEventListener('mouseleave', () => {
-      if (this.triggerMode === 'hover') {
+      if (this.triggerMode === 'hover' && !this.isPinned) {
         this.scheduleCollapse();
       }
     });
@@ -684,7 +722,7 @@ export class UIShell {
    * 隐藏容器
    */
   hide(): void {
-    this.collapse();
+    this.collapse(true);
     this.container?.classList.add('hidden');
   }
 
@@ -788,6 +826,51 @@ export class UIShell {
         <path d="M10 3.5v7.25"></path>
         <path d="m6.8 8.75 3.2 3.35 3.2-3.35"></path>
         <path d="M4.5 14.5h11"></path>
+      </svg>
+    `;
+  }
+
+  private togglePin(): void {
+    this.isPinned = !this.isPinned;
+    this.container?.classList.toggle('pinned', this.isPinned);
+    this.updatePinButtonState();
+    if (this.isPinned) {
+      this.expand();
+    }
+  }
+
+  private updatePinButtonState(): void {
+    this.container?.classList.toggle('pinned', this.isPinned);
+
+    const pinButton = this.shadowRoot?.querySelector(
+      `.${PREFIX}-panel-pin`
+    ) as HTMLButtonElement | null;
+    if (!pinButton) {
+      return;
+    }
+
+    const label = this.isPinned ? this.getUnpinButtonLabel() : this.getPinButtonLabel();
+    pinButton.classList.toggle('active', this.isPinned);
+    pinButton.setAttribute('aria-pressed', String(this.isPinned));
+    pinButton.setAttribute('aria-label', label);
+    pinButton.setAttribute('title', label);
+    pinButton.innerHTML = this.getPinIconMarkup();
+  }
+
+  private getPinButtonLabel(): string {
+    return getMessage('contentPinPanel', undefined, 'Keep panel visible');
+  }
+
+  private getUnpinButtonLabel(): string {
+    return getMessage('contentUnpinPanel', undefined, 'Stop keeping panel visible');
+  }
+
+  private getPinIconMarkup(): string {
+    return `
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M6.5 3.75h7"></path>
+        <path d="M8 3.75v4.1l-2.2 2.2h8.4L12 7.85v-4.1"></path>
+        <path d="M10 10.05v6.2"></path>
       </svg>
     `;
   }

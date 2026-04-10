@@ -250,5 +250,11 @@
   },
   "changelog121Item1": {
     "message": "Corregido el renderizado de tablas en la exportación Markdown"
+  },
+  "changelog122Item1": {
+    "message": "Corregido el problema de marcas de agua en las imágenes al descargar artículos"
+  },
+  "changelog130Item1": {
+    "message": "Se agregó un botón para fijar el panel lateral del esquema y mantenerlo visible hasta desfijarlo manualmente"
   }
 }

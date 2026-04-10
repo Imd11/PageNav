@@ -250,5 +250,11 @@
   },
   "changelog121Item1": {
     "message": "修复文章下载功能中的表格渲染问题"
+  },
+  "changelog122Item1": {
+    "message": "修复文章下载过程中的图片水印问题"
+  },
+  "changelog130Item1": {
+    "message": "新增固定按钮，可让目录侧边面板保持显示，直到用户手动取消固定"
   }
 }

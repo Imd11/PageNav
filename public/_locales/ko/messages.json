@@ -238,5 +238,11 @@
   },
   "changelog121Item1": {
     "message": "Markdown 내보내기의 표 렌더링 오류 수정"
+  },
+  "changelog122Item1": {
+    "message": "기사 다운로드 시 이미지 워터마크 문제 수정"
+  },
+  "changelog130Item1": {
+    "message": "고정 버튼을 추가해 사용자가 수동으로 해제할 때까지 아웃라인 사이드 패널을 계속 표시할 수 있습니다"
   }
 }

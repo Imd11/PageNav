@@ -250,39 +250,62 @@ function absolutifyUrl(url: string, baseUrl: string): string {
   }
 }
 
+function isWeChatImageHost(hostname: string): boolean {
+  return hostname.includes("mmbiz.qpic.cn") || hostname.includes("mmbiz.qlogo.cn");
+}
+
+/**
+ * 清理微信公众号图片 URL，移除导致水印/追踪的参数。
+ * data-src 通常只有 wx_fmt，而浏览器渲染后的 src 会被微信 JS 注入
+ * tp=wxpic、wxfrom、wx_lazy、wx_co 等参数，这些参数会触发 CDN 添加水印。
+ */
+function cleanWeChatImageUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (!isWeChatImageHost(parsed.hostname)) {
+      return url;
+    }
+    const paramsToRemove = ["tp", "wxfrom", "wx_lazy", "wx_co", "retryload", "watermark"];
+    for (const param of paramsToRemove) {
+      parsed.searchParams.delete(param);
+    }
+    parsed.hash = "";
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * 通过 images.weserv.nl 代理微信图片，绕过防盗链和水印。
+ * 微信 CDN 会根据 Referer 等请求上下文决定是否添加水印，
+ * 代理服务以无上下文方式请求原始图片，从而获取无水印版本。
+ */
+function proxyWeChatImageUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (!isWeChatImageHost(parsed.hostname)) {
+      return url;
+    }
+    const encodedUrl = encodeURIComponent(url);
+    let proxyUrl = `https://images.weserv.nl/?url=${encodedUrl}`;
+    if (url.toLowerCase().includes("wx_fmt=gif") || url.toLowerCase().includes("/mmbiz_gif/")) {
+      proxyUrl += "&n=-1";
+    }
+    return proxyUrl;
+  } catch {
+    return url;
+  }
+}
+
 /**
  * 从 img 元素获取最佳图片 URL。
- * 优先使用明确的 src，避免某些 CDN（如 Substack）在 srcset URL 中自带逗号时被错误拆分。
+ * 优先使用 data-* 属性（懒加载原始 URL），避免浏览器渲染后 src 被注入水印/追踪参数
+ * （如微信公众号的 tp=wxpic&wxfrom=5 等）。
+ * srcset 放在最后，避免某些 CDN（如 Substack）在 srcset URL 中自带逗号时被错误拆分。
  */
 function getImageSource(el: HTMLImageElement, baseUrl: string): string | null {
-  // 1. 优先使用 src
-  const src = el.getAttribute("src");
-  if (src) {
-    const resolved = absolutifyUrl(src, baseUrl);
-    if (resolved.startsWith("http://") || resolved.startsWith("https://")) {
-      return resolved;
-    }
-    if (!resolved.startsWith("(") && !resolved.includes("nonexistent") && !resolved.includes("undefined")) {
-      return resolved;
-    }
-  }
-
-  // 2. 再尝试从 srcset 获取最佳图片（最高分辨率）
-  const srcset = el.getAttribute("srcset");
-  if (srcset) {
-    const candidates = parseSrcset(srcset);
-    if (candidates.length > 0) {
-      // 选择最高分辨率的图片
-      const best = candidates.reduce((max, curr) =>
-        (curr.width || curr.density || 0) > (max.width || max.density || 0) ? curr : max
-      );
-      if (best.url) {
-        return absolutifyUrl(best.url, baseUrl);
-      }
-    }
-  }
-
-  // 3. 尝试常见的 data-* 属性（按优先级排序）
+  // 1. 优先使用 data-* 属性（懒加载场景下保存的是原始干净 URL）
   const dataSrc = (
     el.getAttribute("data-src") ||
     el.getAttribute("data-original") ||
@@ -300,13 +323,37 @@ function getImageSource(el: HTMLImageElement, baseUrl: string): string | null {
 
   if (dataSrc) {
     const resolved = absolutifyUrl(dataSrc, baseUrl);
-    // 如果是有效的 URL 则返回
     if (resolved.startsWith("http://") || resolved.startsWith("https://")) {
       return resolved;
     }
-    // 如果是相对路径，也返回
     if (!resolved.startsWith("(") && !resolved.includes("nonexistent") && !resolved.includes("undefined")) {
       return resolved;
+    }
+  }
+
+  // 2. 回退到 src 属性
+  const src = el.getAttribute("src");
+  if (src) {
+    const resolved = absolutifyUrl(src, baseUrl);
+    if (resolved.startsWith("http://") || resolved.startsWith("https://")) {
+      return resolved;
+    }
+    if (!resolved.startsWith("(") && !resolved.includes("nonexistent") && !resolved.includes("undefined")) {
+      return resolved;
+    }
+  }
+
+  // 3. 最后尝试 srcset（避免某些 CDN 如 Substack 在 srcset URL 中自带逗号时被错误拆分）
+  const srcset = el.getAttribute("srcset");
+  if (srcset) {
+    const candidates = parseSrcset(srcset);
+    if (candidates.length > 0) {
+      const best = candidates.reduce((max, curr) =>
+        (curr.width || curr.density || 0) > (max.width || max.density || 0) ? curr : max
+      );
+      if (best.url) {
+        return absolutifyUrl(best.url, baseUrl);
+      }
     }
   }
 
@@ -621,6 +668,8 @@ function scoreContentCandidate(element: Element): number {
 
 function findBestContentContainer(documentRef: Document): Element | null {
   const selectors = [
+    "#js_content",
+    ".rich_media_content",
     ".available-content .body.markup",
     ".available-content .markup",
     ".available-content",
@@ -807,6 +856,9 @@ function sanitizeContent(container: HTMLElement, baseUrl: string): ImageAsset[] 
         continue;
       }
 
+      // 清理微信图片 URL 中的水印/追踪参数，然后通过代理绕过防盗链
+      source = cleanWeChatImageUrl(source);
+      source = proxyWeChatImageUrl(source);
       el.src = source;
       el.removeAttribute("srcset");
       el.removeAttribute("data-src");
@@ -847,6 +899,52 @@ function sanitizeContent(container: HTMLElement, baseUrl: string): ImageAsset[] 
  */
 async function fetchArticleFromTab(tabId: number, url: string): Promise<ArticleData> {
   try {
+    // 对于微信公众号文章，通过原始 HTTP 请求获取未被 JS 修改的图片 URL。
+    // 微信的页面 JS 会在浏览器中将 data-src 中的图片路径替换为完全不同的
+    // 带水印版本（不同的 CDN 路径），因此从 DOM 中读取的 data-src 已经不是原始值。
+    // 直接 fetch 原始 HTML 可以拿到未被修改的 data-src，从而获取无水印图片。
+    const isWeChatArticle = (() => {
+      try {
+        return new URL(url).hostname === "mp.weixin.qq.com";
+      } catch {
+        return false;
+      }
+    })();
+
+    let rawWeChatImageUrls: string[] = [];
+    if (isWeChatArticle) {
+      try {
+        const rawResults = await chrome.scripting.executeScript({
+          target: { tabId },
+          func: async () => {
+            try {
+              const resp = await fetch(location.href, { cache: "no-store" });
+              if (!resp.ok) return [];
+              const html = await resp.text();
+              const rawDoc = new DOMParser().parseFromString(html, "text/html");
+              const contentEl = rawDoc.querySelector("#js_content") || rawDoc.querySelector(".rich_media_content");
+              if (!contentEl) return [];
+              const imgs = contentEl.querySelectorAll("img[data-src]");
+              const urls: string[] = [];
+              imgs.forEach(img => {
+                const ds = img.getAttribute("data-src");
+                if (ds && (ds.includes("mmbiz.qpic.cn") || ds.includes("mmbiz.qlogo.cn"))) {
+                  urls.push(ds);
+                }
+              });
+              return urls;
+            } catch {
+              return [];
+            }
+          }
+        });
+        rawWeChatImageUrls = (rawResults?.[0]?.result as string[] | undefined) ?? [];
+        console.log(`从微信原始 HTML 提取到 ${rawWeChatImageUrls.length} 个原始图片 URL`);
+      } catch (error) {
+        console.warn("获取微信原始图片 URL 失败:", error);
+      }
+    }
+
     // 等待一小段时间让图片完全加载（针对懒加载图片）
     await new Promise(resolve => setTimeout(resolve, 1000));
 
@@ -1327,17 +1425,43 @@ async function fetchArticleFromTab(tabId: number, url: string): Promise<ArticleD
     // 构建图片 src 映射（从标签页获取的完整信息）
     imageStates.forEach(img => {
       if (img.src && img.complete && img.naturalWidth > 0) {
-        imgSrcMap.set(img.src, img.currentSrc || img.src);
+        const cleaned = cleanWeChatImageUrl(img.currentSrc || img.src);
+        imgSrcMap.set(img.src, proxyWeChatImageUrl(cleaned));
       }
     });
 
-    // 更新图片 src
-    imgElements.forEach(img => {
-      const src = img.getAttribute("src");
-      if (src && imgSrcMap.has(src)) {
-        img.setAttribute("src", imgSrcMap.get(src)!);
-      }
-    });
+    // 对于微信文章：使用从原始 HTML 获取的未被 JS 修改的图片 URL
+    // 微信的页面 JS 会将 data-src 替换为完全不同的带水印 CDN 路径
+    if (rawWeChatImageUrls.length > 0) {
+      let rawUrlIndex = 0;
+      imgElements.forEach(img => {
+        const dataSrc = img.getAttribute("data-src");
+        const src = img.getAttribute("src");
+        const currentUrl = dataSrc || src || "";
+        if (currentUrl.includes("mmbiz.qpic.cn") || currentUrl.includes("mmbiz.qlogo.cn")) {
+          if (rawUrlIndex < rawWeChatImageUrls.length) {
+            const originalUrl = rawWeChatImageUrls[rawUrlIndex];
+            const cleaned = cleanWeChatImageUrl(originalUrl);
+            img.setAttribute("src", proxyWeChatImageUrl(cleaned));
+            img.setAttribute("data-src", originalUrl);
+            rawUrlIndex++;
+          }
+        }
+      });
+      console.log(`已用原始 URL 替换 ${rawUrlIndex} 张微信图片`);
+    } else {
+      // 非微信文章或获取原始 HTML 失败时的回退逻辑
+      imgElements.forEach(img => {
+        const src = img.getAttribute("src");
+        const dataSrc = img.getAttribute("data-src");
+        if (dataSrc) {
+          const cleaned = cleanWeChatImageUrl(dataSrc);
+          img.setAttribute("src", proxyWeChatImageUrl(cleaned));
+        } else if (src && imgSrcMap.has(src)) {
+          img.setAttribute("src", imgSrcMap.get(src)!);
+        }
+      });
+    }
 
     // 运行 sanitizeContent 来处理图片和其他清理工作
     let images = sanitizeContent(tempContainer as HTMLElement, preferredUrl);
@@ -1395,6 +1519,39 @@ async function fetchArticleFromTab(tabId: number, url: string): Promise<ArticleD
 }
 
 export async function fetchArticleFromCurrentPage(url = window.location.href): Promise<ArticleData> {
+  // 对于微信公众号文章，通过原始 HTTP 请求获取未被 JS 修改的图片 URL
+  const isWeChatArticle = (() => {
+    try {
+      return new URL(url).hostname === "mp.weixin.qq.com";
+    } catch {
+      return false;
+    }
+  })();
+
+  let rawWeChatImageUrls: string[] = [];
+  if (isWeChatArticle) {
+    try {
+      const resp = await fetch(url, { cache: "no-store" });
+      if (resp.ok) {
+        const rawHtml = await resp.text();
+        const rawDoc = new DOMParser().parseFromString(rawHtml, "text/html");
+        const contentEl = rawDoc.querySelector("#js_content") || rawDoc.querySelector(".rich_media_content");
+        if (contentEl) {
+          const imgs = contentEl.querySelectorAll("img[data-src]");
+          imgs.forEach(img => {
+            const ds = img.getAttribute("data-src");
+            if (ds && (ds.includes("mmbiz.qpic.cn") || ds.includes("mmbiz.qlogo.cn"))) {
+              rawWeChatImageUrls.push(ds);
+            }
+          });
+        }
+        console.log(`从微信原始 HTML 提取到 ${rawWeChatImageUrls.length} 个原始图片 URL`);
+      }
+    } catch (error) {
+      console.warn("获取微信原始图片 URL 失败:", error);
+    }
+  }
+
   const html = document.documentElement.outerHTML;
   const liveArticleElement = findDeepLiveArticleCandidate();
   const liveArticleHtml = liveArticleElement?.innerHTML ?? null;
@@ -1466,16 +1623,41 @@ export async function fetchArticleFromCurrentPage(url = window.location.href): P
 
   imageStates.forEach(img => {
     if (img.src && img.complete && img.naturalWidth > 0) {
-      imgSrcMap.set(img.src, img.currentSrc || img.src);
+      const cleaned = cleanWeChatImageUrl(img.currentSrc || img.src);
+      imgSrcMap.set(img.src, proxyWeChatImageUrl(cleaned));
     }
   });
 
-  imgElements.forEach(img => {
-    const src = img.getAttribute("src");
-    if (src && imgSrcMap.has(src)) {
-      img.setAttribute("src", imgSrcMap.get(src)!);
-    }
-  });
+  // 对于微信文章：使用从原始 HTML 获取的未被 JS 修改的图片 URL
+  if (rawWeChatImageUrls.length > 0) {
+    let rawUrlIndex = 0;
+    imgElements.forEach(img => {
+      const dataSrc = img.getAttribute("data-src");
+      const src = img.getAttribute("src");
+      const currentUrl = dataSrc || src || "";
+      if (currentUrl.includes("mmbiz.qpic.cn") || currentUrl.includes("mmbiz.qlogo.cn")) {
+        if (rawUrlIndex < rawWeChatImageUrls.length) {
+          const originalUrl = rawWeChatImageUrls[rawUrlIndex];
+          const cleaned = cleanWeChatImageUrl(originalUrl);
+          img.setAttribute("src", proxyWeChatImageUrl(cleaned));
+          img.setAttribute("data-src", originalUrl);
+          rawUrlIndex++;
+        }
+      }
+    });
+    console.log(`已用原始 URL 替换 ${rawUrlIndex} 张微信图片`);
+  } else {
+    imgElements.forEach(img => {
+      const src = img.getAttribute("src");
+      const dataSrc = img.getAttribute("data-src");
+      if (dataSrc) {
+        const cleaned = cleanWeChatImageUrl(dataSrc);
+        img.setAttribute("src", proxyWeChatImageUrl(cleaned));
+      } else if (src && imgSrcMap.has(src)) {
+        img.setAttribute("src", imgSrcMap.get(src)!);
+      }
+    });
+  }
 
   let images = sanitizeContent(tempContainer as HTMLElement, preferredUrl);
   contentHtml = tempContainer.innerHTML;
@@ -1772,6 +1954,8 @@ function collectRootsFromCurrentDocument(): Array<Document | ShadowRoot> {
 
 function findDeepLiveArticleCandidate(): Element | null {
   const selectors = [
+    "#js_content",
+    ".rich_media_content",
     ".available-content .body.markup",
     ".available-content .markup",
     ".available-content",

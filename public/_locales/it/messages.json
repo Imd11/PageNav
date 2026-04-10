@@ -250,5 +250,11 @@
   },
   "changelog121Item1": {
     "message": "Risolto il rendering delle tabelle nell'esportazione Markdown"
+  },
+  "changelog122Item1": {
+    "message": "Risolto il problema della filigrana sulle immagini durante il download degli articoli"
+  },
+  "changelog130Item1": {
+    "message": "Aggiunto un pulsante per fissare il pannello laterale dell'indice e mantenerlo visibile finché non viene sbloccato manualmente"
   }
 }

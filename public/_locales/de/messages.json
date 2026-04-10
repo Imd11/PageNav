@@ -250,5 +250,11 @@
   },
   "changelog121Item1": {
     "message": "Tabellendarstellung beim Markdown-Export behoben"
+  },
+  "changelog122Item1": {
+    "message": "Wasserzeichen-Problem bei Bildern beim Artikel-Download behoben"
+  },
+  "changelog130Item1": {
+    "message": "Eine Anheften-Schaltfläche hinzugefügt, damit das Outline-Seitenpanel sichtbar bleibt, bis es manuell gelöst wird"
   }
 }
