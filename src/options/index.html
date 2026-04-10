@@ -571,6 +571,23 @@
         </div>
       </div>
 
+      <div class="card">
+        <div class="form-group">
+          <label class="form-label prominent" for="transcriptProviderSelect" data-i18n="optionsTranscriptProviderLabel">YouTube 字幕源</label>
+          <select class="input" id="transcriptProviderSelect">
+            <option value="native" data-i18n="optionsTranscriptProviderNative">内置实验方案</option>
+            <option value="supadata" data-i18n="optionsTranscriptProviderSupadata">Supadata（推荐）</option>
+          </select>
+          <span class="form-hint" data-i18n="optionsTranscriptProviderHint">选择 YouTube 页面优先使用的字幕获取方式。</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label prominent" for="transcriptProviderApiKey" data-i18n="optionsTranscriptProviderApiKeyLabel">Supadata API Key</label>
+          <input class="input" id="transcriptProviderApiKey" type="password" placeholder="supadata_..." autocomplete="off" spellcheck="false">
+          <span class="form-hint" data-i18n="optionsTranscriptProviderApiKeyHint">仅在选择 Supadata 时使用。密钥保存在本地浏览器存储中。</span>
+        </div>
+      </div>
+
       <div class="actions">
         <button class="btn" id="saveBtn"><span data-i18n="optionsSave">保存设置</span><span class="save-indicator" id="saveIndicator" hidden></span></button>
         <button class="btn btn-secondary" id="resetBtn" data-i18n="optionsReset">重置为默认</button>

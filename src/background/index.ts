@@ -1,6 +1,7 @@
 import type {
   MessageType,
   MessageResponse,
+  PageNavSettings,
   TranscriptCueData,
   YouTubeTranscriptData,
 } from '../shared/types';
@@ -21,6 +22,7 @@ type CaptionTrackPayload = {
 const YOUTUBE_WATCH_ORIGIN = 'https://www.youtube.com';
 const YOUTUBE_WATCH_HL = 'en';
 const YOUTUBE_WATCH_GL = 'US';
+const SUPADATA_TRANSCRIPT_ENDPOINT = 'https://api.supadata.ai/v1/transcript';
 const YOUTUBE_PLAYER_ENDPOINT = `${YOUTUBE_WATCH_ORIGIN}/youtubei/v1/player`;
 const YOUTUBE_TRANSCRIPT_ENDPOINT = `${YOUTUBE_WATCH_ORIGIN}/youtubei/v1/get_transcript`;
 const YOUTUBE_CLIENT_VERSION_FALLBACK = '2.20250305.01.00';
@@ -155,6 +157,11 @@ async function downloadMarkdownFile(markdown: string, fileName: string): Promise
 }
 
 async function fetchYouTubeTranscript(videoId: string): Promise<YouTubeTranscriptData> {
+  const settings = await storage.getSettings();
+  if (settings.transcriptProvider === 'supadata' && settings.transcriptProviderApiKey.trim()) {
+    return fetchSupadataTranscript(videoId, settings);
+  }
+
   const watchUrl = `${YOUTUBE_WATCH_ORIGIN}/watch?v=${encodeURIComponent(videoId)}&hl=${YOUTUBE_WATCH_HL}&gl=${YOUTUBE_WATCH_GL}`;
   const watchHtml = await fetchText(watchUrl, {
     credentials: 'include',
@@ -237,6 +244,63 @@ async function fetchYouTubeTranscript(videoId: string): Promise<YouTubeTranscrip
       `caption-track=${playerTrack.languageCode || playerTrack.vssId || 'unknown'}`,
       `client-version=${clientVersion}`,
       'provider=youtubei-player',
+    ],
+  };
+}
+
+async function fetchSupadataTranscript(
+  videoId: string,
+  settings: Pick<PageNavSettings, 'transcriptProviderApiKey'>
+): Promise<YouTubeTranscriptData> {
+  const apiKey = settings.transcriptProviderApiKey.trim();
+  const url = new URL(SUPADATA_TRANSCRIPT_ENDPOINT);
+  url.searchParams.set('url', `${YOUTUBE_WATCH_ORIGIN}/watch?v=${videoId}`);
+  url.searchParams.set('mode', 'native');
+
+  const response = await fetch(url.toString(), {
+    method: 'GET',
+    headers: {
+      'x-api-key': apiKey,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Supadata transcript request failed (${response.status} ${response.statusText})`);
+  }
+
+  const payload = (await response.json()) as {
+    content?: Array<{ text?: string; offset?: number; duration?: number }>;
+    lang?: string;
+  };
+
+  const cues = (payload.content || [])
+    .map((item) => {
+      const text = normalizeCueText(item.text || '');
+      if (!text) {
+        return null;
+      }
+
+      const startTime = Math.max(0, Number(item.offset || 0) / 1000);
+      const duration = Math.max(0.1, Number(item.duration || 0) / 1000 || 3);
+      return {
+        startTime,
+        endTime: startTime + duration,
+        text,
+      } satisfies TranscriptCueData;
+    })
+    .filter((cue): cue is TranscriptCueData => Boolean(cue));
+
+  if (cues.length === 0) {
+    throw new Error('Supadata transcript returned no cues');
+  }
+
+  return {
+    cues,
+    source: 'youtubei-transcript',
+    diagnostics: [
+      `provider=supadata`,
+      `language=${payload.lang || 'unknown'}`,
+      `cues=${cues.length}`,
     ],
   };
 }

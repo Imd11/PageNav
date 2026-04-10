@@ -174,6 +174,8 @@ export class PageNavRuntime {
       domainWhitelist: [],
       activeListMode: 'none',
       theme: 'paper',
+      transcriptProvider: 'native',
+      transcriptProviderApiKey: '',
     };
   }
 
