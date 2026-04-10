@@ -319,6 +319,31 @@ export class UIShell {
         white-space: nowrap;
       }
 
+      .${PREFIX}-outline-item.transcript {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        white-space: normal;
+        padding-top: 9px;
+        padding-bottom: 9px;
+      }
+
+      .${PREFIX}-outline-item-time {
+        font-size: 11px;
+        line-height: 1.2;
+        color: var(--${PREFIX}-muted);
+        letter-spacing: 0.02em;
+      }
+
+      .${PREFIX}-outline-item-text {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow: hidden;
+        line-height: 1.45;
+      }
+
       .${PREFIX}-outline-item:hover {
         background: var(--${PREFIX}-hover-bg);
         color: var(--${PREFIX}-text);
@@ -329,6 +354,10 @@ export class UIShell {
         background: var(--${PREFIX}-active-bg);
         color: var(--${PREFIX}-title);
         font-weight: 600;
+      }
+
+      .${PREFIX}-outline-item.active .${PREFIX}-outline-item-time {
+        color: inherit;
       }
 
       .${PREFIX}-outline-item.level-1 {
@@ -650,7 +679,7 @@ export class UIShell {
   /**
    * 显示空状态
    */
-  renderEmpty(): void {
+  renderEmpty(message?: string, title?: string): void {
     if (!this.shadowRoot) return;
     this.activeAnchorId = null;
     this.updateTriggerPreview([]);
@@ -658,17 +687,21 @@ export class UIShell {
     let panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
     if (!panel) {
       this.renderPanel(
-        this.getDefaultTitle(),
-        `<div class="${PREFIX}-empty">${this.getEmptyStateMessage()}</div>`
+        title || this.getDefaultTitle(),
+        `<div class="${PREFIX}-empty">${message || this.getEmptyStateMessage()}</div>`
       );
     } else {
+      const titleEl = panel.querySelector(`.${PREFIX}-panel-title`);
       const outline = panel.querySelector(`.${PREFIX}-outline`);
+      if (titleEl) {
+        titleEl.textContent = title || this.getDefaultTitle();
+      }
       if (outline) {
         if (outline instanceof HTMLElement) {
           outline.style.paddingTop = '0px';
           outline.style.paddingBottom = '0px';
         }
-        outline.innerHTML = `<div class="${PREFIX}-empty">${this.getEmptyStateMessage()}</div>`;
+        outline.innerHTML = `<div class="${PREFIX}-empty">${message || this.getEmptyStateMessage()}</div>`;
       }
     }
   }

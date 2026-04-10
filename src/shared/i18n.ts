@@ -12,12 +12,20 @@ export function getMessage(
   substitutions?: string | string[],
   fallback = ''
 ): string {
-  const message = chrome.i18n?.getMessage(key, substitutions as string | string[] | undefined);
-  return message || fallback;
+  try {
+    const message = chrome.i18n?.getMessage(key, substitutions as string | string[] | undefined);
+    return message || fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export function getUiLanguage(): string {
-  return chrome.i18n?.getUILanguage?.() || 'en';
+  try {
+    return chrome.i18n?.getUILanguage?.() || 'en';
+  } catch {
+    return 'en';
+  }
 }
 
 export function localizeDocument(root: LocalizableRoot = document): void {

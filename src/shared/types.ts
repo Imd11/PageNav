@@ -9,6 +9,23 @@ export interface OutlineItem {
   element?: Element;
   top?: number;
   visible?: boolean;
+  startTime?: number;
+  endTime?: number;
+  timestampLabel?: string;
+}
+
+export type PageNavContentMode = 'outline' | 'transcript';
+
+export interface TranscriptCueData {
+  startTime: number;
+  endTime: number;
+  text: string;
+}
+
+export interface YouTubeTranscriptData {
+  cues: TranscriptCueData[];
+  source: 'youtubei-transcript' | 'youtubei-player' | 'watch-html';
+  diagnostics?: string[];
 }
 
 // 页面分析结果
@@ -18,6 +35,7 @@ export interface OutlineAnalysisResult {
   scrollContainerType: 'window' | 'element';
   scrollContainerSelector?: string;
   items: OutlineItem[];
+  mode?: PageNavContentMode;
   source: 'native-headings' | 'role-heading' | 'heuristic';
   adaptedBy?: string;
   diagnostics?: string[];
@@ -53,6 +71,8 @@ export type MessageType =
   | { type: 'GET_SITE_SETTINGS'; payload: { domain: string } }
   | { type: 'SET_SITE_SETTINGS'; payload: SiteSettings }
   | { type: 'DOWNLOAD_MARKDOWN'; payload: { markdown: string; fileName: string } }
+  | { type: 'FETCH_TEXT'; payload: { url: string } }
+  | { type: 'GET_YOUTUBE_TRANSCRIPT'; payload: { videoId: string } }
   | { type: 'GET_HEADING_COUNT' }
   | { type: 'GET_ANALYSIS_RESULT'; payload: { tabId: number } }
   | { type: 'REFRESH_OUTLINE' }

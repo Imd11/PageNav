@@ -6,11 +6,11 @@ import type { MessageType } from '../shared/types';
 // 等待 DOM 加载完成后初始化
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
-    pageNav.init();
+    void safeInit();
   });
 } else {
   // DOM 已经加载完成
-  void pageNav.init();
+  void safeInit();
 }
 
 chrome.runtime.onMessage.addListener((message: MessageType, _sender, sendResponse) => {
@@ -54,3 +54,11 @@ window.addEventListener('pagehide', () => {
 });
 
 logger.info('PageNav content script loaded');
+
+async function safeInit(): Promise<void> {
+  try {
+    await pageNav.init();
+  } catch (error) {
+    logger.error('PageNav init failed:', error);
+  }
+}

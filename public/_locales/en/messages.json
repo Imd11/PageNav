@@ -191,6 +191,15 @@
   "contentOutlineTitle": {
     "message": "Outline"
   },
+  "contentTranscriptTitle": {
+    "message": "Transcript"
+  },
+  "contentTranscriptLoading": {
+    "message": "Loading transcript..."
+  },
+  "contentTranscriptUnavailable": {
+    "message": "No transcript available for this video."
+  },
   "contentEmptyState": {
     "message": "No outline structure detected"
   },

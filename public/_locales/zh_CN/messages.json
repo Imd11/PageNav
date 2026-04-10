@@ -191,6 +191,15 @@
   "contentOutlineTitle": {
     "message": "目录"
   },
+  "contentTranscriptTitle": {
+    "message": "字幕导航"
+  },
+  "contentTranscriptLoading": {
+    "message": "正在加载字幕..."
+  },
+  "contentTranscriptUnavailable": {
+    "message": "这个视频没有可用字幕。"
+  },
   "contentEmptyState": {
     "message": "未检测到目录结构"
   },

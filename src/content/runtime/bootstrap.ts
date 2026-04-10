@@ -1,12 +1,21 @@
-import type { PageNavSettings, OutlineItem, SiteSettings } from '../../shared/types';
+import type {
+  PageNavSettings,
+  OutlineItem,
+  OutlineAnalysisResult,
+  PageNavContentMode,
+  SiteSettings,
+} from '../../shared/types';
 import { OBSERVER_CONFIG, STABILITY_CONFIG } from '../../shared/constants';
 import { escapeHtml } from '../../shared/dom';
 import { debounce } from '../../shared/dom';
+import { isExtensionContextError, safeRuntimeSendMessage } from '../../shared/extension-context';
 import { getMessage } from '../../shared/i18n';
 import { logger } from '../../shared/log';
 import { UIShell } from '../ui/shell';
 import { OutlineAnalyzer } from '../outline/analyzer';
 import { ScrollTracker } from '../scroll/tracker';
+import { TranscriptTracker } from '../youtube/tracker';
+import { YouTubeTranscriptAdapter } from '../youtube/transcript';
 import { articleToMarkdown, fetchArticleFromCurrentPage } from '../export/article-extractor';
 import { buildDocumentBaseName, slugify } from '../export/files';
 
@@ -119,7 +128,9 @@ export class PageNavRuntime {
   private ui: UIShell;
   private analyzer: OutlineAnalyzer;
   private tracker: ScrollTracker;
+  private transcriptTracker: TranscriptTracker;
   private observer: PageObserver;
+  private youtubeTranscript: YouTubeTranscriptAdapter;
   private settings: PageNavSettings;
   private siteSettings: SiteSettings | null = null;
   private isInitialized = false;
@@ -130,6 +141,8 @@ export class PageNavRuntime {
   private loadHandler: (() => void) | null = null;
   private visibilityHandler: (() => void) | null = null;
   private isDownloading = false;
+  private currentMode: PageNavContentMode = 'outline';
+  private currentItems: OutlineItem[] = [];
 
   constructor() {
     this.ui = new UIShell();
@@ -139,8 +152,16 @@ export class PageNavRuntime {
         this.ui.setActiveItem(item.anchorId);
       }
     });
+    this.transcriptTracker = new TranscriptTracker((item) => {
+      if (item) {
+        this.ui.setActiveItem(item.anchorId);
+      }
+    });
     this.observer = new PageObserver(() => {
       this.startStabilityScan('mutation');
+    });
+    this.youtubeTranscript = new YouTubeTranscriptAdapter(() => {
+      this.startStabilityScan('youtube-transcript-ready');
     });
     this.settings = {
       enabled: true,
@@ -169,8 +190,10 @@ export class PageNavRuntime {
   private async loadSettings(): Promise<void> {
     try {
       const [settingsResponse, siteSettingsResponse] = await Promise.all([
-        chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }),
-        chrome.runtime.sendMessage({
+        safeRuntimeSendMessage<{ success?: boolean; data?: Partial<PageNavSettings> }>({
+          type: 'GET_SETTINGS',
+        }),
+        safeRuntimeSendMessage<{ success?: boolean; data?: SiteSettings | null }>({
           type: 'GET_SITE_SETTINGS',
           payload: { domain: window.location.hostname },
         }),
@@ -192,28 +215,32 @@ export class PageNavRuntime {
    * 根据配置同步运行时状态
    */
   async syncState(): Promise<void> {
-    await this.loadSettings();
+    try {
+      await this.loadSettings();
 
-    if (!this.shouldEnableOnCurrentPage()) {
-      if (this.isInitialized) {
-        this.destroy();
+      if (!this.shouldEnableOnCurrentPage()) {
+        if (this.isInitialized) {
+          this.destroy();
+        }
+        logger.info('PageNav is disabled for current page');
+        return;
       }
-      logger.info('PageNav is disabled for current page');
-      return;
-    }
 
-    if (!this.isInitialized) {
-      this.mount();
-      logger.info('PageNav initialized');
-      return;
-    }
+      if (!this.isInitialized) {
+        this.mount();
+        logger.info('PageNav initialized');
+        return;
+      }
 
-    this.ui.applySettings({
-      triggerMode: this.settings.triggerMode,
-      panelWidth: this.settings.panelWidth,
-      theme: this.settings.theme,
-    });
-    this.refresh();
+      this.ui.applySettings({
+        triggerMode: this.settings.triggerMode,
+        panelWidth: this.settings.panelWidth,
+        theme: this.settings.theme,
+      });
+      this.refresh();
+    } catch (error) {
+      this.handleRuntimeError('syncState', error);
+    }
   }
 
   /**
@@ -259,6 +286,11 @@ export class PageNavRuntime {
     this.ui.show();
     this.ui.createTrigger();
     this.ui.setOutlineClickHandler((anchorId) => {
+      if (this.currentMode === 'transcript') {
+        this.transcriptTracker.seekToAnchor(anchorId);
+        return;
+      }
+
       this.tracker.scrollToAnchor(anchorId, this.settings.smoothScroll);
     });
     this.ui.setDownloadClickHandler(() => {
@@ -279,36 +311,77 @@ export class PageNavRuntime {
       return;
     }
 
-    const result = this.analyzer.analyze();
-    // 检查是否满足最小标题数量
-    if (result.items.length < this.settings.minHeadings) {
-      if (this.settings.autoHideWhenEmpty) {
-        this.ui.hide();
+    try {
+      if (this.youtubeTranscript.isSupportedPage()) {
+        if (this.currentMode === 'outline' && this.youtubeTranscript.getStatus() !== 'ready') {
+          this.currentMode = 'transcript';
+        }
+      }
+
+      const result = this.resolveCurrentAnalysis();
+      this.currentItems = result.items;
+      this.currentMode = result.mode || 'outline';
+
+      const minimumItemCount = this.currentMode === 'transcript' ? 1 : this.settings.minHeadings;
+      if (result.items.length < minimumItemCount) {
+        this.currentItems = [];
+        this.transcriptTracker.destroy();
         this.tracker.destroy();
+
+        if (this.youtubeTranscript.isSupportedPage()) {
+          this.currentMode = 'transcript';
+          this.ui.show();
+
+          const status = this.youtubeTranscript.getStatus();
+          const failureReason = this.youtubeTranscript.getFailureReason();
+          const message =
+            status === 'loading'
+              ? getMessage('contentTranscriptLoading', undefined, 'Loading transcript...')
+              : buildTranscriptUnavailableMessage(
+                  getMessage(
+                    'contentTranscriptUnavailable',
+                    undefined,
+                    'No transcript available for this video.'
+                  ),
+                  failureReason
+                );
+          this.ui.renderEmpty(message, this.youtubeTranscript.getPanelTitle());
+          return;
+        }
+
+        this.currentMode = 'outline';
+
+        if (this.settings.autoHideWhenEmpty) {
+          this.ui.hide();
+          return;
+        }
+
+        this.ui.show();
+        this.ui.renderEmpty();
         return;
       }
 
       this.ui.show();
-      this.ui.renderEmpty();
-      this.tracker.destroy();
-      return;
+      this.renderOutline(result.items, result.pageTitle);
+
+      if (this.currentMode === 'transcript') {
+        this.tracker.destroy();
+        this.transcriptTracker.init(result.items);
+        return;
+      }
+
+      this.transcriptTracker.destroy();
+      this.tracker.init(result.items, {
+        scrollContainerType: result.scrollContainerType,
+        scrollContainerSelector: result.scrollContainerSelector,
+      });
+
+      setTimeout(() => {
+        this.tracker.updateCurrentPosition();
+      }, 100);
+    } catch (error) {
+      this.handleRuntimeError('analyze', error);
     }
-
-    this.ui.show();
-
-    // 渲染目录
-    this.renderOutline(result.items, result.pageTitle);
-
-    // 初始化滚动跟踪
-    this.tracker.init(result.items, {
-      scrollContainerType: result.scrollContainerType,
-      scrollContainerSelector: result.scrollContainerSelector,
-    });
-
-    // 更新当前位置
-    setTimeout(() => {
-      this.tracker.updateCurrentPosition();
-    }, 100);
   }
 
   /**
@@ -368,7 +441,7 @@ export class PageNavRuntime {
   }
 
   private buildSnapshot(): string {
-    const headings = this.analyzer.getHeadings();
+    const headings = this.currentItems;
     const container = this.analyzer.getContainer();
     const containerKey = container?.id || container?.className || container?.tagName || 'none';
     const textLength = container?.textContent?.trim().length ?? 0;
@@ -378,7 +451,9 @@ export class PageNavRuntime {
       .join('|');
 
     return [
+      this.currentMode,
       document.readyState,
+      this.youtubeTranscript.getSnapshot(),
       containerKey,
       String(textLength),
       String(headings.length),
@@ -425,8 +500,20 @@ export class PageNavRuntime {
     this.ui.updateTriggerPreview(items);
     const html = items
       .map(
-        (item) =>
-          `<li class="pn-outline-item level-${item.level}" data-anchor="${escapeHtml(item.anchorId)}" title="${escapeHtml(item.text)}">${escapeHtml(item.text)}</li>`
+        (item) => {
+          const classes = ['pn-outline-item', `level-${item.level}`];
+          let content = escapeHtml(item.text);
+
+          if (item.timestampLabel) {
+            classes.push('transcript');
+            content = `
+              <span class="pn-outline-item-time">${escapeHtml(item.timestampLabel)}</span>
+              <span class="pn-outline-item-text">${escapeHtml(item.text)}</span>
+            `;
+          }
+
+          return `<li class="${classes.join(' ')}" data-anchor="${escapeHtml(item.anchorId)}" title="${escapeHtml(item.text)}">${content}</li>`;
+        }
       )
       .join('');
 
@@ -441,15 +528,19 @@ export class PageNavRuntime {
       return;
     }
 
-    logger.debug('Refreshing outline...');
-    this.startStabilityScan('manual');
+    try {
+      logger.debug('Refreshing outline...');
+      this.startStabilityScan('manual');
+    } catch (error) {
+      this.handleRuntimeError('refresh', error);
+    }
   }
 
   /**
    * 当前目录标题数量
    */
   getHeadingCount(): number {
-    return this.analyzer.getHeadings().length;
+    return this.currentItems.length;
   }
 
   /**
@@ -465,7 +556,8 @@ export class PageNavRuntime {
       return false;
     }
 
-    if (this.analyzer.getHeadings().length < this.settings.minHeadings) {
+    const minimumItemCount = this.currentMode === 'transcript' ? 1 : this.settings.minHeadings;
+    if (this.currentItems.length < minimumItemCount) {
       if (options.showFeedback) {
         this.ui.showToast(
           getMessage(
@@ -517,7 +609,7 @@ export class PageNavRuntime {
     this.isDownloading = true;
 
     try {
-      const response = await chrome.runtime.sendMessage({
+      const response = await safeRuntimeSendMessage<{ success?: boolean; error?: string }>({
         type: 'DOWNLOAD_MARKDOWN',
         payload: {
           markdown: result.markdown,
@@ -560,10 +652,65 @@ export class PageNavRuntime {
     this.unbindLifecycleEvents();
     this.observer.destroy();
     this.tracker.destroy();
+    this.transcriptTracker.destroy();
+    this.youtubeTranscript.destroy();
     this.ui.destroy();
+    this.currentItems = [];
+    this.currentMode = 'outline';
     this.isInitialized = false;
+  }
+
+  private resolveCurrentAnalysis(): OutlineAnalysisResult {
+    if (this.youtubeTranscript.isSupportedPage()) {
+      const transcriptResult = this.youtubeTranscript.getResult();
+      if (transcriptResult) {
+        return transcriptResult;
+      }
+
+      return {
+        pageTitle: this.youtubeTranscript.getPanelTitle(),
+        scrollContainerType: 'window',
+        items: [],
+        mode: 'transcript',
+        source: 'heuristic',
+        adaptedBy: 'youtube-transcript',
+      };
+    } else {
+      this.youtubeTranscript.destroy();
+    }
+
+    const outlineResult = this.analyzer.analyze();
+    return {
+      ...outlineResult,
+      mode: 'outline',
+    };
+  }
+
+  private handleRuntimeError(phase: string, error: unknown): void {
+    if (isExtensionContextError(error)) {
+      logger.warn(`PageNav runtime error during ${phase}: extension context invalidated`);
+    } else {
+      logger.error(`PageNav runtime error during ${phase}:`, error);
+    }
+    this.stopStabilityScan();
+    this.transcriptTracker.destroy();
+    this.tracker.destroy();
+    this.currentItems = [];
+    this.currentMode = 'outline';
+
+    if (this.isInitialized) {
+      this.ui.hide();
+    }
   }
 }
 
 // 导出单例
 export const pageNav = new PageNavRuntime();
+
+function buildTranscriptUnavailableMessage(baseMessage: string, failureReason: string): string {
+  if (!failureReason || failureReason === 'idle' || failureReason === 'none') {
+    return baseMessage;
+  }
+
+  return `${baseMessage} [${failureReason}]`;
+}
