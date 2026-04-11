@@ -115,6 +115,15 @@ class PageObserver {
       subtree: true,
     });
 
+    if (document.head) {
+      this.observer.observe(document.head, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+      });
+    }
+
     // 监听 SPA 路由变化
     this.initRouterListener();
   }
@@ -207,6 +216,8 @@ export class PageNavRuntime {
   private isDownloading = false;
   private currentMode: PageNavContentMode = 'outline';
   private currentItems: OutlineItem[] = [];
+  private lastRenderedOutlineSignature: string | null = null;
+  private lastTranscriptTrackerSignature: string | null = null;
 
   constructor() {
     this.ui = new UIShell();
@@ -392,6 +403,7 @@ export class PageNavRuntime {
       const minimumItemCount = this.currentMode === 'transcript' ? 1 : this.settings.minHeadings;
       if (result.items.length < minimumItemCount) {
         this.currentItems = [];
+        this.resetRenderCaches();
         this.transcriptTracker.destroy();
         this.tracker.destroy();
         this.ui.setTranscriptLanguageOptions([], null);
@@ -446,14 +458,25 @@ export class PageNavRuntime {
       } else {
         this.ui.setTranscriptLanguageOptions([], null);
       }
-      this.renderOutline(result.items, result.pageTitle);
+      const outlineSignature = this.buildOutlineRenderSignature(result.items, result.pageTitle);
+      if (outlineSignature !== this.lastRenderedOutlineSignature) {
+        this.renderOutline(result.items, result.pageTitle);
+        this.lastRenderedOutlineSignature = outlineSignature;
+      }
 
       if (this.currentMode === 'transcript') {
         this.tracker.destroy();
-        this.transcriptTracker.init(result.items);
+        const trackerSignature = this.buildTranscriptTrackerSignature(result.items);
+        if (trackerSignature !== this.lastTranscriptTrackerSignature) {
+          this.transcriptTracker.init(result.items);
+          this.lastTranscriptTrackerSignature = trackerSignature;
+        } else {
+          this.transcriptTracker.updateCurrentPosition();
+        }
         return;
       }
 
+      this.lastTranscriptTrackerSignature = null;
       this.transcriptTracker.destroy();
       this.tracker.init(result.items, {
         scrollContainerType: result.scrollContainerType,
@@ -543,6 +566,47 @@ export class PageNavRuntime {
       String(headings.length),
       headingSignature,
     ].join('::');
+  }
+
+  private buildOutlineRenderSignature(items: OutlineItem[], pageTitle: string): string {
+    const languageSignature =
+      this.currentMode === 'transcript'
+        ? [
+            this.youtubeTranscript.getCurrentLanguage() || 'none',
+            this.youtubeTranscript.getAvailableLanguages().join('|'),
+          ].join('::')
+        : 'outline';
+
+    const itemSignature = items
+      .map((item) =>
+        [
+          item.anchorId,
+          item.level,
+          item.index,
+          item.timestampLabel || '',
+          item.startTime ?? '',
+          item.endTime ?? '',
+          item.text,
+        ].join(':')
+      )
+      .join('|');
+
+    return [this.currentMode, pageTitle, languageSignature, itemSignature].join('::');
+  }
+
+  private buildTranscriptTrackerSignature(items: OutlineItem[]): string {
+    return items
+      .filter(
+        (item): item is OutlineItem & Required<Pick<OutlineItem, 'startTime' | 'endTime'>> =>
+          typeof item.startTime === 'number' && typeof item.endTime === 'number'
+      )
+      .map((item) => [item.anchorId, item.index, item.startTime, item.endTime].join(':'))
+      .join('|');
+  }
+
+  private resetRenderCaches(): void {
+    this.lastRenderedOutlineSignature = null;
+    this.lastTranscriptTrackerSignature = null;
   }
 
   private bindLifecycleEvents(): void {
@@ -754,6 +818,7 @@ export class PageNavRuntime {
     this.ui.destroy();
     this.currentItems = [];
     this.currentMode = 'outline';
+    this.resetRenderCaches();
     this.isInitialized = false;
   }
 
@@ -794,6 +859,7 @@ export class PageNavRuntime {
     this.tracker.destroy();
     this.currentItems = [];
     this.currentMode = 'outline';
+    this.resetRenderCaches();
 
     if (this.isInitialized) {
       this.ui.hide();

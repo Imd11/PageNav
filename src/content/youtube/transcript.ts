@@ -874,6 +874,10 @@ export class YouTubeTranscriptAdapter {
       this.loadPromise = pendingLoad;
     }
 
+    if (this.currentResult) {
+      this.currentResult.pageTitle = this.getPanelTitle();
+    }
+
     return this.currentResult;
   }
 
