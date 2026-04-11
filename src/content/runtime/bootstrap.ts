@@ -50,35 +50,85 @@ function buildTranscriptMarkdown(title: string, items: OutlineItem[]): string {
   return [`# ${title}`, '', ...lines].join('\n').trim();
 }
 
+const TRANSCRIPT_LANGUAGE_LABELS: Record<string, { label: string; shortLabel: string }> = {
+  zh: { label: '中文', shortLabel: '中文' },
+  'zh-hans': { label: '简体中文', shortLabel: '简中' },
+  'zh-cn': { label: '简体中文', shortLabel: '简中' },
+  'zh-sg': { label: '简体中文', shortLabel: '简中' },
+  'zh-hant': { label: '中文（繁體）', shortLabel: '繁中' },
+  'zh-tw': { label: '中文（繁體）', shortLabel: '繁中' },
+  'zh-hk': { label: '中文（繁體）', shortLabel: '繁中' },
+  en: { label: 'English', shortLabel: 'EN' },
+  'en-us': { label: 'English (US)', shortLabel: 'EN' },
+  'en-gb': { label: 'English (UK)', shortLabel: 'EN' },
+  'en-in': { label: 'English (India)', shortLabel: 'EN' },
+  es: { label: 'Español', shortLabel: 'ES' },
+  'es-es': { label: 'Español (España)', shortLabel: 'ES' },
+  'es-mx': { label: 'Español (México)', shortLabel: 'ES' },
+  'es-419': { label: 'Español (Latinoamérica)', shortLabel: 'ES' },
+  pt: { label: 'Português', shortLabel: 'PT' },
+  'pt-br': { label: 'Português (Brasil)', shortLabel: 'PT' },
+  'pt-pt': { label: 'Português (Portugal)', shortLabel: 'PT' },
+  fr: { label: 'Français', shortLabel: 'FR' },
+  'fr-ca': { label: 'Français (Canada)', shortLabel: 'FR' },
+  de: { label: 'Deutsch', shortLabel: 'DE' },
+  it: { label: 'Italiano', shortLabel: 'IT' },
+  ja: { label: '日本語', shortLabel: 'JA' },
+  ko: { label: '한국어', shortLabel: 'KO' },
+  ru: { label: 'Русский', shortLabel: 'RU' },
+  ar: { label: 'العربية', shortLabel: 'AR' },
+  hi: { label: 'हिन्दी', shortLabel: 'HI' },
+  bn: { label: 'বাংলা', shortLabel: 'BN' },
+  id: { label: 'Bahasa Indonesia', shortLabel: 'ID' },
+  th: { label: 'ไทย', shortLabel: 'TH' },
+  vi: { label: 'Tiếng Việt', shortLabel: 'VI' },
+  tr: { label: 'Türkçe', shortLabel: 'TR' },
+  pl: { label: 'Polski', shortLabel: 'PL' },
+  uk: { label: 'Українська', shortLabel: 'UK' },
+  nl: { label: 'Nederlands', shortLabel: 'NL' },
+  he: { label: 'עברית', shortLabel: 'HE' },
+  fa: { label: 'فارسی', shortLabel: 'FA' },
+  ur: { label: 'اردو', shortLabel: 'UR' },
+  ta: { label: 'தமிழ்', shortLabel: 'TA' },
+  te: { label: 'తెలుగు', shortLabel: 'TE' },
+  ml: { label: 'മലയാളം', shortLabel: 'ML' },
+  kn: { label: 'ಕನ್ನಡ', shortLabel: 'KN' },
+  gu: { label: 'ગુજરાતી', shortLabel: 'GU' },
+  mr: { label: 'मराठी', shortLabel: 'MR' },
+  pa: { label: 'ਪੰਜਾਬੀ', shortLabel: 'PA' },
+  ro: { label: 'Română', shortLabel: 'RO' },
+  cs: { label: 'Čeština', shortLabel: 'CS' },
+  hu: { label: 'Magyar', shortLabel: 'HU' },
+  sv: { label: 'Svenska', shortLabel: 'SV' },
+  fi: { label: 'Suomi', shortLabel: 'FI' },
+  da: { label: 'Dansk', shortLabel: 'DA' },
+  no: { label: 'Norsk', shortLabel: 'NO' },
+  el: { label: 'Ελληνικά', shortLabel: 'EL' },
+  ms: { label: 'Bahasa Melayu', shortLabel: 'MS' },
+  fil: { label: 'Filipino', shortLabel: 'FIL' },
+  tl: { label: 'Tagalog', shortLabel: 'TL' },
+};
+
+function normalizeTranscriptLanguageCode(language: string): string {
+  const normalized = language.trim().replace(/_/g, '-').toLowerCase();
+
+  if (normalized === 'zh-tw' || normalized === 'zh-hk' || normalized === 'zh-mo') {
+    return 'zh-hant';
+  }
+
+  if (normalized === 'zh-cn' || normalized === 'zh-sg') {
+    return 'zh-hans';
+  }
+
+  return normalized;
+}
+
 function formatTranscriptLanguageLabel(language: string): { label: string; shortLabel: string } {
-  const normalized = language.trim();
-  const lower = normalized.toLowerCase();
+  const normalized = normalizeTranscriptLanguageCode(language);
+  const base = normalized.split('-')[0];
 
-  if (lower === 'zh') {
-    return { label: '中文', shortLabel: '中文' };
-  }
-
-  if (lower === 'zh-hant') {
-    return { label: '中文（繁体）', shortLabel: '繁中' };
-  }
-
-  const nativeLabels: Record<string, { label: string; shortLabel: string }> = {
-    en: { label: 'English', shortLabel: 'EN' },
-    ja: { label: '日本語', shortLabel: 'JA' },
-    es: { label: 'Español', shortLabel: 'ES' },
-    fr: { label: 'Français', shortLabel: 'FR' },
-    de: { label: 'Deutsch', shortLabel: 'DE' },
-    ko: { label: '한국어', shortLabel: 'KO' },
-    it: { label: 'Italiano', shortLabel: 'IT' },
-    hi: { label: 'हिन्दी', shortLabel: 'HI' },
-    pt: { label: 'Português', shortLabel: 'PT' },
-    ru: { label: 'Русский', shortLabel: 'RU' },
-    ar: { label: 'العربية', shortLabel: 'AR' },
-  };
-
-  const base = lower.split('-')[0];
-  return nativeLabels[lower] || nativeLabels[base] || {
-    label: normalized,
+  return TRANSCRIPT_LANGUAGE_LABELS[normalized] || TRANSCRIPT_LANGUAGE_LABELS[base] || {
+    label: language.trim(),
     shortLabel: base.toUpperCase(),
   };
 }
