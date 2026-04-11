@@ -1,4 +1,4 @@
-import { fetchYouTubeTranscript } from './lib/youtube-transcript-provider';
+import { fetchYouTubeTranscript } from './lib/youtube-transcript-provider.js';
 
 type TranscriptItem = {
   text: string;
