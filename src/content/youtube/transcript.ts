@@ -1,5 +1,4 @@
 import { safeRuntimeSendMessage, withTimeout } from '../../shared/extension-context';
-import { getMessage } from '../../shared/i18n';
 import type {
   OutlineAnalysisResult,
   OutlineItem,
@@ -81,10 +80,6 @@ function isYouTubeWatchPage(): boolean {
 function getCurrentVideoId(): string | null {
   const videoId = new URLSearchParams(window.location.search).get('v');
   return videoId?.trim() || null;
-}
-
-function getTranscriptTitle(): string {
-  return getMessage('contentTranscriptTitle', undefined, 'Transcript');
 }
 
 function getVideoTitle(): string {
@@ -827,7 +822,7 @@ export class YouTubeTranscriptAdapter {
   }
 
   getPanelTitle(): string {
-    return `${getTranscriptTitle()} · ${getVideoTitle()}`;
+    return getVideoTitle();
   }
 
   private reset(): void {
