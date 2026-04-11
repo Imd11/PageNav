@@ -19,6 +19,37 @@ import { YouTubeTranscriptAdapter } from '../youtube/transcript';
 import { articleToMarkdown, fetchArticleFromCurrentPage } from '../export/article-extractor';
 import { buildDocumentBaseName, slugify } from '../export/files';
 
+function formatTranscriptTimestamp(seconds: number): string {
+  const totalSeconds = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const remainder = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+  }
+
+  return `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+}
+
+function buildTranscriptMarkdown(title: string, items: OutlineItem[]): string {
+  const lines = items
+    .map((item) => {
+      const timestamp =
+        item.timestampLabel ||
+        (typeof item.startTime === 'number' ? formatTranscriptTimestamp(item.startTime) : '');
+      const text = item.text.trim();
+      if (!timestamp || !text) {
+        return null;
+      }
+
+      return `- ${timestamp} ${text}`;
+    })
+    .filter((line): line is string => Boolean(line));
+
+  return [`# ${title}`, '', ...lines].join('\n').trim();
+}
+
 /**
  * 页面变化观察器
  * 监听 DOM 变化和 SPA 路由变化
@@ -580,19 +611,32 @@ export class PageNavRuntime {
       return false;
     }
 
-    const container = this.analyzer.getContainer();
-    void container;
-
     let result: { markdown: string; fileName: string } | null = null;
-    try {
-      const article = await fetchArticleFromCurrentPage(window.location.href);
-      const baseName = buildDocumentBaseName(slugify(article.title), new Date(article.fetchedAt));
-      result = {
-        markdown: articleToMarkdown(article),
-        fileName: `${baseName}.md`,
-      };
-    } catch (error) {
-      logger.error('Failed to extract article for markdown download:', error);
+    if (this.currentMode === 'transcript') {
+      const transcriptItems = this.currentItems.filter(
+        (item) => item.timestampLabel || typeof item.startTime === 'number'
+      );
+      if (transcriptItems.length > 0) {
+        const title = this.youtubeTranscript.getPanelTitle();
+        result = {
+          markdown: buildTranscriptMarkdown(title, transcriptItems),
+          fileName: `${buildDocumentBaseName(slugify(title), new Date())}.md`,
+        };
+      }
+    } else {
+      const container = this.analyzer.getContainer();
+      void container;
+
+      try {
+        const article = await fetchArticleFromCurrentPage(window.location.href);
+        const baseName = buildDocumentBaseName(slugify(article.title), new Date(article.fetchedAt));
+        result = {
+          markdown: articleToMarkdown(article),
+          fileName: `${baseName}.md`,
+        };
+      } catch (error) {
+        logger.error('Failed to extract article for markdown download:', error);
+      }
     }
 
     if (!result?.markdown) {

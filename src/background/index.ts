@@ -7,7 +7,9 @@ import type {
 import { logger } from '../shared/log';
 import { storage } from '../shared/storage';
 
-const TRANSCRIPT_SERVICE_BASE_URL = import.meta.env.VITE_TRANSCRIPT_API_BASE_URL?.trim() || '';
+const DEFAULT_TRANSCRIPT_SERVICE_BASE_URL = 'https://pagenav-transcript-relay.vercel.app';
+const TRANSCRIPT_SERVICE_BASE_URL =
+  import.meta.env.VITE_TRANSCRIPT_API_BASE_URL?.trim() || DEFAULT_TRANSCRIPT_SERVICE_BASE_URL;
 
 chrome.runtime.onInstalled.addListener((details) => {
   logger.info('Extension installed:', details.reason);
