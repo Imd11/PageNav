@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PageNav — 长页面阅读的导航利器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      /* 暖纸色系 - 学习自参考项目 */
+      --bg: 34 30% 94%;
+      --fg: 24 22% 12%;
+      --card: 34 28% 96%;
+      --card-fg: 24 22% 12%;
+      --primary: 24 18% 16%;
+      --primary-fg: 34 30% 96%;
+      --muted: 30 14% 90%;
+      --muted-fg: 24 12% 42%;
+      --border: 28 14% 86%;
+      --accent: 24 14% 42%;
+
+      /* 字体 */
+      --font-display: 'Space Grotesk', system-ui, sans-serif;
+      --font-body: 'Inter', system-ui, sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: hsl(var(--bg));
+      color: hsl(var(--fg));
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-display);
+    }
+
+    /* ===== 导航栏 ===== */
+    .nav {
+      position: fixed;
+      top: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      width: calc(100% - 3rem);
+      max-width: 72rem;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: hsl(var(--card) / 0.85);
+      backdrop-filter: blur(20px);
+      border: 1px solid hsl(var(--border));
+      border-radius: 1rem;
+      padding: 0.75rem 1.5rem;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: hsl(var(--fg));
+    }
+
+    .nav-logo-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 0.5rem;
+      box-shadow: 0 4px 12px hsla(24, 22%, 12%, 0.08);
+    }
+
+    .nav-logo-text {
+      font-family: var(--font-display);
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+
+    .nav-links {
+      display: none;
+      gap: 2rem;
+    }
+
+    @media (min-width: 768px) {
+      .nav-links {
+        display: flex;
+      }
+    }
+
+    .nav-link {
+      font-size: 0.875rem;
+      color: hsl(var(--muted-fg));
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-link:hover {
+      color: hsl(var(--fg));
+    }
+
+    .nav-cta {
+      background: hsl(var(--primary));
+      color: hsl(var(--primary-fg));
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.5rem 1.25rem;
+      border-radius: 0.75rem;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+
+    .nav-cta:hover {
+      opacity: 0.85;
+    }
+
+    /* ===== 语言选择器 ===== */
+    .lang-selector {
+      position: fixed;
+      top: 1rem;
+      right: 1.5rem;
+      z-index: 200;
+    }
+
+    .lang-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.5rem 0.875rem;
+      background: hsl(var(--card) / 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid hsl(var(--border));
+      border-radius: 0.5rem;
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: hsl(var(--muted-fg));
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .lang-btn:hover {
+      border-color: hsl(var(--muted-fg) / 0.3);
+      color: hsl(var(--fg));
+    }
+
+    .lang-btn svg {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.2s;
+    }
+
+    .lang-dropdown {
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      right: 0;
+      min-width: 140px;
+      background: hsl(var(--card));
+      border: 1px solid hsl(var(--border));
+      border-radius: 0.75rem;
+      box-shadow: 0 8px 24px hsla(24, 22%, 12%, 0.1);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px);
+      transition: all 0.2s;
+      overflow: hidden;
+    }
+
+    .lang-dropdown.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .lang-option {
+      padding: 0.625rem 1rem;
+      font-size: 0.875rem;
+      color: hsl(var(--muted-fg));
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .lang-option:hover {
+      background: hsl(var(--muted));
+      color: hsl(var(--fg));
+    }
+
+    .lang-option.active {
+      color: hsl(var(--fg));
+      font-weight: 500;
+    }
+
+    /* ===== Hero ===== */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8rem 1.5rem 5rem;
+    }
+
+    .hero-inner {
+      max-width: 56rem;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: hsl(var(--card));
+      border: 1px solid hsl(var(--border));
+      border-radius: 9999px;
+      padding: 0.375rem 1rem;
+      margin-bottom: 2rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: hsl(var(--muted-fg));
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .hero-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: hsl(var(--accent));
+    }
+
+    .hero-title {
+      font-size: clamp(2.5rem, 7vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-title-accent {
+      color: hsl(var(--accent));
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      color: hsl(var(--muted-fg));
+      max-width: 38rem;
+      margin: 0 auto 2.5rem;
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (min-width: 640px) {
+      .hero-actions {
+        flex-direction: row;
+      }
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: hsl(var(--primary));
+      color: hsl(var(--primary-fg));
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 0.875rem 2rem;
+      border-radius: 1rem;
+      text-decoration: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: hsl(var(--card));
+      border: 1px solid hsl(var(--border));
+      color: hsl(var(--fg));
+      font-weight: 500;
+      font-size: 1rem;
+      padding: 0.875rem 2rem;
+      border-radius: 1rem;
+      text-decoration: none;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: hsl(var(--muted));
+      border-color: hsl(var(--muted-fg) / 0.2);
+    }
+
+    /* ===== 通用区块 ===== */
+    .section {
+      padding: 5rem 1.5rem;
+    }
+
+    .section-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 3.5rem;
+    }
+
+    .section-title {
+      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-title-accent {
+      color: hsl(var(--accent));
+    }
+
+    .section-desc {
+      color: hsl(var(--muted-fg));
+      font-size: 1.0625rem;
+      max-width: 28rem;
+      margin: 0 auto;
+    }
+
+    /* ===== 演示 ===== */
+    .demo-wrapper {
+      position: relative;
+      aspect-ratio: 16/9;
+      background: hsl(var(--card));
+      border: 1px solid hsl(var(--border));
+      border-radius: 1.25rem;
+      overflow: hidden;
+    }
+
+    .demo-grid {
+      position: absolute;
+      inset: 0;
+      opacity: 0.03;
+      background-image:
+        linear-gradient(hsl(var(--fg)) 1px, transparent 1px),
+        linear-gradient(90deg, hsl(var(--fg)) 1px, transparent 1px);
+      background-size: 2.5rem 2.5rem;
+    }
+
+    .demo-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+    }
+
+    .demo-play {
+      width: 4.5rem;
+      height: 4.5rem;
+      border-radius: 50%;
+      background: hsl(var(--primary));
+      color: hsl(var(--primary-fg));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .demo-play:hover {
+      transform: scale(1.08);
+    }
+
+    .demo-play svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      margin-left: 3px;
+    }
+
+    .demo-text {
+      font-size: 0.875rem;
+      color: hsl(var(--muted-fg));
+    }
+
+    .demo-dots {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .demo-dot {
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 50%;
+      background: hsl(var(--muted));
+    }
+
+    /* ===== 功能 ===== */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    @media (min-width: 1024px) {
+      .features-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .feature-item {
+      padding: 1.5rem;
+      background: hsl(var(--card));
+      border: 1px solid hsl(var(--border));
+      border-radius: 1rem;
+    }
+
+    .feature-name {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.375rem;
+    }
+
+    .feature-text {
+      font-size: 0.875rem;
+      color: hsl(var(--muted-fg));
+      line-height: 1.6;
+    }
+
+    /* ===== 安装 ===== */
+    .install-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (min-width: 640px) {
+      .install-buttons {
+        flex-direction: row;
+      }
+    }
+
+    .install-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 1rem 2rem;
+      border-radius: 1rem;
+      text-decoration: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .install-btn:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+
+    .install-btn-primary {
+      background: hsl(var(--primary));
+      color: hsl(var(--primary-fg));
+    }
+
+    .install-btn-secondary {
+      background: hsl(var(--card));
+      border: 1px solid hsl(var(--border));
+      color: hsl(var(--fg));
+    }
+
+    .install-btn svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    /* ===== 页脚 ===== */
+    .footer {
+      border-top: 1px solid hsl(var(--border));
+      padding: 2.5rem 1.5rem;
+    }
+
+    .footer-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .footer-inner {
+        flex-direction: row;
+      }
+    }
+
+    .footer-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-display);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: hsl(var(--muted-fg));
+    }
+
+    .footer-logo svg {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+    }
+
+    .footer-text {
+      font-size: 0.875rem;
+      color: hsl(var(--muted-fg));
+    }
+
+    /* ===== 动画 ===== */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-badge { animation: fadeUp 0.7s ease-out; }
+    .hero-title { animation: fadeUp 0.8s ease-out 0.1s both; }
+    .hero-subtitle { animation: fadeUp 0.7s ease-out 0.2s both; }
+    .hero-actions { animation: fadeUp 0.7s ease-out 0.3s both; }
+
+    .animate {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    }
+
+    .animate.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- 语言选择器 -->
+  <div class="lang-selector">
+    <button class="lang-btn" onclick="toggleLang()">
+      <span id="currentLang">EN</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+    </button>
+    <div class="lang-dropdown" id="langDropdown">
+      <div class="lang-option active" onclick="setLang('en', 'EN')">English</div>
+      <div class="lang-option" onclick="setLang('zh-CN', '中文')">简体中文</div>
+      <div class="lang-option" onclick="setLang('zh-TW', '繁體')">繁體中文</div>
+      <div class="lang-option" onclick="setLang('ja', '日本語')">日本語</div>
+      <div class="lang-option" onclick="setLang('ko', '한국어')">한국어</div>
+      <div class="lang-option" onclick="setLang('de', 'Deutsch')">Deutsch</div>
+      <div class="lang-option" onclick="setLang('es', 'Español')">Español</div>
+      <div class="lang-option" onclick="setLang('fr', 'Français')">Français</div>
+      <div class="lang-option" onclick="setLang('it', 'Italiano')">Italiano</div>
+      <div class="lang-option" onclick="setLang('hi', 'हिन्दी')">हिन्दी</div>
+    </div>
+  </div>
+
+  <!-- 导航栏 -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="#" class="nav-logo">
+        <svg class="nav-logo-icon" viewBox="0 0 32 32" fill="none">
+          <defs>
+            <linearGradient id="g" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#BC53D5"/>
+              <stop offset="0.55" stop-color="#6297E1"/>
+              <stop offset="1" stop-color="#47D9D3"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="url(#g)"/>
+          <rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="#FAF9F7"/>
+          <rect x="10.4" y="8.5" width="14.6" height="2.9" rx="1.45" fill="url(#g)"/>
+          <rect x="14.3" y="15.1" width="10.7" height="2.9" rx="1.45" fill="url(#g)"/>
+          <rect x="17.5" y="21.5" width="7.5" height="2.9" rx="1.45" fill="url(#g)"/>
+        </svg>
+        <span class="nav-logo-text">PageNav</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features" class="nav-link">功能</a>
+        <a href="#demo" class="nav-link">演示</a>
+        <a href="#install" class="nav-link">安装</a>
+      </div>
+      <a href="https://github.com/Imd11/PageNav" target="_blank" class="nav-cta">GitHub</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-badge">
+        <span class="hero-badge-dot"></span>
+        Chrome 扩展 · 免费开源
+      </div>
+      <h1 class="hero-title">
+        长页面阅读的<br/>
+        <span class="hero-title-accent">导航利器</span>
+      </h1>
+      <p class="hero-subtitle">
+        为长文章、文档页面自动生成右侧悬浮目录，<br/>
+        帮助你快速预览结构并一键跳转到对应章节。
+      </p>
+      <div class="hero-actions">
+        <a href="https://chromewebstore.google.com/detail/pagenav/hgbdcjmoomgpoojbciioglnojhhhinbi" target="_blank" class="btn-primary">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+            <path d="M12 12L21.5 12A9.5 9.5 0 0 0 5.2 5.6L9.95 13.8" fill="#EA4335"/>
+            <path d="M12 12L7.25 20.2A9.5 9.5 0 0 0 21.5 12H12Z" fill="#34A853"/>
+            <path d="M12 12L9.95 13.8L5.2 5.6A9.5 9.5 0 0 0 7.25 20.2L12 12Z" fill="#FBBC05"/>
+            <circle cx="12" cy="12" r="4.2" fill="#4285F4"/>
+            <circle cx="12" cy="12" r="2.05" fill="#EAF2FF"/>
+          </svg>
+          添加到 Chrome
+          <span>→</span>
+        </a>
+        <a href="#demo" class="btn-secondary">
+          观看演示
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 演示 -->
+  <section id="demo" class="section">
+    <div class="section-inner">
+      <div class="section-header animate">
+        <h2 class="section-title">
+          看看它如何<span class="section-title-accent">工作</span>
+        </h2>
+        <p class="section-desc">
+          30 秒了解 PageNav 的核心体验
+        </p>
+      </div>
+      <div class="demo-wrapper animate">
+        <div class="demo-grid"></div>
+        <div class="demo-dots">
+          <div class="demo-dot"></div>
+          <div class="demo-dot"></div>
+          <div class="demo-dot"></div>
+        </div>
+        <div class="demo-content">
+          <div class="demo-play" onclick="alert('演示视频即将上线')">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+          </div>
+          <p class="demo-text">演示视频即将上线</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 功能 -->
+  <section id="features" class="section" style="background: hsl(var(--muted) / 0.3);">
+    <div class="section-inner">
+      <div class="section-header animate">
+        <h2 class="section-title">
+          为什么选择 <span class="section-title-accent">PageNav</span>
+        </h2>
+        <p class="section-desc">
+          轻量、无侵入、开箱即用
+        </p>
+      </div>
+      <div class="features-grid animate">
+        <div class="feature-item">
+          <h3 class="feature-name">智能标题扫描</h3>
+          <p class="feature-text">自动识别页面 H1–H6 标题层级，生成结构化目录树。</p>
+        </div>
+        <div class="feature-item">
+          <h3 class="feature-name">悬浮触发器</h3>
+          <p class="feature-text">页面右侧细线触发器，Hover 或点击即展开，不干扰正常阅读。</p>
+        </div>
+        <div class="feature-item">
+          <h3 class="feature-name">当前章节高亮</h3>
+          <p class="feature-text">实时追踪滚动位置，自动高亮当前阅读章节。</p>
+        </div>
+        <div class="feature-item">
+          <h3 class="feature-name">一键跳转</h3>
+          <p class="feature-text">点击目录项瞬间跳转到对应位置，告别无尽滚动。</p>
+        </div>
+        <div class="feature-item">
+          <h3 class="feature-name">主题切换</h3>
+          <p class="feature-text">四款精心设计的主题 — Paper、Linen、Graphite、Midnight。</p>
+        </div>
+        <div class="feature-item">
+          <h3 class="feature-name">隐私优先</h3>
+          <p class="feature-text">所有分析在本地完成，不向外部服务器传输任何数据。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 安装 -->
+  <section id="install" class="section">
+    <div class="section-inner">
+      <div class="section-header animate">
+        <h2 class="section-title">
+          现在就<span class="section-title-accent">开始使用</span>
+        </h2>
+        <p class="section-desc">
+          免费、开源，一键安装到你的 Chrome 浏览器
+        </p>
+      </div>
+      <div class="install-buttons animate">
+        <a href="https://chromewebstore.google.com/detail/pagenav/hgbdcjmoomgpoojbciioglnojhhhinbi" target="_blank" class="install-btn install-btn-primary">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 12L21.5 12A9.5 9.5 0 0 0 5.2 5.6L9.95 13.8" fill="#EA4335"/>
+            <path d="M12 12L7.25 20.2A9.5 9.5 0 0 0 21.5 12H12Z" fill="#34A853"/>
+            <path d="M12 12L9.95 13.8L5.2 5.6A9.5 9.5 0 0 0 7.25 20.2L12 12Z" fill="#FBBC05"/>
+            <circle cx="12" cy="12" r="4.2" fill="#4285F4"/>
+            <circle cx="12" cy="12" r="2.05" fill="#EAF2FF"/>
+          </svg>
+          添加到 Chrome
+        </a>
+        <a href="https://github.com/Imd11/PageNav" target="_blank" class="install-btn install-btn-secondary">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+          </svg>
+          查看源码
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-logo">
+        <svg viewBox="0 0 32 32" fill="none">
+          <defs>
+            <linearGradient id="fg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#BC53D5"/>
+              <stop offset="0.55" stop-color="#6297E1"/>
+              <stop offset="1" stop-color="#47D9D3"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="url(#fg)"/>
+          <rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="#FAF9F7"/>
+          <rect x="10.4" y="8.5" width="14.6" height="2.9" rx="1.45" fill="url(#fg)"/>
+          <rect x="14.3" y="15.1" width="10.7" height="2.9" rx="1.45" fill="url(#fg)"/>
+          <rect x="17.5" y="21.5" width="7.5" height="2.9" rx="1.45" fill="url(#fg)"/>
+        </svg>
+        PageNav · 开源免费
+      </div>
+      <div class="footer-text">
+        Built by Imd11
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 语言切换
+    let currentLang = 'en';
+
+    function toggleLang() {
+      document.getElementById('langDropdown').classList.toggle('open');
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.lang-selector')) {
+        document.getElementById('langDropdown').classList.remove('open');
+      }
+    });
+
+    function setLang(lang, label) {
+      currentLang = lang;
+      document.getElementById('currentLang').textContent = label;
+      document.querySelectorAll('.lang-option').forEach(el => {
+        el.classList.toggle('active', el.textContent === label ||
+          (lang === 'en' && el.textContent === 'English') ||
+          (lang === 'zh-CN' && el.textContent === '简体中文') ||
+          (lang === 'zh-TW' && el.textContent === '繁體中文') ||
+          (lang === 'ja' && el.textContent === '日本語') ||
+          (lang === 'ko' && el.textContent === '한국어') ||
+          (lang === 'de' && el.textContent === 'Deutsch') ||
+          (lang === 'es' && el.textContent === 'Español') ||
+          (lang === 'fr' && el.textContent === 'Français') ||
+          (lang === 'it' && el.textContent === 'Italiano') ||
+          (lang === 'hi' && el.textContent === 'हिन्दी'));
+      });
+      document.getElementById('langDropdown').classList.remove('open');
+      document.documentElement.lang = lang;
+    }
+
+    // 滚动动画
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.animate').forEach(el => observer.observe(el));
+
+    // 平滑滚动
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        const t = document.querySelector(a.getAttribute('href'));
+        if (t) {
+          e.preventDefault();
+          t.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
