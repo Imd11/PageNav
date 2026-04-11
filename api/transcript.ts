@@ -6,6 +6,79 @@ type TranscriptItem = {
   duration: number;
 };
 
+type TranscriptResponsePayload = {
+  videoId: string;
+  transcript: TranscriptItem[];
+  language?: string;
+  availableLanguages?: string[];
+  source: 'youtube-direct' | 'supadata';
+};
+
+type SuccessCacheEntry = {
+  expiresAt: number;
+  payload: TranscriptResponsePayload;
+};
+
+const SUCCESS_CACHE_TTL_MS = 2 * 60 * 1000;
+const MAX_SUCCESS_CACHE_ENTRIES = 100;
+
+const globalRelayState = globalThis as typeof globalThis & {
+  __pagenavTranscriptSuccessCache?: Map<string, SuccessCacheEntry>;
+  __pagenavTranscriptInflight?: Map<string, Promise<TranscriptResponsePayload | null>>;
+};
+
+function getSuccessCache(): Map<string, SuccessCacheEntry> {
+  if (!globalRelayState.__pagenavTranscriptSuccessCache) {
+    globalRelayState.__pagenavTranscriptSuccessCache = new Map();
+  }
+
+  return globalRelayState.__pagenavTranscriptSuccessCache;
+}
+
+function getInflightRequests(): Map<string, Promise<TranscriptResponsePayload | null>> {
+  if (!globalRelayState.__pagenavTranscriptInflight) {
+    globalRelayState.__pagenavTranscriptInflight = new Map();
+  }
+
+  return globalRelayState.__pagenavTranscriptInflight;
+}
+
+function buildRequestKey(videoId: string, lang?: string): string {
+  return `${videoId}::${lang || ''}`;
+}
+
+function getCachedSuccess(key: string): TranscriptResponsePayload | null {
+  const cache = getSuccessCache();
+  const entry = cache.get(key);
+  if (!entry) {
+    return null;
+  }
+
+  if (entry.expiresAt <= Date.now()) {
+    cache.delete(key);
+    return null;
+  }
+
+  return entry.payload;
+}
+
+function setCachedSuccess(key: string, payload: TranscriptResponsePayload): void {
+  const cache = getSuccessCache();
+  cache.set(key, {
+    expiresAt: Date.now() + SUCCESS_CACHE_TTL_MS,
+    payload,
+  });
+
+  if (cache.size <= MAX_SUCCESS_CACHE_ENTRIES) {
+    return;
+  }
+
+  const oldestKey = cache.keys().next().value;
+  if (oldestKey) {
+    cache.delete(oldestKey);
+  }
+}
+
 function setCorsHeaders(res: any): void {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
@@ -95,6 +168,68 @@ async function fetchSupadataTranscript(
   };
 }
 
+async function resolveTranscriptPayload(
+  videoId: string,
+  lang?: string
+): Promise<TranscriptResponsePayload | null> {
+  const directResult = await fetchYouTubeTranscript(videoId, lang);
+  if (directResult && directResult.segments.length > 0) {
+    return {
+      videoId,
+      transcript: directResult.segments,
+      language: directResult.language,
+      availableLanguages: directResult.availableLanguages,
+      source: 'youtube-direct',
+    };
+  }
+
+  const supadataResult = await fetchSupadataTranscript(videoId, lang);
+  if (supadataResult && supadataResult.transcript.length > 0) {
+    return {
+      videoId,
+      transcript: supadataResult.transcript,
+      language: supadataResult.language,
+      availableLanguages: supadataResult.availableLanguages,
+      source: supadataResult.source,
+    };
+  }
+
+  return null;
+}
+
+async function getTranscriptPayload(
+  videoId: string,
+  lang?: string
+): Promise<TranscriptResponsePayload | null> {
+  const key = buildRequestKey(videoId, lang);
+  const cached = getCachedSuccess(key);
+  if (cached) {
+    return cached;
+  }
+
+  const inflightRequests = getInflightRequests();
+  const existingRequest = inflightRequests.get(key);
+  if (existingRequest) {
+    return existingRequest;
+  }
+
+  const requestPromise = resolveTranscriptPayload(videoId, lang)
+    .then((payload) => {
+      if (payload) {
+        setCachedSuccess(key, payload);
+      }
+      return payload;
+    })
+    .finally(() => {
+      if (inflightRequests.get(key) === requestPromise) {
+        inflightRequests.delete(key);
+      }
+    });
+
+  inflightRequests.set(key, requestPromise);
+  return requestPromise;
+}
+
 function getVideoId(req: any): string {
   if (req.method === 'GET') {
     return String(req.query?.videoId || '').trim();
@@ -154,27 +289,9 @@ export default async function handler(req: any, res: any): Promise<void> {
   }
 
   try {
-    const directResult = await fetchYouTubeTranscript(videoId, lang);
-    if (directResult && directResult.segments.length > 0) {
-      res.status(200).json({
-        videoId,
-        transcript: directResult.segments,
-        language: directResult.language,
-        availableLanguages: directResult.availableLanguages,
-        source: 'youtube-direct',
-      });
-      return;
-    }
-
-    const supadataResult = await fetchSupadataTranscript(videoId, lang);
-    if (supadataResult && supadataResult.transcript.length > 0) {
-      res.status(200).json({
-        videoId,
-        transcript: supadataResult.transcript,
-        language: supadataResult.language,
-        availableLanguages: supadataResult.availableLanguages,
-        source: supadataResult.source,
-      });
+    const payload = await getTranscriptPayload(videoId, lang);
+    if (payload) {
+      res.status(200).json(payload);
       return;
     }
 
