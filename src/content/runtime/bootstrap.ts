@@ -807,5 +807,18 @@ function buildTranscriptUnavailableMessage(baseMessage: string, failureReason: s
     )}`;
   }
 
+  const benignReasons = new Set([
+    'no-caption-track',
+    'empty-cues',
+    'Transcript provider request timed out',
+    'Transcript request timed out',
+    'No transcript available for this video.',
+    'Transcript service returned no cues',
+  ]);
+
+  if (benignReasons.has(failureReason)) {
+    return baseMessage;
+  }
+
   return `${baseMessage} [${failureReason}]`;
 }

@@ -33,7 +33,7 @@ const TRANSCRIPT_PROVIDER_TIMEOUT_MS = 8000;
 const TRANSCRIPT_RETRY_DELAY_MS = 1200;
 const TRANSCRIPT_DOM_LOAD_TIMEOUT_MS = 5000;
 const TRANSCRIPT_DOM_POLL_INTERVAL_MS = 250;
-const MAX_TRANSCRIPT_LOAD_ATTEMPTS = 4;
+const MAX_TRANSCRIPT_LOAD_ATTEMPTS = 1;
 type TranscriptStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
 type TranscriptSource = 'dom-panel' | 'caption-track';
 
