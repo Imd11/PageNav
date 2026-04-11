@@ -312,7 +312,6 @@ export class UIShell {
         letter-spacing: 0.02em;
       }
 
-      .${PREFIX}-panel-language.hidden,
       .${PREFIX}-language-menu.hidden {
         display: none;
       }
@@ -768,7 +767,7 @@ export class UIShell {
   ): void {
     this.transcriptLanguageOptions = options;
     this.currentTranscriptLanguage = currentLanguage;
-    if (options.length < 2) {
+    if (options.length === 0) {
       this.isTranscriptLanguageMenuOpen = false;
     }
     this.updateTranscriptLanguageControl();
@@ -995,17 +994,16 @@ export class UIShell {
       null;
     const languageLabel = currentOption?.shortLabel || 'EN';
     const languageTitle = currentOption?.label || this.getTranscriptLanguageButtonLabel();
-    const languageHiddenClass = this.transcriptLanguageOptions.length > 1 ? '' : ' hidden';
 
     return `
-      <div class="${PREFIX}-language-control${languageHiddenClass}">
-        <button class="${PREFIX}-panel-action ${PREFIX}-panel-language${languageHiddenClass}" type="button" aria-haspopup="menu" aria-expanded="${this.isTranscriptLanguageMenuOpen}" aria-label="${this.escapeAttr(languageTitle)}" title="${this.escapeAttr(languageTitle)}">
+      <div class="${PREFIX}-language-control">
+        <button class="${PREFIX}-panel-action ${PREFIX}-panel-language" type="button" aria-haspopup="menu" aria-expanded="${this.isTranscriptLanguageMenuOpen}" aria-label="${this.escapeAttr(languageTitle)}" title="${this.escapeAttr(languageTitle)}">
           <span class="${PREFIX}-panel-language-label">${this.escapeHtml(languageLabel)}</span>
           <svg class="${PREFIX}-panel-language-caret" viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2.25 4.5 6 8l3.75-3.5"></path>
           </svg>
         </button>
-        <div class="${PREFIX}-language-menu${this.isTranscriptLanguageMenuOpen && this.transcriptLanguageOptions.length > 1 ? '' : ' hidden'}" role="menu">
+        <div class="${PREFIX}-language-menu${this.isTranscriptLanguageMenuOpen && this.transcriptLanguageOptions.length > 0 ? '' : ' hidden'}" role="menu">
           ${this.transcriptLanguageOptions
             .map((option) => {
               const activeClass =
@@ -1036,8 +1034,9 @@ export class UIShell {
     }
 
     const menu = actions.querySelector(`.${PREFIX}-language-menu`);
-    const shouldShow = this.transcriptLanguageOptions.length > 1;
-    currentButton.classList.toggle('hidden', !shouldShow);
+    const shouldShow = this.transcriptLanguageOptions.length > 0;
+    currentButton.toggleAttribute('disabled', !shouldShow);
+    currentButton.setAttribute('aria-expanded', String(shouldShow && this.isTranscriptLanguageMenuOpen));
     if (menu) {
       menu.classList.toggle('hidden', !shouldShow || !this.isTranscriptLanguageMenuOpen);
     }

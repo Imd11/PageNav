@@ -62,15 +62,25 @@ function formatTranscriptLanguageLabel(language: string): { label: string; short
     return { label: '中文（繁体）', shortLabel: '繁中' };
   }
 
-  try {
-    const displayNames = new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' });
-    const label = displayNames.of(normalized) || normalized;
-    const shortLabel = normalized.split('-')[0].toUpperCase();
-    return { label, shortLabel };
-  } catch {
-    const shortLabel = normalized.split('-')[0].toUpperCase();
-    return { label: normalized, shortLabel };
-  }
+  const nativeLabels: Record<string, { label: string; shortLabel: string }> = {
+    en: { label: 'English', shortLabel: 'EN' },
+    ja: { label: '日本語', shortLabel: 'JA' },
+    es: { label: 'Español', shortLabel: 'ES' },
+    fr: { label: 'Français', shortLabel: 'FR' },
+    de: { label: 'Deutsch', shortLabel: 'DE' },
+    ko: { label: '한국어', shortLabel: 'KO' },
+    it: { label: 'Italiano', shortLabel: 'IT' },
+    hi: { label: 'हिन्दी', shortLabel: 'HI' },
+    pt: { label: 'Português', shortLabel: 'PT' },
+    ru: { label: 'Русский', shortLabel: 'RU' },
+    ar: { label: 'العربية', shortLabel: 'AR' },
+  };
+
+  const base = lower.split('-')[0];
+  return nativeLabels[lower] || nativeLabels[base] || {
+    label: normalized,
+    shortLabel: base.toUpperCase(),
+  };
 }
 
 /**
