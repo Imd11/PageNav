@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.DS_Store
+*.zip
+*.mp4
+*.png
+debug-youtube-*.md
+docs
+privacy-site
+IMPLEMENTATION_PROMPT.md
+DEVELOPMENT_PLAN.md

@@ -140,24 +140,6 @@
   "optionsShortcutButton": {
     "message": "Open shortcut settings"
   },
-  "optionsTranscriptProviderLabel": {
-    "message": "YouTube transcript source"
-  },
-  "optionsTranscriptProviderNative": {
-    "message": "Built-in experimental"
-  },
-  "optionsTranscriptProviderSupadata": {
-    "message": "Supadata (recommended)"
-  },
-  "optionsTranscriptProviderHint": {
-    "message": "Choose the transcript source PageNav should prefer on YouTube pages."
-  },
-  "optionsTranscriptProviderApiKeyLabel": {
-    "message": "Supadata API key"
-  },
-  "optionsTranscriptProviderApiKeyHint": {
-    "message": "Used only when Supadata is selected. Stored locally in your browser."
-  },
   "optionsShortcutUnassigned": {
     "message": "No shortcut is currently assigned."
   },
@@ -217,6 +199,9 @@
   },
   "contentTranscriptUnavailable": {
     "message": "No transcript available for this video."
+  },
+  "contentTranscriptServiceNotConfigured": {
+    "message": "Configure the transcript service URL at build time to enable YouTube transcripts."
   },
   "contentEmptyState": {
     "message": "No outline structure detected"

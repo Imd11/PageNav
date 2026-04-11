@@ -24,7 +24,7 @@ export interface TranscriptCueData {
 
 export interface YouTubeTranscriptData {
   cues: TranscriptCueData[];
-  source: 'youtubei-transcript' | 'youtubei-player' | 'watch-html';
+  source: 'transcript-service' | 'youtubei-transcript' | 'youtubei-player' | 'watch-html';
   diagnostics?: string[];
 }
 
@@ -43,7 +43,6 @@ export interface OutlineAnalysisResult {
 
 export type PageNavTheme = 'paper' | 'linen' | 'graphite' | 'midnight';
 export type RuleListMode = 'none' | 'blacklist' | 'whitelist';
-export type TranscriptProviderMode = 'native' | 'supadata';
 
 // 用户设置
 export interface PageNavSettings {
@@ -57,8 +56,6 @@ export interface PageNavSettings {
   domainWhitelist: string[];
   activeListMode: RuleListMode;
   theme: PageNavTheme;
-  transcriptProvider: TranscriptProviderMode;
-  transcriptProviderApiKey: string;
 }
 
 // 站点级别配置
@@ -99,6 +96,4 @@ export const DEFAULT_SETTINGS: PageNavSettings = {
   domainWhitelist: [],
   activeListMode: 'none',
   theme: 'paper',
-  transcriptProvider: 'native',
-  transcriptProviderApiKey: '',
 };

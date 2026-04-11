@@ -95,8 +95,6 @@ export const DEFAULT_SETTINGS = {
   domainWhitelist: [] as string[],
   activeListMode: 'none' as const,
   theme: 'paper' as const,
-  transcriptProvider: 'native' as const,
-  transcriptProviderApiKey: '',
 };
 
 export const THEME_OPTIONS: Array<{

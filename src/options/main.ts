@@ -1,9 +1,4 @@
-import type {
-  PageNavSettings,
-  PageNavTheme,
-  RuleListMode,
-  TranscriptProviderMode,
-} from '../shared/types';
+import type { PageNavSettings, PageNavTheme, RuleListMode } from '../shared/types';
 import { DEFAULT_SETTINGS } from '../shared/constants';
 import { getMessage, localizeDocument } from '../shared/i18n';
 
@@ -26,13 +21,6 @@ const saveIndicator = document.getElementById('saveIndicator') as HTMLSpanElemen
 const resetBtn = document.getElementById('resetBtn') as HTMLButtonElement;
 const toast = document.getElementById('toast') as HTMLDivElement;
 const versionBtn = document.getElementById('versionBtn') as HTMLButtonElement;
-const transcriptProviderSelect = document.getElementById(
-  'transcriptProviderSelect'
-) as HTMLSelectElement;
-const transcriptProviderApiKeyInput = document.getElementById(
-  'transcriptProviderApiKey'
-) as HTMLInputElement;
-
 let blacklistEntries: string[] = [''];
 let whitelistEntries: string[] = [''];
 let blacklistErrors = new Map<number, string>();
@@ -74,8 +62,6 @@ async function loadSettings(): Promise<void> {
 function renderSettings(): void {
   updateToggle(enabledToggle, settings.enabled);
   applyOptionsTheme(settings.theme);
-  transcriptProviderSelect.value = settings.transcriptProvider;
-  transcriptProviderApiKeyInput.value = settings.transcriptProviderApiKey;
   renderShortcutState();
   blacklistEntries = settings.domainBlacklist.length > 0 ? [...settings.domainBlacklist] : [''];
   whitelistEntries = settings.domainWhitelist.length > 0 ? [...settings.domainWhitelist] : [''];
@@ -160,8 +146,6 @@ function collectSettings(): PageNavSettings {
     domainBlacklist: blacklistResult.values,
     domainWhitelist: whitelistResult.values,
     activeListMode: getActiveListMode(),
-    transcriptProvider: transcriptProviderSelect.value as TranscriptProviderMode,
-    transcriptProviderApiKey: transcriptProviderApiKeyInput.value.trim(),
   };
 }
 
@@ -491,14 +475,6 @@ function bindEvents(): void {
   });
   blacklistOption.addEventListener('click', () => toggleListMode('blacklist'));
   whitelistOption.addEventListener('click', () => toggleListMode('whitelist'));
-  transcriptProviderSelect.addEventListener('change', () => {
-    settings.transcriptProvider = transcriptProviderSelect.value as TranscriptProviderMode;
-    setDirtyState(true);
-  });
-  transcriptProviderApiKeyInput.addEventListener('input', () => {
-    settings.transcriptProviderApiKey = transcriptProviderApiKeyInput.value;
-    setDirtyState(true);
-  });
   saveBtn.addEventListener('click', saveSettings);
   resetBtn.addEventListener('click', resetSettings);
 

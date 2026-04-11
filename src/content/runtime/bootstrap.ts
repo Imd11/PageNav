@@ -174,8 +174,6 @@ export class PageNavRuntime {
       domainWhitelist: [],
       activeListMode: 'none',
       theme: 'paper',
-      transcriptProvider: 'native',
-      transcriptProviderApiKey: '',
     };
   }
 
@@ -712,6 +710,14 @@ export const pageNav = new PageNavRuntime();
 function buildTranscriptUnavailableMessage(baseMessage: string, failureReason: string): string {
   if (!failureReason || failureReason === 'idle' || failureReason === 'none') {
     return baseMessage;
+  }
+
+  if (failureReason === 'transcript-service-not-configured') {
+    return `${baseMessage} ${getMessage(
+      'contentTranscriptServiceNotConfigured',
+      undefined,
+      'Configure the transcript service URL at build time to enable YouTube transcripts.'
+    )}`;
   }
 
   return `${baseMessage} [${failureReason}]`;
