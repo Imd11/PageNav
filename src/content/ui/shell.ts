@@ -2,6 +2,12 @@ import type { OutlineItem, PageNavSettings, PageNavTheme } from '../../shared/ty
 import { PREFIX, TRIGGER_CONFIG } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
 
+type TranscriptLanguageOption = {
+  value: string;
+  label: string;
+  shortLabel: string;
+};
+
 /**
  * UI Shell - Shadow DOM 容器管理
  * 创建和管理 PageNav 的 Shadow DOM 宿主容器
@@ -17,9 +23,13 @@ export class UIShell {
   private onToggle?: (expanded: boolean) => void;
   private outlineClickHandler?: (anchorId: string) => void;
   private downloadClickHandler?: () => void;
+  private transcriptLanguageChangeHandler?: (language: string) => void;
   private triggerMode: PageNavSettings['triggerMode'] = 'hover';
   private theme: PageNavTheme = 'paper';
   private collapseTimer: number | null = null;
+  private transcriptLanguageOptions: TranscriptLanguageOption[] = [];
+  private currentTranscriptLanguage: string | null = null;
+  private isTranscriptLanguageMenuOpen = false;
 
   constructor(onToggle?: (expanded: boolean) => void) {
     this.onToggle = onToggle;
@@ -193,7 +203,7 @@ export class UIShell {
         position: absolute;
         right: 12px;
         top: clamp(88px, 17vh, 180px);
-        width: min(var(--${PREFIX}-panel-width), 320px);
+        width: min(var(--${PREFIX}-panel-width), 350px);
         max-height: min(66vh, calc(100vh - 112px));
         background: var(--${PREFIX}-panel-bg);
         border: 1px solid var(--${PREFIX}-panel-border);
@@ -216,12 +226,11 @@ export class UIShell {
       }
 
       .${PREFIX}-panel-header {
-        position: relative;
         display: flex;
         align-items: flex-start;
-        justify-content: flex-start;
+        justify-content: space-between;
         gap: 12px;
-        padding: 14px 94px 10px 16px;
+        padding: 14px 14px 10px 16px;
         border-bottom: 1px solid var(--${PREFIX}-panel-border);
         flex-shrink: 0;
       }
@@ -239,13 +248,11 @@ export class UIShell {
       }
 
       .${PREFIX}-panel-actions {
-        position: absolute;
-        top: 12px;
-        right: 14px;
-        z-index: 2;
         display: flex;
         align-items: center;
         gap: 8px;
+        flex: 0 0 auto;
+        margin-left: auto;
       }
 
       .${PREFIX}-panel-action {
@@ -288,6 +295,84 @@ export class UIShell {
         fill: none;
         stroke-linecap: round;
         stroke-linejoin: round;
+      }
+
+      .${PREFIX}-language-control {
+        position: relative;
+        display: inline-flex;
+      }
+
+      .${PREFIX}-panel-language {
+        width: auto;
+        min-width: 42px;
+        padding: 0 10px;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      .${PREFIX}-panel-language.hidden,
+      .${PREFIX}-language-menu.hidden {
+        display: none;
+      }
+
+      .${PREFIX}-panel-language-label {
+        max-width: 56px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .${PREFIX}-panel-language-caret {
+        width: 10px;
+        height: 10px;
+        flex: 0 0 auto;
+      }
+
+      .${PREFIX}-language-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        min-width: 132px;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        border-radius: 12px;
+        border: 1px solid var(--${PREFIX}-panel-border);
+        background: var(--${PREFIX}-panel-bg);
+        box-shadow: var(--${PREFIX}-panel-shadow);
+        backdrop-filter: blur(14px);
+      }
+
+      .${PREFIX}-language-option {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--${PREFIX}-muted);
+        font: inherit;
+        font-size: 12px;
+        line-height: 1.35;
+        text-align: left;
+        cursor: pointer;
+        transition: background 150ms ease, color 150ms ease;
+      }
+
+      .${PREFIX}-language-option:hover {
+        background: var(--${PREFIX}-hover-bg);
+        color: var(--${PREFIX}-title);
+      }
+
+      .${PREFIX}-language-option.active {
+        background: var(--${PREFIX}-active-bg);
+        color: var(--${PREFIX}-title);
+        font-weight: 600;
       }
 
       .${PREFIX}-panel-content {
@@ -549,12 +634,7 @@ export class UIShell {
         <div class="${PREFIX}-panel-header">
           <h2 class="${PREFIX}-panel-title">${pageTitle || this.getDefaultTitle()}</h2>
           <div class="${PREFIX}-panel-actions">
-            <button class="${PREFIX}-panel-action ${PREFIX}-panel-pin" type="button"></button>
-            <button class="${PREFIX}-panel-action ${PREFIX}-panel-download" type="button" aria-label="${this.escapeAttr(
-              this.getDownloadButtonLabel()
-            )}" title="${this.escapeAttr(this.getDownloadButtonLabel())}">
-              ${this.getDownloadIconMarkup()}
-            </button>
+            ${this.getPanelActionsMarkup()}
           </div>
         </div>
         <div class="${PREFIX}-panel-content">
@@ -571,11 +651,14 @@ export class UIShell {
       // 更新面板内容
       const title = panel.querySelector(`.${PREFIX}-panel-title`);
       const outline = panel.querySelector(`.${PREFIX}-outline`);
+      const actions = panel.querySelector(`.${PREFIX}-panel-actions`);
       if (title) title.textContent = pageTitle || this.getDefaultTitle();
       if (outline) outline.innerHTML = outlineItems;
+      if (actions) actions.innerHTML = this.getPanelActionsMarkup();
     }
 
     this.updatePinButtonState();
+    this.updateTranscriptLanguageControl();
 
     if (this.isPinned) {
       this.expand();
@@ -622,19 +705,43 @@ export class UIShell {
       if (pinButton) {
         e.preventDefault();
         e.stopPropagation();
+        this.isTranscriptLanguageMenuOpen = false;
+        this.updateTranscriptLanguageControl();
         this.togglePin();
+        return;
+      }
+      const languageButton = target.closest(`.${PREFIX}-panel-language`);
+      if (languageButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.isTranscriptLanguageMenuOpen = !this.isTranscriptLanguageMenuOpen;
+        this.updateTranscriptLanguageControl();
+        return;
+      }
+      const languageOption = target.closest(`.${PREFIX}-language-option`);
+      const languageValue = languageOption?.getAttribute('data-language');
+      if (languageValue) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.isTranscriptLanguageMenuOpen = false;
+        this.updateTranscriptLanguageControl();
+        this.transcriptLanguageChangeHandler?.(languageValue);
         return;
       }
       const downloadButton = target.closest(`.${PREFIX}-panel-download`);
       if (downloadButton) {
         e.preventDefault();
         e.stopPropagation();
+        this.isTranscriptLanguageMenuOpen = false;
+        this.updateTranscriptLanguageControl();
         this.downloadClickHandler?.();
         return;
       }
       const item = target.closest(`.${PREFIX}-outline-item`);
       const anchorId = item?.getAttribute('data-anchor');
       if (anchorId) {
+        this.isTranscriptLanguageMenuOpen = false;
+        this.updateTranscriptLanguageControl();
         this.outlineClickHandler?.(anchorId);
       }
     });
@@ -649,6 +756,22 @@ export class UIShell {
 
   setDownloadClickHandler(handler: () => void): void {
     this.downloadClickHandler = handler;
+  }
+
+  setTranscriptLanguageChangeHandler(handler: (language: string) => void): void {
+    this.transcriptLanguageChangeHandler = handler;
+  }
+
+  setTranscriptLanguageOptions(
+    options: TranscriptLanguageOption[],
+    currentLanguage: string | null
+  ): void {
+    this.transcriptLanguageOptions = options;
+    this.currentTranscriptLanguage = currentLanguage;
+    if (options.length < 2) {
+      this.isTranscriptLanguageMenuOpen = false;
+    }
+    this.updateTranscriptLanguageControl();
   }
 
   /**
@@ -704,6 +827,8 @@ export class UIShell {
         outline.innerHTML = `<div class="${PREFIX}-empty">${message || this.getEmptyStateMessage()}</div>`;
       }
     }
+
+    this.updateTranscriptLanguageControl();
   }
 
   /**
@@ -863,6 +988,65 @@ export class UIShell {
     `;
   }
 
+  private getPanelActionsMarkup(): string {
+    const currentOption =
+      this.transcriptLanguageOptions.find((option) => option.value === this.currentTranscriptLanguage) ||
+      this.transcriptLanguageOptions[0] ||
+      null;
+    const languageLabel = currentOption?.shortLabel || 'EN';
+    const languageTitle = currentOption?.label || this.getTranscriptLanguageButtonLabel();
+    const languageHiddenClass = this.transcriptLanguageOptions.length > 1 ? '' : ' hidden';
+
+    return `
+      <div class="${PREFIX}-language-control${languageHiddenClass}">
+        <button class="${PREFIX}-panel-action ${PREFIX}-panel-language${languageHiddenClass}" type="button" aria-haspopup="menu" aria-expanded="${this.isTranscriptLanguageMenuOpen}" aria-label="${this.escapeAttr(languageTitle)}" title="${this.escapeAttr(languageTitle)}">
+          <span class="${PREFIX}-panel-language-label">${this.escapeHtml(languageLabel)}</span>
+          <svg class="${PREFIX}-panel-language-caret" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2.25 4.5 6 8l3.75-3.5"></path>
+          </svg>
+        </button>
+        <div class="${PREFIX}-language-menu${this.isTranscriptLanguageMenuOpen && this.transcriptLanguageOptions.length > 1 ? '' : ' hidden'}" role="menu">
+          ${this.transcriptLanguageOptions
+            .map((option) => {
+              const activeClass =
+                option.value === this.currentTranscriptLanguage ? ` ${PREFIX}-language-option active` : ` ${PREFIX}-language-option`;
+              return `<button class="${activeClass.trim()}" type="button" role="menuitemradio" aria-checked="${option.value === this.currentTranscriptLanguage}" data-language="${this.escapeAttr(option.value)}">${this.escapeHtml(option.label)}</button>`;
+            })
+            .join('')}
+        </div>
+      </div>
+      <button class="${PREFIX}-panel-action ${PREFIX}-panel-pin" type="button"></button>
+      <button class="${PREFIX}-panel-action ${PREFIX}-panel-download" type="button" aria-label="${this.escapeAttr(
+        this.getDownloadButtonLabel()
+      )}" title="${this.escapeAttr(this.getDownloadButtonLabel())}">
+        ${this.getDownloadIconMarkup()}
+      </button>
+    `;
+  }
+
+  private updateTranscriptLanguageControl(): void {
+    const actions = this.shadowRoot?.querySelector(`.${PREFIX}-panel-actions`);
+    if (!actions) {
+      return;
+    }
+
+    const currentButton = actions.querySelector(`.${PREFIX}-panel-language`);
+    if (!currentButton) {
+      return;
+    }
+
+    const menu = actions.querySelector(`.${PREFIX}-language-menu`);
+    const shouldShow = this.transcriptLanguageOptions.length > 1;
+    currentButton.classList.toggle('hidden', !shouldShow);
+    if (menu) {
+      menu.classList.toggle('hidden', !shouldShow || !this.isTranscriptLanguageMenuOpen);
+    }
+  }
+
+  private getTranscriptLanguageButtonLabel(): string {
+    return getMessage('contentTranscriptLanguage', undefined, 'Transcript language');
+  }
+
   private togglePin(): void {
     this.isPinned = !this.isPinned;
     this.container?.classList.toggle('pinned', this.isPinned);
@@ -996,6 +1180,10 @@ export class UIShell {
 
   private escapeAttr(text: string): string {
     return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+
+  private escapeHtml(text: string): string {
+    return this.escapeAttr(text).replace(/>/g, '&gt;');
   }
 
   /**

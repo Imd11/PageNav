@@ -80,7 +80,10 @@ async function handleMessage(message: MessageType): Promise<MessageResponse> {
     }
 
     case 'GET_YOUTUBE_TRANSCRIPT': {
-      const transcript = await fetchYouTubeTranscript(message.payload.videoId);
+      const transcript = await fetchYouTubeTranscript(
+        message.payload.videoId,
+        message.payload.preferredLanguage
+      );
       return { success: true, data: transcript };
     }
 
@@ -126,18 +129,27 @@ async function downloadMarkdownFile(markdown: string, fileName: string): Promise
   });
 }
 
-async function fetchYouTubeTranscript(videoId: string): Promise<YouTubeTranscriptData> {
+async function fetchYouTubeTranscript(
+  videoId: string,
+  preferredLanguage?: string
+): Promise<YouTubeTranscriptData> {
   if (!TRANSCRIPT_SERVICE_BASE_URL) {
     throw new Error('transcript-service-not-configured');
   }
 
-  return fetchRelayTranscript(videoId);
+  return fetchRelayTranscript(videoId, preferredLanguage);
 }
 
-async function fetchRelayTranscript(videoId: string): Promise<YouTubeTranscriptData> {
+async function fetchRelayTranscript(
+  videoId: string,
+  preferredLanguage?: string
+): Promise<YouTubeTranscriptData> {
   const baseUrl = TRANSCRIPT_SERVICE_BASE_URL.replace(/\/+$/, '');
   const url = new URL(`${baseUrl}/api/transcript`);
   url.searchParams.set('videoId', videoId);
+  if (preferredLanguage) {
+    url.searchParams.set('lang', preferredLanguage);
+  }
 
   const response = await fetch(url.toString(), {
     method: 'GET',
@@ -159,6 +171,7 @@ async function fetchRelayTranscript(videoId: string): Promise<YouTubeTranscriptD
   const payload = (await response.json()) as {
     transcript?: Array<{ text?: string; start?: number; duration?: number }>;
     language?: string;
+    availableLanguages?: string[];
     source?: string;
   };
 
@@ -186,6 +199,8 @@ async function fetchRelayTranscript(videoId: string): Promise<YouTubeTranscriptD
   return {
     cues,
     source: 'transcript-service',
+    language: payload.language,
+    availableLanguages: payload.availableLanguages,
     diagnostics: [
       `provider=transcript-service`,
       `upstream=${payload.source || 'unknown'}`,

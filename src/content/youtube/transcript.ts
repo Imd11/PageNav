@@ -82,6 +82,30 @@ function getCurrentVideoId(): string | null {
   return videoId?.trim() || null;
 }
 
+function normalizePreferredLanguage(language: string | null | undefined): string | null {
+  const normalized = (language || '').trim().replace('_', '-');
+  if (!normalized) {
+    return null;
+  }
+
+  const lower = normalized.toLowerCase();
+  if (lower.startsWith('zh-hant') || lower.startsWith('zh-tw') || lower.startsWith('zh-hk')) {
+    return 'zh-Hant';
+  }
+
+  if (lower.startsWith('zh')) {
+    return 'zh';
+  }
+
+  const [base] = lower.split('-');
+  return base || null;
+}
+
+function getBrowserPreferredTranscriptLanguage(): string {
+  const primary = navigator.languages?.[0] || navigator.language || 'en';
+  return normalizePreferredLanguage(primary) || 'en';
+}
+
 function getVideoTitle(): string {
   const metaTitle = document
     .querySelector('meta[property="og:title"]')
@@ -500,7 +524,10 @@ async function fetchText(url: string): Promise<string> {
   return response.data.text;
 }
 
-async function fetchTranscriptFromProvider(videoId: string): Promise<YouTubeTranscriptData> {
+async function fetchTranscriptFromProvider(
+  videoId: string,
+  preferredLanguage?: string
+): Promise<YouTubeTranscriptData> {
   const response = await withTimeout(
     safeRuntimeSendMessage<{
       success?: boolean;
@@ -508,7 +535,7 @@ async function fetchTranscriptFromProvider(videoId: string): Promise<YouTubeTran
       error?: string;
     }>({
       type: 'GET_YOUTUBE_TRANSCRIPT',
-      payload: { videoId },
+      payload: { videoId, preferredLanguage },
     }),
     TRANSCRIPT_PROVIDER_TIMEOUT_MS,
     'Transcript provider request timed out'
@@ -681,17 +708,52 @@ function extractBalancedObjectAfterMarker(
   return null;
 }
 
-function pickCaptionTrack(tracks: CaptionTrack[]): CaptionTrack | null {
+function pickCaptionTrack(
+  tracks: CaptionTrack[],
+  preferredLanguage?: string | null
+): CaptionTrack | null {
   if (tracks.length === 0) {
     return null;
   }
 
-  const nonAsrTrack = tracks.find((track) => track.baseUrl && track.kind !== 'asr');
-  if (nonAsrTrack) {
-    return nonAsrTrack;
+  const manualTracks = tracks.filter((track) => track.baseUrl && track.kind !== 'asr');
+  const autoTracks = tracks.filter((track) => track.baseUrl && track.kind === 'asr');
+
+  const findMatch = (list: CaptionTrack[], language: string) => {
+    const normalized = normalizePreferredLanguage(language);
+    if (!normalized) {
+      return null;
+    }
+
+    return (
+      list.find((track) => track.languageCode === normalized) ||
+      list.find((track) => track.languageCode?.startsWith(normalized.split('-')[0]))
+    );
+  };
+
+  if (preferredLanguage) {
+    const manualMatch = findMatch(manualTracks, preferredLanguage);
+    if (manualMatch) {
+      return manualMatch;
+    }
+
+    const autoMatch = findMatch(autoTracks, preferredLanguage);
+    if (autoMatch) {
+      return autoMatch;
+    }
   }
 
-  return tracks.find((track) => track.baseUrl) || null;
+  const englishManual = findMatch(manualTracks, 'en');
+  if (englishManual) {
+    return englishManual;
+  }
+
+  const englishAuto = findMatch(autoTracks, 'en');
+  if (englishAuto) {
+    return englishAuto;
+  }
+
+  return manualTracks[0] || autoTracks[0] || null;
 }
 
 function extractCaptionTracksFromScriptText(content: string): CaptionTrack[] {
@@ -763,6 +825,9 @@ export class YouTubeTranscriptAdapter {
   private loadAttempts = 0;
   private nextRetryAt = 0;
   private lastFailureReason = 'idle';
+  private preferredLanguage: string | null = null;
+  private currentLanguage: string | null = null;
+  private availableLanguages: string[] = [];
 
   constructor(onStateChange?: () => void) {
     this.onStateChange = onStateChange;
@@ -775,7 +840,7 @@ export class YouTubeTranscriptAdapter {
   getSnapshot(): string {
     const videoId = getCurrentVideoId() || 'none';
     const itemCount = this.currentResult?.items.length || 0;
-    return `${videoId}:${this.status}:${this.lastFailureReason}:${itemCount}`;
+    return `${videoId}:${this.preferredLanguage || 'auto'}:${this.currentLanguage || 'none'}:${this.status}:${this.lastFailureReason}:${itemCount}`;
   }
 
   getResult(): OutlineAnalysisResult | null {
@@ -793,6 +858,9 @@ export class YouTubeTranscriptAdapter {
       this.loadAttempts = 0;
       this.nextRetryAt = 0;
       this.lastFailureReason = 'idle';
+      this.preferredLanguage = getBrowserPreferredTranscriptLanguage();
+      this.currentLanguage = null;
+      this.availableLanguages = [];
     }
 
     if (this.shouldStartLoad()) {
@@ -821,6 +889,35 @@ export class YouTubeTranscriptAdapter {
     return this.lastFailureReason;
   }
 
+  getPreferredLanguage(): string | null {
+    return this.preferredLanguage;
+  }
+
+  getCurrentLanguage(): string | null {
+    return this.currentLanguage;
+  }
+
+  getAvailableLanguages(): string[] {
+    return [...this.availableLanguages];
+  }
+
+  setPreferredLanguage(language: string): void {
+    const normalized = normalizePreferredLanguage(language);
+    if (!normalized || normalized === this.preferredLanguage) {
+      return;
+    }
+
+    this.preferredLanguage = normalized;
+    this.currentResult = null;
+    this.loadPromise = null;
+    this.status = 'idle';
+    this.loadAttempts = 0;
+    this.nextRetryAt = 0;
+    this.lastFailureReason = 'idle';
+    this.currentLanguage = null;
+    this.onStateChange?.();
+  }
+
   getPanelTitle(): string {
     return getVideoTitle();
   }
@@ -833,6 +930,9 @@ export class YouTubeTranscriptAdapter {
     this.loadAttempts = 0;
     this.nextRetryAt = 0;
     this.lastFailureReason = 'idle';
+    this.preferredLanguage = null;
+    this.currentLanguage = null;
+    this.availableLanguages = [];
   }
 
   private getPageKey(): string | null {
@@ -888,10 +988,12 @@ export class YouTubeTranscriptAdapter {
     try {
       const videoId = getCurrentVideoId();
       if (videoId) {
-        const providerTranscript = await fetchTranscriptFromProvider(videoId);
+        const providerTranscript = await fetchTranscriptFromProvider(videoId, this.preferredLanguage || undefined);
         const providerCues = mapCueDataToTranscriptCues(providerTranscript.cues);
         const providerItems = buildTranscriptBlocks(providerCues);
         if (providerItems.length > 0 && this.currentPageKey === expectedPageKey) {
+          this.currentLanguage = providerTranscript.language || null;
+          this.availableLanguages = providerTranscript.availableLanguages || [];
           this.createResult(
             providerItems,
             'caption-track',
@@ -909,6 +1011,7 @@ export class YouTubeTranscriptAdapter {
       if (domCues.length > 0) {
         const items = buildTranscriptBlocks(domCues);
         if (items.length > 0 && this.currentPageKey === expectedPageKey) {
+          this.currentLanguage = this.preferredLanguage;
           this.createResult(items, 'dom-panel', `dom-cues=${domCues.length}`);
           this.status = 'ready';
           this.nextRetryAt = 0;
@@ -919,7 +1022,7 @@ export class YouTubeTranscriptAdapter {
       }
 
       const tracks = await readCaptionTracksFromPage();
-      const track = pickCaptionTrack(tracks);
+      const track = pickCaptionTrack(tracks, this.preferredLanguage);
       if (!track?.baseUrl) {
         this.settleUnavailable(expectedPageKey, 'no-caption-track');
         return;
@@ -942,6 +1045,10 @@ export class YouTubeTranscriptAdapter {
         `caption-track=${track.languageCode || track.vssId || 'unknown'}`
       );
 
+      this.currentLanguage = track.languageCode || null;
+      this.availableLanguages = tracks
+        .map((item) => item.languageCode)
+        .filter((language): language is string => Boolean(language));
       this.status = 'ready';
       this.nextRetryAt = 0;
       this.lastFailureReason = 'none';

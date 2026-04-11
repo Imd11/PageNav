@@ -50,6 +50,29 @@ function buildTranscriptMarkdown(title: string, items: OutlineItem[]): string {
   return [`# ${title}`, '', ...lines].join('\n').trim();
 }
 
+function formatTranscriptLanguageLabel(language: string): { label: string; shortLabel: string } {
+  const normalized = language.trim();
+  const lower = normalized.toLowerCase();
+
+  if (lower === 'zh') {
+    return { label: '中文', shortLabel: '中文' };
+  }
+
+  if (lower === 'zh-hant') {
+    return { label: '中文（繁体）', shortLabel: '繁中' };
+  }
+
+  try {
+    const displayNames = new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' });
+    const label = displayNames.of(normalized) || normalized;
+    const shortLabel = normalized.split('-')[0].toUpperCase();
+    return { label, shortLabel };
+  } catch {
+    const shortLabel = normalized.split('-')[0].toUpperCase();
+    return { label: normalized, shortLabel };
+  }
+}
+
 /**
  * 页面变化观察器
  * 监听 DOM 变化和 SPA 路由变化
@@ -197,7 +220,7 @@ export class PageNavRuntime {
     this.settings = {
       enabled: true,
       triggerMode: 'hover',
-      panelWidth: 300,
+      panelWidth: 350,
       smoothScroll: true,
       minHeadings: 2,
       autoHideWhenEmpty: true,
@@ -327,6 +350,9 @@ export class PageNavRuntime {
     this.ui.setDownloadClickHandler(() => {
       void this.downloadCurrentPageAsMarkdown();
     });
+    this.ui.setTranscriptLanguageChangeHandler((language) => {
+      this.youtubeTranscript.setPreferredLanguage(language);
+    });
 
     this.isInitialized = true;
     this.bindLifecycleEvents();
@@ -358,6 +384,7 @@ export class PageNavRuntime {
         this.currentItems = [];
         this.transcriptTracker.destroy();
         this.tracker.destroy();
+        this.ui.setTranscriptLanguageOptions([], null);
 
         if (this.youtubeTranscript.isSupportedPage()) {
           this.currentMode = 'transcript';
@@ -393,6 +420,22 @@ export class PageNavRuntime {
       }
 
       this.ui.show();
+      if (this.currentMode === 'transcript') {
+        const currentLanguage = this.youtubeTranscript.getCurrentLanguage();
+        const options = this.youtubeTranscript
+          .getAvailableLanguages()
+          .map((language) => {
+            const labels = formatTranscriptLanguageLabel(language);
+            return {
+              value: language,
+              label: labels.label,
+              shortLabel: labels.shortLabel,
+            };
+          });
+        this.ui.setTranscriptLanguageOptions(options, currentLanguage);
+      } else {
+        this.ui.setTranscriptLanguageOptions([], null);
+      }
       this.renderOutline(result.items, result.pageTitle);
 
       if (this.currentMode === 'transcript') {

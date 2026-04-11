@@ -25,6 +25,8 @@ export interface TranscriptCueData {
 export interface YouTubeTranscriptData {
   cues: TranscriptCueData[];
   source: 'transcript-service' | 'youtubei-transcript' | 'youtubei-player' | 'watch-html';
+  language?: string;
+  availableLanguages?: string[];
   diagnostics?: string[];
 }
 
@@ -72,7 +74,7 @@ export type MessageType =
   | { type: 'SET_SITE_SETTINGS'; payload: SiteSettings }
   | { type: 'DOWNLOAD_MARKDOWN'; payload: { markdown: string; fileName: string } }
   | { type: 'FETCH_TEXT'; payload: { url: string } }
-  | { type: 'GET_YOUTUBE_TRANSCRIPT'; payload: { videoId: string } }
+  | { type: 'GET_YOUTUBE_TRANSCRIPT'; payload: { videoId: string; preferredLanguage?: string } }
   | { type: 'GET_HEADING_COUNT' }
   | { type: 'GET_ANALYSIS_RESULT'; payload: { tabId: number } }
   | { type: 'REFRESH_OUTLINE' }
@@ -88,7 +90,7 @@ export interface MessageResponse<T = unknown> {
 export const DEFAULT_SETTINGS: PageNavSettings = {
   enabled: true,
   triggerMode: 'hover',
-  panelWidth: 300,
+  panelWidth: 350,
   smoothScroll: true,
   minHeadings: 2,
   autoHideWhenEmpty: true,
