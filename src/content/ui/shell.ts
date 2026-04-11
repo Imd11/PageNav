@@ -700,6 +700,12 @@ export class UIShell {
 
     panel.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
+      const languageControl = target.closest(`.${PREFIX}-language-control`);
+      if (this.isTranscriptLanguageMenuOpen && !languageControl) {
+        this.isTranscriptLanguageMenuOpen = false;
+        this.updateTranscriptLanguageControl();
+      }
+
       const pinButton = target.closest(`.${PREFIX}-panel-pin`);
       if (pinButton) {
         e.preventDefault();
