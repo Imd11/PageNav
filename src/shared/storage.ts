@@ -1,8 +1,26 @@
-import type { PageNavSettings, RuleListMode, SiteSettings } from './types';
-import { DEFAULT_SETTINGS, STORAGE_KEYS } from './constants';
+import type {
+  AccountState,
+  ExtensionInstallState,
+  MembershipSnapshot,
+  PageNavSettings,
+  RuleListMode,
+  SiteSettings,
+} from './types';
+import { DEFAULT_SETTINGS, STORAGE_KEYS, TRIAL_CONFIG } from './constants';
 
 type StoredSettings = Partial<PageNavSettings> & {
   domainWhitelistMode?: boolean;
+};
+
+const DEFAULT_ACCOUNT_STATE: AccountState = {
+  userId: null,
+  email: null,
+  displayName: null,
+  plan: 'free',
+  youtubeAccess: false,
+  linkedAt: null,
+  currentPeriodEnd: null,
+  lastSyncedAt: null,
 };
 
 /**
@@ -92,6 +110,104 @@ export class Storage {
       return settings.domainBlacklist.includes(domain);
     }
     return false;
+  }
+
+  async ensureInstallState(): Promise<ExtensionInstallState> {
+    try {
+      const result = await chrome.storage.local.get(STORAGE_KEYS.INSTALL_STATE);
+      const existing = result[STORAGE_KEYS.INSTALL_STATE] as ExtensionInstallState | undefined;
+      if (existing?.installId && existing.trialStartedAt && existing.trialEndsAt) {
+        return existing;
+      }
+    } catch (e) {
+      console.error('[PageNav] Failed to get install state:', e);
+    }
+
+    const now = new Date();
+    const trialEndsAt = new Date(
+      now.getTime() + TRIAL_CONFIG.DURATION_DAYS * 24 * 60 * 60 * 1000
+    );
+    const installState: ExtensionInstallState = {
+      installId: crypto.randomUUID(),
+      trialStartedAt: now.toISOString(),
+      trialEndsAt: trialEndsAt.toISOString(),
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    };
+
+    try {
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.INSTALL_STATE]: installState,
+      });
+    } catch (e) {
+      console.error('[PageNav] Failed to persist install state:', e);
+    }
+
+    return installState;
+  }
+
+  async getAccountState(): Promise<AccountState> {
+    try {
+      const result = await chrome.storage.local.get(STORAGE_KEYS.ACCOUNT_STATE);
+      const raw = result[STORAGE_KEYS.ACCOUNT_STATE] as Partial<AccountState> | undefined;
+      if (raw) {
+        return { ...DEFAULT_ACCOUNT_STATE, ...raw };
+      }
+    } catch (e) {
+      console.error('[PageNav] Failed to get account state:', e);
+    }
+
+    return DEFAULT_ACCOUNT_STATE;
+  }
+
+  async setAccountState(state: Partial<AccountState>): Promise<AccountState> {
+    const current = await this.getAccountState();
+    const merged: AccountState = {
+      ...current,
+      ...state,
+      lastSyncedAt: new Date().toISOString(),
+    };
+
+    try {
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.ACCOUNT_STATE]: merged,
+      });
+    } catch (e) {
+      console.error('[PageNav] Failed to set account state:', e);
+    }
+
+    return merged;
+  }
+
+  async clearAccountState(): Promise<void> {
+    try {
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.ACCOUNT_STATE]: DEFAULT_ACCOUNT_STATE,
+      });
+    } catch (e) {
+      console.error('[PageNav] Failed to clear account state:', e);
+    }
+  }
+
+  async getMembershipSnapshot(): Promise<MembershipSnapshot> {
+    const [install, account] = await Promise.all([
+      this.ensureInstallState(),
+      this.getAccountState(),
+    ]);
+
+    const now = Date.now();
+    const trialEndsAt = new Date(install.trialEndsAt).getTime();
+    const isTrialActive = Number.isFinite(trialEndsAt) ? trialEndsAt > now : false;
+    const remainingTrialDays = isTrialActive
+      ? Math.max(1, Math.ceil((trialEndsAt - now) / (24 * 60 * 60 * 1000)))
+      : 0;
+
+    return {
+      install,
+      account,
+      isTrialActive,
+      remainingTrialDays,
+    };
   }
 
   private normalizeSettings(raw: StoredSettings): PageNavSettings {

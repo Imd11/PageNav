@@ -45,6 +45,7 @@ export interface OutlineAnalysisResult {
 
 export type PageNavTheme = 'paper' | 'linen' | 'graphite' | 'midnight';
 export type RuleListMode = 'none' | 'blacklist' | 'whitelist';
+export type MembershipPlan = 'free' | 'pro';
 
 // 用户设置
 export interface PageNavSettings {
@@ -66,6 +67,32 @@ export interface SiteSettings {
   domain: string;
 }
 
+export interface ExtensionInstallState {
+  installId: string;
+  trialStartedAt: string;
+  trialEndsAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AccountState {
+  userId: string | null;
+  email: string | null;
+  displayName: string | null;
+  plan: MembershipPlan;
+  youtubeAccess: boolean;
+  linkedAt: string | null;
+  currentPeriodEnd: string | null;
+  lastSyncedAt: string | null;
+}
+
+export interface MembershipSnapshot {
+  install: ExtensionInstallState;
+  account: AccountState;
+  isTrialActive: boolean;
+  remainingTrialDays: number;
+}
+
 // 消息类型
 export type MessageType =
   | { type: 'GET_SETTINGS' }
@@ -78,7 +105,11 @@ export type MessageType =
   | { type: 'GET_HEADING_COUNT' }
   | { type: 'GET_ANALYSIS_RESULT'; payload: { tabId: number } }
   | { type: 'REFRESH_OUTLINE' }
-  | { type: 'TOGGLE_OUTLINE_PANEL' };
+  | { type: 'TOGGLE_OUTLINE_PANEL' }
+  | { type: 'GET_MEMBERSHIP_STATE' }
+  | { type: 'SET_ACCOUNT_STATE'; payload: Partial<AccountState> }
+  | { type: 'CLEAR_ACCOUNT_STATE' }
+  | { type: 'SYNC_ACCOUNT_FROM_WEB_SESSION'; payload: { accessToken: string } };
 
 export interface MessageResponse<T = unknown> {
   success: boolean;

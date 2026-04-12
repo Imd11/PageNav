@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PageNav Account</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #f5efe6;
+      --panel: rgba(255, 250, 244, 0.8);
+      --panel-strong: rgba(255, 252, 247, 0.92);
+      --border: rgba(112, 89, 67, 0.16);
+      --text: #241c17;
+      --muted: rgba(92, 75, 58, 0.78);
+      --accent: #2f241d;
+      --accent-soft: rgba(111, 87, 63, 0.12);
+      --success: #2f7d57;
+      --shadow: 0 28px 80px rgba(58, 40, 26, 0.14);
+      --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(255, 255, 255, 0.88), transparent 30%),
+        radial-gradient(circle at 18% 18%, rgba(255, 247, 235, 0.72), transparent 22%),
+        radial-gradient(circle at 82% 14%, rgba(228, 200, 169, 0.24), transparent 24%),
+        linear-gradient(180deg, #fcf8f2 0%, var(--bg) 100%);
+    }
+
+    .shell {
+      width: min(100%, 1100px);
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: inherit;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 20px;
+    }
+
+    .brand svg {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      box-shadow: 0 14px 28px rgba(67, 47, 31, 0.14);
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      text-decoration: none;
+      background: rgba(255, 252, 247, 0.7);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+      gap: 24px;
+    }
+
+    .panel {
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 28px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.14)),
+        var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .hero-panel {
+      padding: 36px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(112, 89, 67, 0.12);
+      background: rgba(255, 252, 247, 0.74);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #a68a73, #5a4430);
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(40px, 6vw, 60px);
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 34rem;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    .meta-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 34px;
+    }
+
+    .meta-item {
+      display: grid;
+      gap: 4px;
+      padding: 18px 18px 16px;
+      border: 1px solid rgba(112, 89, 67, 0.1);
+      border-radius: 18px;
+      background: rgba(255, 252, 247, 0.6);
+    }
+
+    .meta-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .meta-value {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .status-panel {
+      padding: 28px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(47, 125, 87, 0.12);
+      color: var(--success);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status-title {
+      margin: 18px 0 10px;
+      font-size: 32px;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+
+    .status-copy {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .actions {
+      display: grid;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .button,
+    .button-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 54px;
+      padding: 0 18px;
+      border-radius: 18px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .button {
+      border: none;
+      color: #faf5ef;
+      background: linear-gradient(180deg, rgba(73, 57, 45, 0.98), rgba(39, 30, 25, 0.98));
+      box-shadow: 0 22px 34px rgba(50, 36, 25, 0.2);
+    }
+
+    .button-secondary {
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--panel-strong);
+    }
+
+    .button:hover,
+    .button-secondary:hover {
+      transform: translateY(-1px);
+    }
+
+    .helper {
+      margin-top: 18px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-panel,
+      .status-panel {
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <a class="brand" href="./index.html">
+        <svg viewBox="0 0 32 32" fill="none">
+          <defs>
+            <linearGradient id="lg-login" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#BC53D5"/>
+              <stop offset="0.55" stop-color="#6297E1"/>
+              <stop offset="1" stop-color="#47D9D3"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="url(#lg-login)"/>
+          <rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="#FAF9F7"/>
+          <rect x="10.4" y="8.5" width="14.6" height="2.9" rx="1.45" fill="url(#lg-login)"/>
+          <rect x="14.3" y="15.1" width="10.7" height="2.9" rx="1.45" fill="url(#lg-login)"/>
+          <rect x="17.5" y="21.5" width="7.5" height="2.9" rx="1.45" fill="url(#lg-login)"/>
+        </svg>
+        <span>PageNav</span>
+      </a>
+      <a class="home-link" href="./index.html">Back to home</a>
+    </div>
+
+    <div class="grid">
+      <section class="panel hero-panel">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span>Account access</span>
+        </div>
+        <h1>One account for your Pro access.</h1>
+        <p class="subtitle">
+          Keep the extension lightweight. Handle sign-in here, keep membership here, and let PageNav read one clean source of truth for YouTube access.
+        </p>
+
+        <div class="meta-list">
+          <div class="meta-item">
+            <span class="meta-label">Membership source</span>
+            <span class="meta-value">Supabase Auth + entitlements</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Free tier</span>
+            <span class="meta-value">Normal text pages stay free</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Paid unlock</span>
+            <span class="meta-value">YouTube access follows Pro</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel status-panel">
+        <div class="status-badge" id="statusBadge">Checking session</div>
+        <h2 class="status-title" id="authTitle">Loading account state...</h2>
+        <p class="status-copy" id="authSubtitle">
+          PageNav is reading your Supabase session and membership record.
+        </p>
+
+        <div class="meta-list">
+          <div class="meta-item">
+            <span class="meta-label">Plan</span>
+            <span class="meta-value" id="planValue">...</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">YouTube access</span>
+            <span class="meta-value" id="youtubeValue">...</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Email</span>
+            <span class="meta-value" id="emailValue">...</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Billing period end</span>
+            <span class="meta-value" id="periodValue">...</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="button" id="primaryAction" type="button">Continue with Google</button>
+          <a class="button-secondary" id="secondaryAction" href="./index.html">Back to home</a>
+        </div>
+
+        <p class="helper" id="helperCopy">
+          Once you connect your Google account, the extension and this page can share the same membership state.
+        </p>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="./login.js"></script>
+</body>
+</html>

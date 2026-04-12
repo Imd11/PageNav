@@ -1,11 +1,12 @@
-import type { PageNavTheme } from '../shared/types';
-import { DEFAULT_SETTINGS, THEME_OPTIONS } from '../shared/constants';
+import type { MembershipSnapshot, PageNavTheme } from '../shared/types';
+import { DEFAULT_SETTINGS, PAGE_URLS, THEME_OPTIONS } from '../shared/constants';
 import { getMessage, localizeDocument } from '../shared/i18n';
 
 type PopupPlanState = {
   name: string;
   meta: string;
   actionLabel: string;
+  actionUrl: string;
 };
 
 let isEnabled = true;
@@ -16,6 +17,7 @@ let currentPlanState: PopupPlanState = {
   name: 'Free',
   meta: '',
   actionLabel: 'Upgrade to Pro',
+  actionUrl: `${PAGE_URLS.HOME}#price`,
 };
 
 const toggleEl = document.getElementById('toggle') as HTMLDivElement;
@@ -43,6 +45,7 @@ async function init(): Promise<void> {
 
   await loadSettings();
   await loadSiteSettings();
+  await loadMembershipState();
   renderPlanCard();
   renderThemeSelection();
   bindEvents();
@@ -101,11 +104,46 @@ function applyPopupTheme(theme: PageNavTheme): void {
   document.body.dataset.theme = theme;
 }
 
+async function loadMembershipState(): Promise<void> {
+  try {
+    const response = await chrome.runtime.sendMessage({
+      type: 'GET_MEMBERSHIP_STATE',
+    });
+
+    if (!response.success || !response.data) {
+      return;
+    }
+
+    const snapshot = response.data as MembershipSnapshot;
+    currentPlanState = resolvePlanState(snapshot);
+  } catch (e) {
+    console.error('Failed to load membership state:', e);
+  }
+}
+
 function renderPlanCard(): void {
   planNameEl.textContent = currentPlanState.name;
   planMetaEl.textContent = currentPlanState.meta;
   planMetaEl.hidden = !currentPlanState.meta;
   planActionButtonEl.textContent = currentPlanState.actionLabel;
+}
+
+function resolvePlanState(snapshot: MembershipSnapshot): PopupPlanState {
+  if (snapshot.account.plan === 'pro' && snapshot.account.youtubeAccess) {
+    return {
+      name: 'Pro',
+      meta: '',
+      actionLabel: 'Manage',
+      actionUrl: PAGE_URLS.LOGIN,
+    };
+  }
+
+  return {
+    name: 'Free',
+    meta: '',
+    actionLabel: 'Upgrade to Pro',
+    actionUrl: snapshot.account.userId ? `${PAGE_URLS.HOME}#price` : PAGE_URLS.LOGIN,
+  };
 }
 
 function renderThemeSelection(): void {
@@ -176,7 +214,8 @@ function bindEvents(): void {
   });
 
   planActionButtonEl.addEventListener('click', () => {
-    console.info('Plan action clicked. Landing page flow not connected yet.');
+    void chrome.tabs.create({ url: currentPlanState.actionUrl });
+    window.close();
   });
 }
 

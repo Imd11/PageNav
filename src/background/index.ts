@@ -1,4 +1,5 @@
 import type {
+  AccountState,
   MessageType,
   MessageResponse,
   TranscriptCueData,
@@ -6,6 +7,7 @@ import type {
 } from '../shared/types';
 import { logger } from '../shared/log';
 import { storage } from '../shared/storage';
+import { SUPABASE_CONFIG } from '../shared/constants';
 
 const DEFAULT_TRANSCRIPT_SERVICE_BASE_URL = 'https://pagenav-transcript-relay.vercel.app';
 const TRANSCRIPT_SERVICE_BASE_URL =
@@ -13,6 +15,7 @@ const TRANSCRIPT_SERVICE_BASE_URL =
 
 chrome.runtime.onInstalled.addListener((details) => {
   logger.info('Extension installed:', details.reason);
+  void storage.ensureInstallState();
 });
 
 chrome.commands.onCommand.addListener((command) => {
@@ -63,6 +66,26 @@ async function handleMessage(message: MessageType): Promise<MessageResponse> {
     case 'DOWNLOAD_MARKDOWN': {
       await downloadMarkdownFile(message.payload.markdown, message.payload.fileName);
       return { success: true };
+    }
+
+    case 'GET_MEMBERSHIP_STATE': {
+      const snapshot = await storage.getMembershipSnapshot();
+      return { success: true, data: snapshot };
+    }
+
+    case 'SET_ACCOUNT_STATE': {
+      const account = await storage.setAccountState(message.payload);
+      return { success: true, data: account };
+    }
+
+    case 'CLEAR_ACCOUNT_STATE': {
+      await storage.clearAccountState();
+      return { success: true };
+    }
+
+    case 'SYNC_ACCOUNT_FROM_WEB_SESSION': {
+      const account = await syncAccountFromWebSession(message.payload.accessToken);
+      return { success: true, data: account };
     }
 
     case 'FETCH_TEXT': {
@@ -117,6 +140,93 @@ async function sendMessageToActiveTab(message: MessageType): Promise<void> {
 }
 
 logger.info('Background service worker started');
+
+async function syncAccountFromWebSession(accessToken: string): Promise<AccountState> {
+  if (!accessToken) {
+    throw new Error('Missing access token');
+  }
+
+  const user = await fetchSupabaseUser(accessToken);
+  const [profile, entitlement] = await Promise.all([
+    fetchSupabaseRow<{
+      id: string;
+      email: string | null;
+      full_name: string | null;
+    }>('profiles', user.id, accessToken, 'id,email,full_name'),
+    fetchSupabaseRow<{
+      user_id: string;
+      plan: 'free' | 'pro';
+      youtube_access: boolean;
+      current_period_end: string | null;
+    }>('entitlements', user.id, accessToken, 'user_id,plan,youtube_access,current_period_end'),
+  ]);
+
+  return storage.setAccountState({
+    userId: user.id,
+    email: profile?.email || user.email || null,
+    displayName:
+      profile?.full_name ||
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      user.email ||
+      null,
+    plan: entitlement?.plan || 'free',
+    youtubeAccess: entitlement?.youtube_access ?? false,
+    linkedAt: new Date().toISOString(),
+    currentPeriodEnd: entitlement?.current_period_end || null,
+  });
+}
+
+async function fetchSupabaseUser(accessToken: string): Promise<{
+  id: string;
+  email?: string;
+  user_metadata?: Record<string, string>;
+}> {
+  const response = await fetch(`${SUPABASE_CONFIG.URL}/auth/v1/user`, {
+    method: 'GET',
+    headers: {
+      apikey: SUPABASE_CONFIG.ANON_KEY,
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to read Supabase user (${response.status})`);
+  }
+
+  return response.json() as Promise<{
+    id: string;
+    email?: string;
+    user_metadata?: Record<string, string>;
+  }>;
+}
+
+async function fetchSupabaseRow<T>(
+  table: string,
+  userId: string,
+  accessToken: string,
+  select: string
+): Promise<T | null> {
+  const url = new URL(`${SUPABASE_CONFIG.URL}/rest/v1/${table}`);
+  const idColumn = table === 'profiles' ? 'id' : 'user_id';
+  url.searchParams.set(idColumn, `eq.${userId}`);
+  url.searchParams.set('select', select);
+
+  const response = await fetch(url.toString(), {
+    method: 'GET',
+    headers: {
+      apikey: SUPABASE_CONFIG.ANON_KEY,
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to read ${table} (${response.status})`);
+  }
+
+  const rows = (await response.json()) as T[];
+  return rows[0] ?? null;
+}
 
 async function downloadMarkdownFile(markdown: string, fileName: string): Promise<void> {
   const url = `data:text/markdown;charset=utf-8,${encodeURIComponent(markdown)}`;

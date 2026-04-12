@@ -1,6 +1,6 @@
 import { pageNav } from './runtime/bootstrap';
 import { logger } from '../shared/log';
-import { STORAGE_KEYS } from '../shared/constants';
+import { PAGE_URLS, STORAGE_KEYS } from '../shared/constants';
 import type { MessageType } from '../shared/types';
 
 // 等待 DOM 加载完成后初始化
@@ -31,6 +31,49 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
   if (changes[STORAGE_KEYS.SETTINGS] || changes[STORAGE_KEYS.SITE_SETTINGS]) {
     void pageNav.syncState();
+  }
+});
+
+window.addEventListener('message', (event: MessageEvent) => {
+  const landingOrigin = new URL(PAGE_URLS.HOME).origin;
+  if (window.location.origin !== landingOrigin || event.origin !== landingOrigin) {
+    return;
+  }
+
+  if (event.source !== window || !event.data || typeof event.data !== 'object') {
+    return;
+  }
+
+  const payload = event.data as
+    | {
+        source?: string;
+        type?: string;
+        accessToken?: string;
+      }
+    | undefined;
+
+  if (payload?.source !== 'pagenav-web') {
+    return;
+  }
+
+  if (payload.type === 'PAGENAV_SYNC_ACCOUNT' && payload.accessToken) {
+    void chrome.runtime
+      .sendMessage({
+        type: 'SYNC_ACCOUNT_FROM_WEB_SESSION',
+        payload: { accessToken: payload.accessToken },
+      } satisfies MessageType)
+      .catch((error) => {
+        logger.error('Failed to sync account from landing page:', error);
+      });
+    return;
+  }
+
+  if (payload.type === 'PAGENAV_CLEAR_ACCOUNT') {
+    void chrome.runtime
+      .sendMessage({ type: 'CLEAR_ACCOUNT_STATE' } satisfies MessageType)
+      .catch((error) => {
+        logger.error('Failed to clear account from landing page:', error);
+      });
   }
 });
 

@@ -7,6 +7,23 @@ export const PREFIX = 'pn';
 export const STORAGE_KEYS = {
   SETTINGS: 'pagenav_settings',
   SITE_SETTINGS: 'pagenav_site_settings',
+  INSTALL_STATE: 'pagenav_install_state',
+  ACCOUNT_STATE: 'pagenav_account_state',
+};
+
+export const TRIAL_CONFIG = {
+  DURATION_DAYS: 3,
+};
+
+export const PAGE_URLS = {
+  HOME: 'https://pagenav-landing.vercel.app',
+  LOGIN: 'https://pagenav-landing.vercel.app/login.html',
+};
+
+export const SUPABASE_CONFIG = {
+  URL: 'https://lceekojskkstfwnvivyv.supabase.co',
+  ANON_KEY:
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxjZWVrb2pza2tzdGZ3bnZpdnl2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwMDIxMDgsImV4cCI6MjA5MTU3ODEwOH0.nrK2IcFCrMys2eMosCOIRE38OUp2OOA2rQKmRr3vNco',
 };
 
 // 触发器配置
