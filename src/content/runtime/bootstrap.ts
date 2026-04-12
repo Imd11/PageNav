@@ -291,7 +291,7 @@ export class PageNavRuntime {
     this.settings = {
       enabled: true,
       triggerMode: 'hover',
-      panelWidth: 350,
+      panelWidth: 370,
       smoothScroll: true,
       minHeadings: 2,
       autoHideWhenEmpty: true,

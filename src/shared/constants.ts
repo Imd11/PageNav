@@ -14,9 +14,9 @@ export const TRIGGER_CONFIG = {
   WIDTH: 12,
   HEIGHT: 48,
   HOVER_DELAY: 150,
-  PANEL_WIDTH: 440,
-  PANEL_MIN_WIDTH: 240,
-  PANEL_MAX_WIDTH: 440,
+  PANEL_WIDTH: 370,
+  PANEL_MIN_WIDTH: 370,
+  PANEL_MAX_WIDTH: 370,
 };
 
 // 动画配置
@@ -87,7 +87,7 @@ export const SCROLL_CONFIG = {
 export const DEFAULT_SETTINGS = {
   enabled: true,
   triggerMode: 'hover' as const,
-  panelWidth: 350,
+  panelWidth: 370,
   smoothScroll: true,
   minHeadings: 2,
   autoHideWhenEmpty: true,

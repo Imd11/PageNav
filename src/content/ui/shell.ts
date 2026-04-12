@@ -203,7 +203,7 @@ export class UIShell {
         position: absolute;
         right: 12px;
         top: clamp(88px, 17vh, 180px);
-        width: min(var(--${PREFIX}-panel-width), 440px);
+        width: min(var(--${PREFIX}-panel-width), 370px);
         max-height: min(66vh, calc(100vh - 112px));
         background: var(--${PREFIX}-panel-bg);
         border: 1px solid var(--${PREFIX}-panel-border);

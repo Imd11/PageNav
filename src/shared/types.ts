@@ -90,7 +90,7 @@ export interface MessageResponse<T = unknown> {
 export const DEFAULT_SETTINGS: PageNavSettings = {
   enabled: true,
   triggerMode: 'hover',
-  panelWidth: 350,
+  panelWidth: 370,
   smoothScroll: true,
   minHeadings: 2,
   autoHideWhenEmpty: true,
