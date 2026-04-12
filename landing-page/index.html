@@ -154,8 +154,6 @@
       display: none;
       align-items: center;
       gap: 2.5rem;
-      margin-left: auto;
-      margin-right: 0.5rem;
     }
 
     .nav-link {
@@ -1073,6 +1071,144 @@
       line-height: 1.82;
     }
 
+    .pricing-section {
+      padding-top: 4rem;
+    }
+
+    .pricing-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .pricing-card {
+      position: relative;
+      overflow: hidden;
+      padding: 2rem 1.6rem;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      border-radius: 1.8rem;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.2)),
+        rgba(246, 237, 227, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.78),
+        0 24px 48px rgba(70, 50, 32, 0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .pricing-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at top, rgba(255, 255, 255, 0.74), transparent 26%),
+        linear-gradient(140deg, rgba(255, 255, 255, 0.46), transparent 44%, rgba(217, 186, 154, 0.12) 100%);
+      opacity: 0.88;
+    }
+
+    .pricing-card > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    .pricing-card-primary {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.84),
+        0 32px 60px rgba(70, 50, 32, 0.12);
+    }
+
+    .pricing-label,
+    .pricing-note-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.38rem 0.72rem;
+      border-radius: 999px;
+      background: rgba(90, 68, 48, 0.08);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .pricing-amount-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.45rem;
+      margin-top: 1.2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .pricing-amount {
+      font-family: var(--font-display);
+      font-size: clamp(3.4rem, 7vw, 4.4rem);
+      line-height: 0.88;
+      color: var(--text-strong);
+      letter-spacing: -0.05em;
+    }
+
+    .pricing-period {
+      padding-bottom: 0.52rem;
+      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .pricing-summary {
+      max-width: 28rem;
+      margin-bottom: 1.4rem;
+      color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.8;
+    }
+
+    .pricing-list {
+      display: grid;
+      gap: 0.72rem;
+      margin-bottom: 1.6rem;
+      list-style: none;
+    }
+
+    .pricing-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.72rem;
+      color: var(--text-strong);
+      font-size: 0.92rem;
+      line-height: 1.7;
+    }
+
+    .pricing-list li::before {
+      content: '•';
+      color: var(--accent);
+      font-size: 1rem;
+      line-height: 1.35;
+    }
+
+    .pricing-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+
+    .pricing-note-title {
+      margin-top: 1rem;
+      margin-bottom: 0.65rem;
+      color: var(--text-strong);
+      font-size: 2rem;
+      letter-spacing: -0.03em;
+    }
+
+    .pricing-note-desc {
+      margin-bottom: 1.3rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.82;
+    }
+
     .install-section {
       padding-top: 4rem;
       padding-bottom: 6rem;
@@ -1233,8 +1369,20 @@
     }
 
     @media (min-width: 768px) {
+      .nav-inner {
+        position: relative;
+      }
+
+      .lang-selector {
+        margin-left: auto;
+      }
+
       .nav-links {
         display: flex;
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        margin: 0;
       }
 
       .hero-title-line {
@@ -1247,6 +1395,10 @@
 
       .feature-card {
         grid-column: span 6;
+      }
+
+      .pricing-grid {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
       }
     }
 
@@ -1379,9 +1531,9 @@
         <span class="nav-logo-text">PageNav</span>
       </a>
       <div class="nav-links">
-        <a href="#features" class="nav-link" data-i18n="navFeatures">功能</a>
         <a href="#demo" class="nav-link" data-i18n="navDemo">演示</a>
-        <a href="#install" class="nav-link" data-i18n="navInstall">安装</a>
+        <a href="#features" class="nav-link" data-i18n="navFeatures">功能</a>
+        <a href="#price" class="nav-link" data-i18n="navInstall">价格</a>
       </div>
       <div class="lang-selector">
         <button class="lang-btn" id="langBtn" onclick="toggleLang()">
@@ -1561,6 +1713,64 @@
     </div>
   </section>
 
+  <!-- Price -->
+  <section id="price" class="section pricing-section">
+    <div class="section-inner">
+      <div class="section-header animate">
+        <span class="section-eyebrow" data-i18n="priceEyebrow">价格</span>
+        <h2 class="section-title">
+          <span data-i18n="priceTitle1">简单</span> <span class="section-title-accent" data-i18n="priceTitle2">定价</span>
+        </h2>
+        <p class="section-desc" data-i18n="priceDesc">
+          一个版本，没有付费墙。安装后即可使用全部核心功能。
+        </p>
+      </div>
+      <div class="pricing-grid">
+        <article class="pricing-card pricing-card-primary animate">
+          <span class="pricing-label" data-i18n="priceCardLabel">永久免费</span>
+          <div class="pricing-amount-row">
+            <div class="pricing-amount" data-i18n="priceAmount">$0</div>
+            <div class="pricing-period" data-i18n="pricePeriod">/ forever</div>
+          </div>
+          <p class="pricing-summary" data-i18n="priceSummary">
+            所有核心功能从第一天开始全部可用，不需要订阅才能解锁。
+          </p>
+          <ul class="pricing-list">
+            <li data-i18n="pricePoint1">标题扫描与浮动目录</li>
+            <li data-i18n="pricePoint2">YouTube 字幕导航</li>
+            <li data-i18n="pricePoint3">四款内置主题</li>
+            <li data-i18n="pricePoint4">本地处理，隐私优先</li>
+          </ul>
+          <div class="pricing-actions">
+            <a href="https://chromewebstore.google.com/detail/pagenav/hgbdcjmoomgpoojbciioglnojhhhinbi" target="_blank" class="install-btn install-btn-primary">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 12L21.5 12A9.5 9.5 0 0 0 5.2 5.6L9.95 13.8" fill="#EA4335"/>
+                <path d="M12 12L7.25 20.2A9.5 9.5 0 0 0 21.5 12H12Z" fill="#34A853"/>
+                <path d="M12 12L9.95 13.8L5.2 5.6A9.5 9.5 0 0 0 7.25 20.2L12 12Z" fill="#FBBC05"/>
+                <circle cx="12" cy="12" r="4.2" fill="#4285F4"/>
+                <circle cx="12" cy="12" r="2.05" fill="#EAF2FF"/>
+              </svg>
+              <span data-i18n="priceCta">添加到 Chrome</span>
+            </a>
+          </div>
+        </article>
+        <aside class="pricing-card animate">
+          <span class="pricing-note-eyebrow" data-i18n="priceNoteEyebrow">Why free</span>
+          <h3 class="pricing-note-title" data-i18n="priceNoteTitle">Built as a utility, not a subscription</h3>
+          <p class="pricing-note-desc" data-i18n="priceNoteDesc">
+            无需账号、无需云端依赖、没有按使用量收费。安装后直接使用，想了解实现细节也可以随时查看源码。
+          </p>
+          <a href="https://github.com/Imd11/PageNav" target="_blank" class="install-btn install-btn-secondary">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+            </svg>
+            <span data-i18n="priceNoteLink">查看源码</span>
+          </a>
+        </aside>
+      </div>
+    </div>
+  </section>
+
   <!-- 安装 -->
   <section id="install" class="section install-section">
     <div class="section-inner">
@@ -1629,7 +1839,7 @@
   <script>
     const translations = {
       en: {
-        navFeatures: "Features", navDemo: "Demo", navInstall: "Install",
+        navFeatures: "Features", navDemo: "Demo", navInstall: "Price",
         heroBadge: "Chrome Extension · Free & Open Source",
         heroTitle1: "Never Lose Your", heroTitle2: "Place Again",
         heroSubtitle: "A lightweight extension that adds a floating navigation panel to any webpage. See the structure, jump to any section, and never lose your reading progress.",
@@ -1651,6 +1861,19 @@
         feat5Desc: "Four beautifully designed themes — Paper, Linen, Graphite, Midnight.",
         feat6Title: "Privacy First",
         feat6Desc: "All analysis is done locally. No data is transmitted to external servers.",
+        priceEyebrow: "Price", priceTitle1: "Simple", priceTitle2: "Pricing",
+        priceDesc: "One plan. No paywall. Install once and use every core feature.",
+        priceCardLabel: "Free Forever", priceAmount: "$0", pricePeriod: "/ forever",
+        priceSummary: "Everything important is included from day one. No subscription needed to unlock the product.",
+        pricePoint1: "Heading scan and floating outline",
+        pricePoint2: "YouTube transcript navigation",
+        pricePoint3: "Four built-in themes",
+        pricePoint4: "Privacy-first local processing",
+        priceCta: "Add to Chrome",
+        priceNoteEyebrow: "Why free",
+        priceNoteTitle: "Built as a utility, not a subscription",
+        priceNoteDesc: "No account required, no cloud dependency, and no usage-based upsell. Install it and use it immediately.",
+        priceNoteLink: "View Source",
         installEyebrow: "Get Started", installTitle1: "Get Started ", installTitle2: "Now",
         installDesc: "Free, open source, one-click install to Chrome",
         installCta: "Add to Chrome", installGithub: "View Source",
@@ -1658,7 +1881,7 @@
         footerPrivacy: "Privacy Policy", footerContact: "Contact Us"
       },
       "zh-CN": {
-        navFeatures: "功能", navDemo: "演示", navInstall: "安装",
+        navFeatures: "功能", navDemo: "演示", navInstall: "价格",
         heroBadge: "Chrome 扩展 · 免费开源",
         heroTitle1: "长页面阅读的", heroTitle2: "导航利器",
         heroSubtitle: "为长文章、文档页面自动生成右侧悬浮目录，帮助你快速预览结构并一键跳转到对应章节。",
@@ -1680,6 +1903,19 @@
         feat5Desc: "四款精心设计的主题 — Paper、Linen、Graphite、Midnight。",
         feat6Title: "隐私优先",
         feat6Desc: "所有分析在本地完成，不向外部服务器传输任何数据。",
+        priceEyebrow: "价格", priceTitle1: "简单", priceTitle2: "定价",
+        priceDesc: "一个版本，没有付费墙。安装后即可使用全部核心功能。",
+        priceCardLabel: "永久免费", priceAmount: "$0", pricePeriod: "/ 永久",
+        priceSummary: "所有核心功能从第一天开始全部可用，不需要订阅才能解锁。",
+        pricePoint1: "标题扫描与浮动目录",
+        pricePoint2: "YouTube 字幕导航",
+        pricePoint3: "四款内置主题",
+        pricePoint4: "本地处理，隐私优先",
+        priceCta: "添加到 Chrome",
+        priceNoteEyebrow: "为什么免费",
+        priceNoteTitle: "这是一个工具，不是订阅生意",
+        priceNoteDesc: "无需账号、无需云端依赖、没有按使用量收费。安装后直接使用，想了解实现细节也可以随时查看源码。",
+        priceNoteLink: "查看源码",
         installEyebrow: "开始使用", installTitle1: "现在就", installTitle2: "开始使用",
         installDesc: "免费，开源，一键安装到你的 Chrome 浏览器",
         installCta: "添加到 Chrome", installGithub: "查看源码",
@@ -1687,7 +1923,7 @@
         footerPrivacy: "隐私政策", footerContact: "联系我们"
       },
       "zh-TW": {
-        navFeatures: "功能", navDemo: "演示", navInstall: "安裝",
+        navFeatures: "功能", navDemo: "演示", navInstall: "價格",
         heroBadge: "Chrome 擴充功能 · 免費開源",
         heroTitle1: "長頁面閱讀的", heroTitle2: "導航利器",
         heroSubtitle: "為長文章、文檔頁面自動生成右側浮動目錄，幫助你快速預覽結構並一鍵跳轉到對應章節。",
@@ -1709,6 +1945,19 @@
         feat5Desc: "四款精心設計的主題 — Paper、Linen、Graphite、Midnight。",
         feat6Title: "隱私優先",
         feat6Desc: "所有分析在本地完成，不向外部伺服器傳輸任何資料。",
+        priceEyebrow: "價格", priceTitle1: "簡單", priceTitle2: "定價",
+        priceDesc: "一個版本，沒有付費牆。安裝後即可使用全部核心功能。",
+        priceCardLabel: "永久免費", priceAmount: "$0", pricePeriod: "/ 永久",
+        priceSummary: "所有核心功能從第一天開始全部可用，不需要訂閱才能解鎖。",
+        pricePoint1: "標題掃描與浮動目錄",
+        pricePoint2: "YouTube 字幕導航",
+        pricePoint3: "四款內建主題",
+        pricePoint4: "本地處理，隱私優先",
+        priceCta: "新增至 Chrome",
+        priceNoteEyebrow: "為什麼免費",
+        priceNoteTitle: "這是一個工具，不是訂閱生意",
+        priceNoteDesc: "無需帳號、無需雲端依賴，也沒有按使用量收費。安裝後即可直接使用，也可以隨時查看原始碼。",
+        priceNoteLink: "查看原始碼",
         installEyebrow: "開始使用", installTitle1: "現在就", installTitle2: "開始使用",
         installDesc: "免費、開源，一鍵安裝到你的 Chrome 瀏覽器",
         installCta: "新增至 Chrome", installGithub: "查看原始碼",
@@ -1716,7 +1965,7 @@
         footerPrivacy: "隱私政策", footerContact: "聯絡我們"
       },
       ja: {
-        navFeatures: "機能", navDemo: "デモ", navInstall: "インストール",
+        navFeatures: "機能", navDemo: "デモ", navInstall: "価格",
         heroBadge: "Chrome 拡張機能 · 無料オープンソース",
         heroTitle1: "長いページの", heroTitle2: "ナビゲーション利器",
         heroSubtitle: "長い記事やドキュメントページに自動的に右側の浮动ディレクトリを生成し、構造をプレビューして対応セクションにワンクリックでジャンプできます。",
@@ -1745,7 +1994,7 @@
         footerPrivacy: "プライバシーポリシー", footerContact: "お問い合わせ"
       },
       ko: {
-        navFeatures: "기능", navDemo: "데모", navInstall: "설치",
+        navFeatures: "기능", navDemo: "데모", navInstall: "가격",
         heroBadge: "Chrome 확장 · 무료 오픈소스",
         heroTitle1: "긴 페이지 읽기의", heroTitle2: "내비게이션利器",
         heroSubtitle: "긴 기사, 문서 페이지에 자동으로 오른쪽 플로팅 디렉터리를 생성하여 구조를 미리 보고 해당 섹션으로 원클릭 점프할 수 있습니다.",
@@ -1774,7 +2023,7 @@
         footerPrivacy: "개인정보처리방침", footerContact: "문의하기"
       },
       de: {
-        navFeatures: "Funktionen", navDemo: "Demo", navInstall: "Installieren",
+        navFeatures: "Funktionen", navDemo: "Demo", navInstall: "Preise",
         heroBadge: "Chrome-Erweiterung · Kostenlos & Open Source",
         heroTitle1: "Verliere nie wieder", heroTitle2: "deinen Platz",
         heroSubtitle: "Eine leichte Erweiterung, die jedem Webpage ein schwebendes Navigationspanel hinzufügt. Sieh die Struktur, springe zu jedem Abschnitt.",
@@ -1803,7 +2052,7 @@
         footerPrivacy: "Datenschutz", footerContact: "Kontakt"
       },
       es: {
-        navFeatures: "Características", navDemo: "Demo", navInstall: "Instalar",
+        navFeatures: "Características", navDemo: "Demo", navInstall: "Precio",
         heroBadge: "Extensión de Chrome · Gratis y código abierto",
         heroTitle1: "Nunca pierdas", heroTitle2: "tu lugar",
         heroSubtitle: "Una extensión ligera que añade un panel de navegación flotante a cualquier página web. Ve la estructura y salta a cualquier sección.",
@@ -1832,7 +2081,7 @@
         footerPrivacy: "Política de privacidad", footerContact: "Contacto"
       },
       fr: {
-        navFeatures: "Fonctionnalités", navDemo: "Démo", navInstall: "Installer",
+        navFeatures: "Fonctionnalités", navDemo: "Démo", navInstall: "Prix",
         heroBadge: "Extension Chrome · Gratuite et open source",
         heroTitle1: "Ne perds plus jamais", heroTitle2: "ta place",
         heroSubtitle: "Une extension légère qui ajoute un panneau de navigation flottant à n'importe quelle page web. Voyez la structure et sautez à n'importe quelle section.",
@@ -1861,7 +2110,7 @@
         footerPrivacy: "Politique de confidentialité", footerContact: "Contactez-nous"
       },
       it: {
-        navFeatures: "Funzionalità", navDemo: "Demo", navInstall: "Installa",
+        navFeatures: "Funzionalità", navDemo: "Demo", navInstall: "Prezzi",
         heroBadge: "Estensione Chrome · Gratuita e open source",
         heroTitle1: "Non perdere mai più", heroTitle2: "il tuo posto",
         heroSubtitle: "Un'estensione leggera che aggiunge un pannello di navigazione flottante a qualsiasi pagina web. Vedi la struttura e salta a qualsiasi sezione.",
@@ -1890,7 +2139,7 @@
         footerPrivacy: "Privacy Policy", footerContact: "Contattaci"
       },
       hi: {
-        navFeatures: "विशेषताएं", navDemo: "डेमो", navInstall: "इंस्टॉल",
+        navFeatures: "विशेषताएं", navDemo: "डेमो", navInstall: "कीमत",
         heroBadge: "Chrome एक्सटेंशन · मुफ्त और ओपन सोर्स",
         heroTitle1: "अपनी जगह कभी", heroTitle2: "फिर न खोएं",
         heroSubtitle: "एक हल्का एक्सटेंशन जो किसी भी वेबपेज में एक फ्लोटिंग नेविगेशन पैनल जोड़ता है। संरचना देखें और किसी भी सेक्शन पर जाएं।",
