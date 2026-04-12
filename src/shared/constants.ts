@@ -16,9 +16,14 @@ export const TRIAL_CONFIG = {
 };
 
 export const PAGE_URLS = {
-  HOME: 'https://pagenav-landing.vercel.app',
-  LOGIN: 'https://pagenav-landing.vercel.app/login.html',
+  HOME: 'https://pagenav.aixien.com',
+  LOGIN: 'https://pagenav.aixien.com/login.html',
 };
+
+export const LANDING_PAGE_ORIGINS = [
+  'https://pagenav.aixien.com',
+  'https://pagenav-landing.vercel.app',
+];
 
 export const SUPABASE_CONFIG = {
   URL: 'https://lceekojskkstfwnvivyv.supabase.co',

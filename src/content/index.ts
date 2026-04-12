@@ -1,6 +1,6 @@
 import { pageNav } from './runtime/bootstrap';
 import { logger } from '../shared/log';
-import { PAGE_URLS, STORAGE_KEYS } from '../shared/constants';
+import { LANDING_PAGE_ORIGINS, STORAGE_KEYS } from '../shared/constants';
 import type { MessageType } from '../shared/types';
 
 // 等待 DOM 加载完成后初始化
@@ -35,8 +35,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 window.addEventListener('message', (event: MessageEvent) => {
-  const landingOrigin = new URL(PAGE_URLS.HOME).origin;
-  if (window.location.origin !== landingOrigin || event.origin !== landingOrigin) {
+  const isLandingPage = LANDING_PAGE_ORIGINS.includes(window.location.origin);
+  if (!isLandingPage || !LANDING_PAGE_ORIGINS.includes(event.origin)) {
     return;
   }
 

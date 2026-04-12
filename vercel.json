@@ -1,0 +1,36 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/landing-page/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/landing-page/login.html"
+    },
+    {
+      "source": "/login.html",
+      "destination": "/landing-page/login.html"
+    },
+    {
+      "source": "/auth-client.js",
+      "destination": "/landing-page/auth-client.js"
+    },
+    {
+      "source": "/auth-ui.js",
+      "destination": "/landing-page/auth-ui.js"
+    },
+    {
+      "source": "/extension-bridge.js",
+      "destination": "/landing-page/extension-bridge.js"
+    },
+    {
+      "source": "/login.js",
+      "destination": "/landing-page/login.js"
+    },
+    {
+      "source": "/supabase-config.js",
+      "destination": "/landing-page/supabase-config.js"
+    }
+  ]
+}
