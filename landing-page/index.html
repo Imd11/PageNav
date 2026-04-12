@@ -268,31 +268,29 @@
       font-weight: 600;
     }
 
-    .nav-cta {
+    .nav-avatar-slot {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 86px;
-      padding: 0.58rem 1rem;
-      border-radius: 0.86rem;
-      background: linear-gradient(180deg, rgba(61, 49, 39, 0.96), rgba(40, 31, 26, 0.96));
-      color: #f9f4ee;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      text-decoration: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.18)),
+        rgba(248, 241, 232, 0.72);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 12px 26px rgba(44, 32, 23, 0.18);
-      transition: transform 0.28s ease, box-shadow 0.28s ease, opacity 0.28s ease;
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        0 12px 26px rgba(44, 32, 23, 0.12);
     }
 
-    .nav-cta:hover {
-      transform: translateY(-1px);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.1),
-        0 16px 32px rgba(44, 32, 23, 0.22);
-      opacity: 0.94;
+    .nav-avatar-shell {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.3) 45%, rgba(168, 136, 105, 0.18) 100%);
+      border: 1px solid rgba(112, 89, 67, 0.12);
     }
 
     .hero {
@@ -1555,7 +1553,9 @@
           <div class="lang-option" data-lang="hi">हिन्दी</div>
         </div>
       </div>
-      <a href="https://github.com/Imd11/PageNav" target="_blank" class="nav-cta">GitHub</a>
+      <div class="nav-avatar-slot" aria-label="User avatar placeholder">
+        <div class="nav-avatar-shell"></div>
+      </div>
     </div>
   </nav>
 
@@ -1572,7 +1572,7 @@
       <div class="hero-copy">
         <div class="hero-badge">
           <span class="hero-badge-dot"></span>
-          <span data-i18n="heroBadge">Chrome 扩展 · 免费开源</span>
+          <span data-i18n="heroBadge">Chrome 扩展</span>
         </div>
         <h1 class="hero-title">
           <span class="hero-title-line" data-i18n="heroTitle1">长页面阅读的</span>
@@ -1755,17 +1755,11 @@
           </div>
         </article>
         <aside class="pricing-card animate">
-          <span class="pricing-note-eyebrow" data-i18n="priceNoteEyebrow">Why free</span>
-          <h3 class="pricing-note-title" data-i18n="priceNoteTitle">Built as a utility, not a subscription</h3>
+          <span class="pricing-note-eyebrow" data-i18n="priceNoteEyebrow">Included</span>
+          <h3 class="pricing-note-title" data-i18n="priceNoteTitle">Everything important is already included</h3>
           <p class="pricing-note-desc" data-i18n="priceNoteDesc">
-            无需账号、无需云端依赖、没有按使用量收费。安装后直接使用，想了解实现细节也可以随时查看源码。
+            无需账号、无需云端依赖、没有按使用量收费。安装后直接使用，不需要额外购买功能包。
           </p>
-          <a href="https://github.com/Imd11/PageNav" target="_blank" class="install-btn install-btn-secondary">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-            </svg>
-            <span data-i18n="priceNoteLink">查看源码</span>
-          </a>
         </aside>
       </div>
     </div>
@@ -1781,7 +1775,7 @@
             <span data-i18n="installTitle1">现在就</span><span class="section-title-accent" data-i18n="installTitle2">开始使用</span>
           </h2>
           <p class="section-desc" data-i18n="installDesc">
-            免费，开源，一键安装到你的 Chrome 浏览器
+            一键安装到你的 Chrome 浏览器
           </p>
         </div>
         <div class="install-buttons">
@@ -1794,12 +1788,6 @@
               <circle cx="12" cy="12" r="2.05" fill="#EAF2FF"/>
             </svg>
             <span data-i18n="installCta">添加到 Chrome</span>
-          </a>
-          <a href="https://github.com/Imd11/PageNav" target="_blank" class="install-btn install-btn-secondary">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-            </svg>
-            <span data-i18n="installGithub">查看源码</span>
           </a>
         </div>
       </div>
@@ -1824,7 +1812,7 @@
           <rect x="14.3" y="15.1" width="10.7" height="2.9" rx="1.45" fill="url(#fg)"/>
           <rect x="17.5" y="21.5" width="7.5" height="2.9" rx="1.45" fill="url(#fg)"/>
         </svg>
-        <span>PageNav · <span data-i18n="footerText">开源免费</span></span>
+        <span>PageNav</span>
       </div>
       <div class="footer-links">
         <a href="#" class="footer-link" data-i18n="footerPrivacy">隐私政策</a>
@@ -1840,7 +1828,7 @@
     const translations = {
       en: {
         navFeatures: "Features", navDemo: "Demo", navInstall: "Price",
-        heroBadge: "Chrome Extension · Free & Open Source",
+        heroBadge: "Chrome Extension",
         heroTitle1: "Never Lose Your", heroTitle2: "Place Again",
         heroSubtitle: "A lightweight extension that adds a floating navigation panel to any webpage. See the structure, jump to any section, and never lose your reading progress.",
         heroCta: "Add to Chrome", heroDemo: "Watch Demo",
@@ -1870,19 +1858,19 @@
         pricePoint3: "Four built-in themes",
         pricePoint4: "Privacy-first local processing",
         priceCta: "Add to Chrome",
-        priceNoteEyebrow: "Why free",
-        priceNoteTitle: "Built as a utility, not a subscription",
+        priceNoteEyebrow: "Included",
+        priceNoteTitle: "Everything important is already included",
         priceNoteDesc: "No account required, no cloud dependency, and no usage-based upsell. Install it and use it immediately.",
-        priceNoteLink: "View Source",
+        priceNoteLink: "Details",
         installEyebrow: "Get Started", installTitle1: "Get Started ", installTitle2: "Now",
-        installDesc: "Free, open source, one-click install to Chrome",
-        installCta: "Add to Chrome", installGithub: "View Source",
-        footerText: "Free & Open Source",
+        installDesc: "One-click install to Chrome",
+        installCta: "Add to Chrome", installGithub: "Details",
+        footerText: "Chrome Extension",
         footerPrivacy: "Privacy Policy", footerContact: "Contact Us"
       },
       "zh-CN": {
         navFeatures: "功能", navDemo: "演示", navInstall: "价格",
-        heroBadge: "Chrome 扩展 · 免费开源",
+        heroBadge: "Chrome 扩展",
         heroTitle1: "长页面阅读的", heroTitle2: "导航利器",
         heroSubtitle: "为长文章、文档页面自动生成右侧悬浮目录，帮助你快速预览结构并一键跳转到对应章节。",
         heroCta: "添加到 Chrome", heroDemo: "观看演示",
@@ -1912,19 +1900,19 @@
         pricePoint3: "四款内置主题",
         pricePoint4: "本地处理，隐私优先",
         priceCta: "添加到 Chrome",
-        priceNoteEyebrow: "为什么免费",
-        priceNoteTitle: "这是一个工具，不是订阅生意",
-        priceNoteDesc: "无需账号、无需云端依赖、没有按使用量收费。安装后直接使用，想了解实现细节也可以随时查看源码。",
-        priceNoteLink: "查看源码",
+        priceNoteEyebrow: "已包含内容",
+        priceNoteTitle: "你需要的核心功能都已经包含",
+        priceNoteDesc: "无需账号、无需云端依赖、没有按使用量收费。安装后直接使用，不需要额外购买功能包。",
+        priceNoteLink: "查看详情",
         installEyebrow: "开始使用", installTitle1: "现在就", installTitle2: "开始使用",
-        installDesc: "免费，开源，一键安装到你的 Chrome 浏览器",
-        installCta: "添加到 Chrome", installGithub: "查看源码",
-        footerText: "开源免费",
+        installDesc: "一键安装到你的 Chrome 浏览器",
+        installCta: "添加到 Chrome", installGithub: "查看详情",
+        footerText: "Chrome 扩展",
         footerPrivacy: "隐私政策", footerContact: "联系我们"
       },
       "zh-TW": {
         navFeatures: "功能", navDemo: "演示", navInstall: "價格",
-        heroBadge: "Chrome 擴充功能 · 免費開源",
+        heroBadge: "Chrome 擴充功能",
         heroTitle1: "長頁面閱讀的", heroTitle2: "導航利器",
         heroSubtitle: "為長文章、文檔頁面自動生成右側浮動目錄，幫助你快速預覽結構並一鍵跳轉到對應章節。",
         heroCta: "新增至 Chrome", heroDemo: "觀看演示",
@@ -1954,19 +1942,19 @@
         pricePoint3: "四款內建主題",
         pricePoint4: "本地處理，隱私優先",
         priceCta: "新增至 Chrome",
-        priceNoteEyebrow: "為什麼免費",
-        priceNoteTitle: "這是一個工具，不是訂閱生意",
-        priceNoteDesc: "無需帳號、無需雲端依賴，也沒有按使用量收費。安裝後即可直接使用，也可以隨時查看原始碼。",
-        priceNoteLink: "查看原始碼",
+        priceNoteEyebrow: "已包含內容",
+        priceNoteTitle: "你需要的核心功能都已經包含",
+        priceNoteDesc: "無需帳號、無需雲端依賴，也沒有按使用量收費。安裝後即可直接使用，不需要額外購買功能。",
+        priceNoteLink: "查看詳情",
         installEyebrow: "開始使用", installTitle1: "現在就", installTitle2: "開始使用",
-        installDesc: "免費、開源，一鍵安裝到你的 Chrome 瀏覽器",
-        installCta: "新增至 Chrome", installGithub: "查看原始碼",
-        footerText: "開源免費",
+        installDesc: "一鍵安裝到你的 Chrome 瀏覽器",
+        installCta: "新增至 Chrome", installGithub: "查看詳情",
+        footerText: "Chrome 擴充功能",
         footerPrivacy: "隱私政策", footerContact: "聯絡我們"
       },
       ja: {
         navFeatures: "機能", navDemo: "デモ", navInstall: "価格",
-        heroBadge: "Chrome 拡張機能 · 無料オープンソース",
+        heroBadge: "Chrome 拡張機能",
         heroTitle1: "長いページの", heroTitle2: "ナビゲーション利器",
         heroSubtitle: "長い記事やドキュメントページに自動的に右側の浮动ディレクトリを生成し、構造をプレビューして対応セクションにワンクリックでジャンプできます。",
         heroCta: "Chrome に追加", heroDemo: "デモを見る",
@@ -1988,14 +1976,14 @@
         feat6Title: "プライバシー優先",
         feat6Desc: "すべての分析はローカルで完了。外部サーバーへの数据传输なし。",
         installEyebrow: "使い方始める", installTitle1: "今すぐ", installTitle2: "使い方始める",
-        installDesc: "無料、オープンソース、ワンクリックで Chrome にインストール",
-        installCta: "Chrome に追加", installGithub: "ソースを見る",
-        footerText: "オープンソース無料",
+        installDesc: "ワンクリックで Chrome にインストール",
+        installCta: "Chrome に追加", installGithub: "詳細を見る",
+        footerText: "Chrome 拡張機能",
         footerPrivacy: "プライバシーポリシー", footerContact: "お問い合わせ"
       },
       ko: {
         navFeatures: "기능", navDemo: "데모", navInstall: "가격",
-        heroBadge: "Chrome 확장 · 무료 오픈소스",
+        heroBadge: "Chrome 확장",
         heroTitle1: "긴 페이지 읽기의", heroTitle2: "내비게이션利器",
         heroSubtitle: "긴 기사, 문서 페이지에 자동으로 오른쪽 플로팅 디렉터리를 생성하여 구조를 미리 보고 해당 섹션으로 원클릭 점프할 수 있습니다.",
         heroCta: "Chrome에 추가", heroDemo: "데모 보기",
@@ -2017,14 +2005,14 @@
         feat6Title: "프라이버시 우선",
         feat6Desc: "모든 분석은 로컬에서 완료됩니다. 외부 서버로 데이터 전송 없음.",
         installEyebrow: "사용 시작", installTitle1: "지금 바로", installTitle2: "사용 시작",
-        installDesc: "무료, 오픈소스, 원클릭으로 Chrome에 설치",
-        installCta: "Chrome에 추가", installGithub: "소스 보기",
-        footerText: "오픈소스 무료",
+        installDesc: "원클릭으로 Chrome에 설치",
+        installCta: "Chrome에 추가", installGithub: "자세히 보기",
+        footerText: "Chrome 확장",
         footerPrivacy: "개인정보처리방침", footerContact: "문의하기"
       },
       de: {
         navFeatures: "Funktionen", navDemo: "Demo", navInstall: "Preise",
-        heroBadge: "Chrome-Erweiterung · Kostenlos & Open Source",
+        heroBadge: "Chrome-Erweiterung",
         heroTitle1: "Verliere nie wieder", heroTitle2: "deinen Platz",
         heroSubtitle: "Eine leichte Erweiterung, die jedem Webpage ein schwebendes Navigationspanel hinzufügt. Sieh die Struktur, springe zu jedem Abschnitt.",
         heroCta: "Zu Chrome hinzufügen", heroDemo: "Demo ansehen",
@@ -2046,14 +2034,14 @@
         feat6Title: "Datenschutz zuerst",
         feat6Desc: "Alle Analysen werden lokal durchgeführt. Keine Daten werden an externe Server übertragen.",
         installEyebrow: "Loslegen", installTitle1: "Jetzt ", installTitle2: "loslegen",
-        installDesc: "Kostenlos, Open Source, Ein-Klick-Installation in Chrome",
-        installCta: "Zu Chrome hinzufügen", installGithub: "Quellcode ansehen",
-        footerText: "Kostenlos & Open Source",
+        installDesc: "Mit einem Klick in Chrome installieren",
+        installCta: "Zu Chrome hinzufügen", installGithub: "Mehr erfahren",
+        footerText: "Chrome-Erweiterung",
         footerPrivacy: "Datenschutz", footerContact: "Kontakt"
       },
       es: {
         navFeatures: "Características", navDemo: "Demo", navInstall: "Precio",
-        heroBadge: "Extensión de Chrome · Gratis y código abierto",
+        heroBadge: "Extensión de Chrome",
         heroTitle1: "Nunca pierdas", heroTitle2: "tu lugar",
         heroSubtitle: "Una extensión ligera que añade un panel de navegación flotante a cualquier página web. Ve la estructura y salta a cualquier sección.",
         heroCta: "Añadir a Chrome", heroDemo: "Ver demo",
@@ -2075,14 +2063,14 @@
         feat6Title: "Privacidad primero",
         feat6Desc: "Todas las análisis se realizan localmente. No se transmiten datos a servidores externos.",
         installEyebrow: "Comenzar", installTitle1: "Empieza ", installTitle2: "ahora",
-        installDesc: "Gratis, código abierto, instalación con un clic en Chrome",
-        installCta: "Añadir a Chrome", installGithub: "Ver código fuente",
-        footerText: "Gratis y código abierto",
+        installDesc: "Instalación con un clic en Chrome",
+        installCta: "Añadir a Chrome", installGithub: "Más información",
+        footerText: "Extensión de Chrome",
         footerPrivacy: "Política de privacidad", footerContact: "Contacto"
       },
       fr: {
         navFeatures: "Fonctionnalités", navDemo: "Démo", navInstall: "Prix",
-        heroBadge: "Extension Chrome · Gratuite et open source",
+        heroBadge: "Extension Chrome",
         heroTitle1: "Ne perds plus jamais", heroTitle2: "ta place",
         heroSubtitle: "Une extension légère qui ajoute un panneau de navigation flottant à n'importe quelle page web. Voyez la structure et sautez à n'importe quelle section.",
         heroCta: "Ajouter à Chrome", heroDemo: "Voir la démo",
@@ -2104,14 +2092,14 @@
         feat6Title: "Confidentialité أولاً",
         feat6Desc: "Toutes les analyses sont effectuées localement. Aucune donnée n'est transmise aux serveurs externes.",
         installEyebrow: "Commencer", installTitle1: "Commencez ", installTitle2: "maintenant",
-        installDesc: "Gratuit, open source, installation en un clic sur Chrome",
-        installCta: "Ajouter à Chrome", installGithub: "Voir le code source",
-        footerText: "Gratuit et open source",
+        installDesc: "Installation en un clic sur Chrome",
+        installCta: "Ajouter à Chrome", installGithub: "En savoir plus",
+        footerText: "Extension Chrome",
         footerPrivacy: "Politique de confidentialité", footerContact: "Contactez-nous"
       },
       it: {
         navFeatures: "Funzionalità", navDemo: "Demo", navInstall: "Prezzi",
-        heroBadge: "Estensione Chrome · Gratuita e open source",
+        heroBadge: "Estensione Chrome",
         heroTitle1: "Non perdere mai più", heroTitle2: "il tuo posto",
         heroSubtitle: "Un'estensione leggera che aggiunge un pannello di navigazione flottante a qualsiasi pagina web. Vedi la struttura e salta a qualsiasi sezione.",
         heroCta: "Aggiungi a Chrome", heroDemo: "Guarda demo",
@@ -2133,14 +2121,14 @@
         feat6Title: "Privacy prima di tutto",
         feat6Desc: "Tutte le analisi vengono eseguite localmente. Nessun dato viene trasmesso a server esterni.",
         installEyebrow: "Iniziare", installTitle1: "Inizia ", installTitle2: "ora",
-        installDesc: "Gratuito, open source, installazione con un clic su Chrome",
-        installCta: "Aggiungi a Chrome", installGithub: "Vedi codice sorgente",
-        footerText: "Gratuito e open source",
+        installDesc: "Installazione con un clic su Chrome",
+        installCta: "Aggiungi a Chrome", installGithub: "Scopri di più",
+        footerText: "Estensione Chrome",
         footerPrivacy: "Privacy Policy", footerContact: "Contattaci"
       },
       hi: {
         navFeatures: "विशेषताएं", navDemo: "डेमो", navInstall: "कीमत",
-        heroBadge: "Chrome एक्सटेंशन · मुफ्त और ओपन सोर्स",
+        heroBadge: "Chrome एक्सटेंशन",
         heroTitle1: "अपनी जगह कभी", heroTitle2: "फिर न खोएं",
         heroSubtitle: "एक हल्का एक्सटेंशन जो किसी भी वेबपेज में एक फ्लोटिंग नेविगेशन पैनल जोड़ता है। संरचना देखें और किसी भी सेक्शन पर जाएं।",
         heroCta: "Chrome में जोड़ें", heroDemo: "डेमो देखें",
@@ -2162,9 +2150,9 @@
         feat6Title: "प्राइवेसी पहले",
         feat6Desc: "सभी विश्लेषण स्थानीय रूप से पूरे होते हैं। कोई डेटा बाहरी सर्वर को प्रेषित नहीं होता।",
         installEyebrow: "शुरू करें", installTitle1: "अभी ", installTitle2: "शुरू करें",
-        installDesc: "मुफ्त, ओपन सोर्स, Chrome पर वन-क्लिक इंस्टॉल",
-        installCta: "Chrome में जोड़ें", installGithub: "सोर्स देखें",
-        footerText: "मुफ्त और ओपन सोर्स",
+        installDesc: "Chrome पर वन-क्लिक इंस्टॉल",
+        installCta: "Chrome में जोड़ें", installGithub: "और जानें",
+        footerText: "Chrome एक्सटेंशन",
         footerPrivacy: "गोपनीयता नीति", footerContact: "संपर्क करें"
       }
     };
