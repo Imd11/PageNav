@@ -6,3 +6,10 @@ package-edge/
 .DS_Store
 .vercel
 .env*.local
+public/index.html
+public/login.html
+public/auth-client.js
+public/auth-ui.js
+public/extension-bridge.js
+public/login.js
+public/supabase-config.js
