@@ -17,6 +17,12 @@
       --popup-strong: rgba(77, 66, 55, 0.18);
       --popup-toggle: #2f2925;
       --popup-accent: #332b24;
+      --popup-button-text: #f7f2ec;
+      --popup-text-xs: 12px;
+      --popup-text-sm: 14px;
+      --popup-text-md: 15px;
+      --popup-text-lg: 16px;
+      --popup-text-xl: 20px;
     }
 
     body[data-theme='linen'] {
@@ -31,6 +37,7 @@
       --popup-strong: rgba(111, 87, 63, 0.18);
       --popup-toggle: #4a3827;
       --popup-accent: #5a4430;
+      --popup-button-text: #faf3eb;
     }
 
     body[data-theme='graphite'] {
@@ -45,6 +52,7 @@
       --popup-strong: rgba(255, 255, 255, 0.12);
       --popup-toggle: #f2ebe2;
       --popup-accent: #ffffff;
+      --popup-button-text: #1d2024;
     }
 
     body[data-theme='midnight'] {
@@ -59,6 +67,7 @@
       --popup-strong: rgba(214, 223, 233, 0.14);
       --popup-toggle: #edf3fa;
       --popup-accent: #ffffff;
+      --popup-button-text: #121820;
     }
 
     * {
@@ -87,7 +96,6 @@
 
     .hero {
       padding: 16px 18px 14px;
-      border-bottom: 1px solid var(--popup-border);
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 80%);
     }
 
@@ -119,14 +127,16 @@
     }
 
     .title {
-      font-size: 20px;
+      font-size: var(--popup-text-xl);
       font-weight: 700;
       color: var(--popup-text);
+      line-height: 1.15;
     }
 
     .subtitle {
       color: var(--popup-muted);
-      font-size: 12px;
+      font-size: var(--popup-text-sm);
+      line-height: 1.35;
     }
 
     .status-card {
@@ -146,8 +156,10 @@
     }
 
     .status-label {
-      font-size: 13px;
+      font-size: var(--popup-text-sm);
       color: var(--popup-muted);
+      font-weight: 600;
+      line-height: 1.3;
     }
 
     .status-row + .status-row {
@@ -162,8 +174,9 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: var(--popup-text-md);
+      font-weight: 700;
+      line-height: 1.3;
     }
 
     .toggle {
@@ -236,12 +249,13 @@
     }
 
     .section-title {
-      font-size: 13px;
-      font-weight: 600;
+      font-size: var(--popup-text-md);
+      font-weight: 700;
+      line-height: 1.2;
     }
 
     .section-note {
-      font-size: 12px;
+      font-size: var(--popup-text-xs);
       color: var(--popup-muted);
     }
 
@@ -255,7 +269,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      font-size: 13px;
+      font-size: var(--popup-text-sm);
     }
 
     .meta-label {
@@ -277,8 +291,48 @@
       gap: 10px;
     }
 
+    .plan-card {
+      display: grid;
+      gap: 12px;
+    }
+
+    .plan-copy {
+      display: grid;
+      gap: 4px;
+    }
+
+    .plan-name {
+      font-size: var(--popup-text-lg);
+      line-height: 1.15;
+      font-weight: 700;
+      color: var(--popup-text);
+    }
+
+    .plan-meta {
+      font-size: var(--popup-text-xs);
+      color: var(--popup-muted);
+    }
+
+    .plan-action {
+      width: 100%;
+      border: 0;
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: var(--popup-toggle);
+      color: var(--popup-button-text);
+      font-size: var(--popup-text-md);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 150ms ease, opacity 150ms ease;
+    }
+
+    .plan-action:hover {
+      transform: translateY(-1px);
+      opacity: 0.96;
+    }
+
     .theme-chip {
-      padding: 11px 12px;
+      padding: 9px 12px;
       border-radius: 16px;
       border: 1px solid var(--popup-border);
       background: transparent;
@@ -300,14 +354,16 @@
 
     .theme-name {
       display: block;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: var(--popup-text-md);
+      font-weight: 700;
+      line-height: 1.2;
       margin-bottom: 2px;
     }
 
     .theme-tone {
       display: block;
-      font-size: 11px;
+      font-size: var(--popup-text-xs);
+      line-height: 1.3;
       color: var(--popup-muted);
     }
 
@@ -325,7 +381,7 @@
       color: var(--popup-text);
       text-decoration: none;
       text-align: center;
-      font-size: 13px;
+      font-size: var(--popup-text-md);
       transition: background 150ms ease;
     }
 
@@ -361,6 +417,19 @@
     </div>
 
     <div class="content">
+      <section class="section">
+        <div class="section-head">
+          <div class="section-title">Plan</div>
+        </div>
+        <div class="plan-card">
+          <div class="plan-copy">
+            <div class="plan-name" id="planName">Free</div>
+            <div class="plan-meta" id="planMeta"></div>
+          </div>
+          <button type="button" class="plan-action" id="planActionButton">Upgrade to Pro</button>
+        </div>
+      </section>
+
       <section class="section">
         <div class="section-head">
           <div class="section-title" data-i18n="popupThemeTitle">主题</div>

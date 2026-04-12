@@ -2,15 +2,29 @@ import type { PageNavTheme } from '../shared/types';
 import { DEFAULT_SETTINGS, THEME_OPTIONS } from '../shared/constants';
 import { getMessage, localizeDocument } from '../shared/i18n';
 
+type PopupPlanState = {
+  name: string;
+  meta: string;
+  actionLabel: string;
+};
+
 let isEnabled = true;
 let isGloballyEnabled = true;
 let currentDomain = '';
 let currentTheme: PageNavTheme = DEFAULT_SETTINGS.theme;
+let currentPlanState: PopupPlanState = {
+  name: 'Free',
+  meta: '',
+  actionLabel: 'Upgrade to Pro',
+};
 
 const toggleEl = document.getElementById('toggle') as HTMLDivElement;
 const domainEl = document.getElementById('domain') as HTMLSpanElement;
 const settingsLink = document.getElementById('settingsLink') as HTMLAnchorElement;
 const themeGrid = document.getElementById('themeGrid') as HTMLDivElement;
+const planNameEl = document.getElementById('planName') as HTMLDivElement;
+const planMetaEl = document.getElementById('planMeta') as HTMLDivElement;
+const planActionButtonEl = document.getElementById('planActionButton') as HTMLButtonElement;
 
 localizeDocument();
 
@@ -29,6 +43,7 @@ async function init(): Promise<void> {
 
   await loadSettings();
   await loadSiteSettings();
+  renderPlanCard();
   renderThemeSelection();
   bindEvents();
 }
@@ -84,6 +99,13 @@ function updateToggleUI(): void {
 
 function applyPopupTheme(theme: PageNavTheme): void {
   document.body.dataset.theme = theme;
+}
+
+function renderPlanCard(): void {
+  planNameEl.textContent = currentPlanState.name;
+  planMetaEl.textContent = currentPlanState.meta;
+  planMetaEl.hidden = !currentPlanState.meta;
+  planActionButtonEl.textContent = currentPlanState.actionLabel;
 }
 
 function renderThemeSelection(): void {
@@ -151,6 +173,10 @@ function bindEvents(): void {
     } else {
       window.open(chrome.runtime.getURL('src/options/index.html'));
     }
+  });
+
+  planActionButtonEl.addEventListener('click', () => {
+    console.info('Plan action clicked. Landing page flow not connected yet.');
   });
 }
 
