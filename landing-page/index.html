@@ -1075,11 +1075,14 @@
 
     .pricing-grid {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 1rem;
     }
 
     .pricing-card {
       position: relative;
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
       padding: 2rem 1.6rem;
       border: 1px solid rgba(255, 255, 255, 0.34);
@@ -1116,8 +1119,24 @@
         0 32px 60px rgba(70, 50, 32, 0.12);
     }
 
-    .pricing-label,
-    .pricing-note-eyebrow {
+    .pricing-card-featured {
+      border-color: rgba(228, 111, 53, 0.26);
+      background:
+        linear-gradient(180deg, rgba(255, 250, 246, 0.8), rgba(255, 255, 255, 0.18)),
+        rgba(246, 229, 210, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.86),
+        0 34px 64px rgba(70, 50, 32, 0.14);
+    }
+
+    .pricing-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.8rem;
+    }
+
+    .pricing-label {
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
@@ -1131,11 +1150,32 @@
       text-transform: uppercase;
     }
 
+    .pricing-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.38rem 0.72rem;
+      border-radius: 999px;
+      background: rgba(228, 111, 53, 0.12);
+      color: #a94f1d;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .pricing-plan {
+      margin-top: 1.05rem;
+      margin-bottom: 0.3rem;
+      color: var(--text-strong);
+      font-size: 1.6rem;
+      letter-spacing: -0.03em;
+    }
+
     .pricing-amount-row {
       display: flex;
       align-items: flex-end;
+      flex-wrap: wrap;
       gap: 0.45rem;
-      margin-top: 1.2rem;
       margin-bottom: 0.5rem;
     }
 
@@ -1154,8 +1194,23 @@
       font-weight: 600;
     }
 
+    .pricing-compare {
+      color: rgba(111, 87, 63, 0.82);
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: line-through;
+      text-decoration-thickness: 1.5px;
+    }
+
+    .pricing-billing {
+      margin-bottom: 1rem;
+      color: rgba(111, 87, 63, 0.86);
+      font-size: 0.84rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
     .pricing-summary {
-      max-width: 28rem;
       margin-bottom: 1.4rem;
       color: var(--muted);
       font-size: 0.96rem;
@@ -1178,6 +1233,10 @@
       line-height: 1.7;
     }
 
+    .pricing-list li.is-disabled {
+      color: rgba(111, 87, 63, 0.72);
+    }
+
     .pricing-list li::before {
       content: '•';
       color: var(--accent);
@@ -1185,26 +1244,28 @@
       line-height: 1.35;
     }
 
+    .pricing-list li.is-disabled::before {
+      color: rgba(111, 87, 63, 0.36);
+    }
+
     .pricing-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 0.85rem;
       align-items: center;
+      margin-top: auto;
     }
 
-    .pricing-note-title {
-      margin-top: 1rem;
-      margin-bottom: 0.65rem;
-      color: var(--text-strong);
-      font-size: 2rem;
-      letter-spacing: -0.03em;
+    .pricing-card .install-btn {
+      min-width: 100%;
+      justify-content: center;
     }
 
-    .pricing-note-desc {
-      margin-bottom: 1.3rem;
-      color: var(--muted);
-      font-size: 0.95rem;
-      line-height: 1.82;
+    .pricing-footnote {
+      margin-top: 0.95rem;
+      color: rgba(111, 87, 63, 0.84);
+      font-size: 0.78rem;
+      line-height: 1.7;
     }
 
     .install-section {
@@ -1396,13 +1457,17 @@
       }
 
       .pricing-grid {
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
     @media (min-width: 1180px) {
       .feature-card {
         grid-column: span 4;
+      }
+
+      .pricing-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
@@ -1721,25 +1786,32 @@
         <h2 class="section-title">
           <span data-i18n="priceTitle1">简单</span> <span class="section-title-accent" data-i18n="priceTitle2">定价</span>
         </h2>
-        <p class="section-desc" data-i18n="priceDesc">
-          一个版本，没有付费墙。安装后即可使用全部核心功能。
+        <p class="section-desc" data-i18n="priceOverview">
+          三个方案，对应三种使用深度。Free 适合普通文字网页，Pro 解锁 YouTube 支持与完整体验。
         </p>
       </div>
       <div class="pricing-grid">
-        <article class="pricing-card pricing-card-primary animate">
-          <span class="pricing-label" data-i18n="priceCardLabel">永久免费</span>
-          <div class="pricing-amount-row">
-            <div class="pricing-amount" data-i18n="priceAmount">$0</div>
-            <div class="pricing-period" data-i18n="pricePeriod">/ forever</div>
+        <article class="pricing-card animate">
+          <div class="pricing-top">
+            <span class="pricing-label" data-i18n="planFreeLabel">Free</span>
           </div>
-          <p class="pricing-summary" data-i18n="priceSummary">
-            所有核心功能从第一天开始全部可用，不需要订阅才能解锁。
+          <h3 class="pricing-plan" data-i18n="planFreeName">Text Pages</h3>
+          <div class="pricing-amount-row">
+            <div class="pricing-amount" data-i18n="planFreeAmount">$0</div>
+            <div class="pricing-period" data-i18n="planFreePeriod">/ forever</div>
+          </div>
+          <p class="pricing-billing" data-i18n="planFreeBilling">
+            Install once and use it for text-heavy websites.
+          </p>
+          <p class="pricing-summary" data-i18n="planFreeSummary">
+            Built for reading, docs, articles, and every normal text page where you just need a clean sidebar outline.
           </p>
           <ul class="pricing-list">
-            <li data-i18n="pricePoint1">标题扫描与浮动目录</li>
-            <li data-i18n="pricePoint2">YouTube 字幕导航</li>
-            <li data-i18n="pricePoint3">四款内置主题</li>
-            <li data-i18n="pricePoint4">本地处理，隐私优先</li>
+            <li data-i18n="priceFeatureTextPages">Sidebar navigation for normal text pages</li>
+            <li data-i18n="priceFeatureOutline">Heading scan and current section highlight</li>
+            <li data-i18n="priceFeatureThemes">Four built-in themes</li>
+            <li data-i18n="priceFeaturePrivacy">Privacy-first local processing</li>
+            <li class="is-disabled" data-i18n="priceFeatureYoutubeLocked">YouTube pages are not included</li>
           </ul>
           <div class="pricing-actions">
             <a href="https://chromewebstore.google.com/detail/pagenav/hgbdcjmoomgpoojbciioglnojhhhinbi" target="_blank" class="install-btn install-btn-primary">
@@ -1750,17 +1822,71 @@
                 <circle cx="12" cy="12" r="4.2" fill="#4285F4"/>
                 <circle cx="12" cy="12" r="2.05" fill="#EAF2FF"/>
               </svg>
-              <span data-i18n="priceCta">添加到 Chrome</span>
+              <span data-i18n="planFreeCta">Add to Chrome</span>
             </a>
           </div>
         </article>
-        <aside class="pricing-card animate">
-          <span class="pricing-note-eyebrow" data-i18n="priceNoteEyebrow">Included</span>
-          <h3 class="pricing-note-title" data-i18n="priceNoteTitle">Everything important is already included</h3>
-          <p class="pricing-note-desc" data-i18n="priceNoteDesc">
-            无需账号、无需云端依赖、没有按使用量收费。安装后直接使用，不需要额外购买功能包。
+        <article class="pricing-card pricing-card-primary animate">
+          <div class="pricing-top">
+            <span class="pricing-label" data-i18n="planProLabel">Pro</span>
+          </div>
+          <h3 class="pricing-plan" data-i18n="planProName">Monthly</h3>
+          <div class="pricing-amount-row">
+            <div class="pricing-amount" data-i18n="planProAmount">$9.90</div>
+            <div class="pricing-period" data-i18n="planProPeriod">/ month</div>
+          </div>
+          <p class="pricing-billing" data-i18n="planProBilling">
+            Cancel anytime. Full feature access from day one.
           </p>
-        </aside>
+          <p class="pricing-summary" data-i18n="planProSummary">
+            Unlock everything, including YouTube pages, while keeping the same lightweight reading workflow.
+          </p>
+          <ul class="pricing-list">
+            <li data-i18n="priceFeatureTextPages">Sidebar navigation for normal text pages</li>
+            <li data-i18n="priceFeatureOutline">Heading scan and current section highlight</li>
+            <li data-i18n="priceFeatureYoutube">YouTube transcript navigation</li>
+            <li data-i18n="priceFeatureThemes">Four built-in themes</li>
+            <li data-i18n="priceFeaturePrivacy">Privacy-first local processing</li>
+          </ul>
+          <div class="pricing-actions">
+            <a href="mailto:imd11@outlook.com?subject=PageNav%20Pro%20Monthly" class="install-btn install-btn-secondary">
+              <span data-i18n="planProCta">Get Pro Monthly</span>
+            </a>
+          </div>
+        </article>
+        <article class="pricing-card pricing-card-featured animate">
+          <div class="pricing-top">
+            <span class="pricing-label" data-i18n="planYearlyLabel">Pro Yearly</span>
+            <span class="pricing-badge" data-i18n="planYearlyBadge">Save 17%</span>
+          </div>
+          <h3 class="pricing-plan" data-i18n="planYearlyName">Yearly</h3>
+          <div class="pricing-amount-row">
+            <div class="pricing-amount" data-i18n="planYearlyAmount">$99</div>
+            <div class="pricing-period" data-i18n="planYearlyPeriod">/ year</div>
+            <div class="pricing-compare" data-i18n="planYearlyCompare">$118.80</div>
+          </div>
+          <p class="pricing-billing" data-i18n="planYearlyBilling">
+            Pay for 10 months and get 12 months of Pro.
+          </p>
+          <p class="pricing-summary" data-i18n="planYearlySummary">
+            Same full Pro access, but the yearly plan makes the discount obvious and keeps the upgrade decision simple.
+          </p>
+          <ul class="pricing-list">
+            <li data-i18n="priceFeatureTextPages">Sidebar navigation for normal text pages</li>
+            <li data-i18n="priceFeatureOutline">Heading scan and current section highlight</li>
+            <li data-i18n="priceFeatureYoutube">YouTube transcript navigation</li>
+            <li data-i18n="priceFeatureThemes">Four built-in themes</li>
+            <li data-i18n="priceFeaturePrivacy">Privacy-first local processing</li>
+          </ul>
+          <div class="pricing-actions">
+            <a href="mailto:imd11@outlook.com?subject=PageNav%20Pro%20Yearly" class="install-btn install-btn-primary">
+              <span data-i18n="planYearlyCta">Get Pro Yearly</span>
+            </a>
+          </div>
+          <p class="pricing-footnote" data-i18n="planYearlyFootnote">
+            Best value if you already know you want YouTube support long term.
+          </p>
+        </article>
       </div>
     </div>
   </section>
@@ -1850,18 +1976,37 @@
         feat6Title: "Privacy First",
         feat6Desc: "All analysis is done locally. No data is transmitted to external servers.",
         priceEyebrow: "Price", priceTitle1: "Simple", priceTitle2: "Pricing",
-        priceDesc: "One plan. No paywall. Install once and use every core feature.",
-        priceCardLabel: "Free Forever", priceAmount: "$0", pricePeriod: "/ forever",
-        priceSummary: "Everything important is included from day one. No subscription needed to unlock the product.",
-        pricePoint1: "Heading scan and floating outline",
-        pricePoint2: "YouTube transcript navigation",
-        pricePoint3: "Four built-in themes",
-        pricePoint4: "Privacy-first local processing",
-        priceCta: "Add to Chrome",
-        priceNoteEyebrow: "Included",
-        priceNoteTitle: "Everything important is already included",
-        priceNoteDesc: "No account required, no cloud dependency, and no usage-based upsell. Install it and use it immediately.",
-        priceNoteLink: "Details",
+        priceOverview: "Three plans for three usage depths. Free covers normal text pages, and Pro unlocks YouTube support plus the full experience.",
+        planFreeLabel: "Free",
+        planFreeName: "Text Pages",
+        planFreeAmount: "$0",
+        planFreePeriod: "/ forever",
+        planFreeBilling: "Install once and use it for text-heavy websites.",
+        planFreeSummary: "Built for reading, docs, articles, and every normal text page where you just need a clean sidebar outline.",
+        planFreeCta: "Add to Chrome",
+        planProLabel: "Pro",
+        planProName: "Monthly",
+        planProAmount: "$9.90",
+        planProPeriod: "/ month",
+        planProBilling: "Cancel anytime. Full feature access from day one.",
+        planProSummary: "Unlock everything, including YouTube pages, while keeping the same lightweight reading workflow.",
+        planProCta: "Get Pro Monthly",
+        planYearlyLabel: "Pro Yearly",
+        planYearlyBadge: "Save 17%",
+        planYearlyName: "Yearly",
+        planYearlyAmount: "$99",
+        planYearlyPeriod: "/ year",
+        planYearlyCompare: "$118.80",
+        planYearlyBilling: "Pay for 10 months and get 12 months of Pro.",
+        planYearlySummary: "Same full Pro access, but the yearly plan makes the discount obvious and keeps the upgrade decision simple.",
+        planYearlyCta: "Get Pro Yearly",
+        planYearlyFootnote: "Best value if you already know you want YouTube support long term.",
+        priceFeatureTextPages: "Sidebar navigation for normal text pages",
+        priceFeatureOutline: "Heading scan and current section highlight",
+        priceFeatureYoutube: "YouTube transcript navigation",
+        priceFeatureYoutubeLocked: "YouTube pages are not included",
+        priceFeatureThemes: "Four built-in themes",
+        priceFeaturePrivacy: "Privacy-first local processing",
         installEyebrow: "Get Started", installTitle1: "Get Started ", installTitle2: "Now",
         installDesc: "One-click install to Chrome",
         installCta: "Add to Chrome", installGithub: "Details",
@@ -1892,18 +2037,37 @@
         feat6Title: "隐私优先",
         feat6Desc: "所有分析在本地完成，不向外部服务器传输任何数据。",
         priceEyebrow: "价格", priceTitle1: "简单", priceTitle2: "定价",
-        priceDesc: "一个版本，没有付费墙。安装后即可使用全部核心功能。",
-        priceCardLabel: "永久免费", priceAmount: "$0", pricePeriod: "/ 永久",
-        priceSummary: "所有核心功能从第一天开始全部可用，不需要订阅才能解锁。",
-        pricePoint1: "标题扫描与浮动目录",
-        pricePoint2: "YouTube 字幕导航",
-        pricePoint3: "四款内置主题",
-        pricePoint4: "本地处理，隐私优先",
-        priceCta: "添加到 Chrome",
-        priceNoteEyebrow: "已包含内容",
-        priceNoteTitle: "你需要的核心功能都已经包含",
-        priceNoteDesc: "无需账号、无需云端依赖、没有按使用量收费。安装后直接使用，不需要额外购买功能包。",
-        priceNoteLink: "查看详情",
+        priceOverview: "三个方案，对应三种使用深度。Free 适合普通文字网页，Pro 解锁 YouTube 支持与完整体验。",
+        planFreeLabel: "Free",
+        planFreeName: "普通网页",
+        planFreeAmount: "$0",
+        planFreePeriod: "/ 永久",
+        planFreeBilling: "安装后即可使用，适合文字内容为主的网站。",
+        planFreeSummary: "适合文章、文档、博客和各类普通文本页面，重点是快速生成清晰的侧边栏导航。",
+        planFreeCta: "添加到 Chrome",
+        planProLabel: "Pro",
+        planProName: "月付",
+        planProAmount: "$9.90",
+        planProPeriod: "/ 月",
+        planProBilling: "随时可取消，开通后立即解锁全部功能。",
+        planProSummary: "保留原本轻量体验的同时，解锁 YouTube 页面支持和完整能力。",
+        planProCta: "开通 Pro 月付",
+        planYearlyLabel: "Pro 年付",
+        planYearlyBadge: "省 17%",
+        planYearlyName: "年付",
+        planYearlyAmount: "$99",
+        planYearlyPeriod: "/ 年",
+        planYearlyCompare: "$118.80",
+        planYearlyBilling: "按 10 个月价格付费，获得 12 个月 Pro。",
+        planYearlySummary: "功能和 Pro 月付完全一致，但折扣更直接，适合已经确认长期使用的用户。",
+        planYearlyCta: "开通 Pro 年付",
+        planYearlyFootnote: "如果你已经确定需要长期使用 YouTube 支持，年付会更划算。",
+        priceFeatureTextPages: "普通文字网页侧边栏导航",
+        priceFeatureOutline: "标题扫描与当前章节高亮",
+        priceFeatureYoutube: "YouTube 页面字幕导航",
+        priceFeatureYoutubeLocked: "不包含 YouTube 页面支持",
+        priceFeatureThemes: "四款内置主题",
+        priceFeaturePrivacy: "本地处理，隐私优先",
         installEyebrow: "开始使用", installTitle1: "现在就", installTitle2: "开始使用",
         installDesc: "一键安装到你的 Chrome 浏览器",
         installCta: "添加到 Chrome", installGithub: "查看详情",
@@ -1934,18 +2098,37 @@
         feat6Title: "隱私優先",
         feat6Desc: "所有分析在本地完成，不向外部伺服器傳輸任何資料。",
         priceEyebrow: "價格", priceTitle1: "簡單", priceTitle2: "定價",
-        priceDesc: "一個版本，沒有付費牆。安裝後即可使用全部核心功能。",
-        priceCardLabel: "永久免費", priceAmount: "$0", pricePeriod: "/ 永久",
-        priceSummary: "所有核心功能從第一天開始全部可用，不需要訂閱才能解鎖。",
-        pricePoint1: "標題掃描與浮動目錄",
-        pricePoint2: "YouTube 字幕導航",
-        pricePoint3: "四款內建主題",
-        pricePoint4: "本地處理，隱私優先",
-        priceCta: "新增至 Chrome",
-        priceNoteEyebrow: "已包含內容",
-        priceNoteTitle: "你需要的核心功能都已經包含",
-        priceNoteDesc: "無需帳號、無需雲端依賴，也沒有按使用量收費。安裝後即可直接使用，不需要額外購買功能。",
-        priceNoteLink: "查看詳情",
+        priceOverview: "三個方案，對應三種使用深度。Free 適合一般文字網頁，Pro 解鎖 YouTube 支援與完整體驗。",
+        planFreeLabel: "Free",
+        planFreeName: "一般網頁",
+        planFreeAmount: "$0",
+        planFreePeriod: "/ 永久",
+        planFreeBilling: "安裝後即可使用，適合文字內容為主的網站。",
+        planFreeSummary: "適合文章、文件、部落格與各類一般文字頁面，重點是快速生成清晰的側邊欄導航。",
+        planFreeCta: "新增至 Chrome",
+        planProLabel: "Pro",
+        planProName: "月付",
+        planProAmount: "$9.90",
+        planProPeriod: "/ 月",
+        planProBilling: "可隨時取消，開通後立即解鎖全部功能。",
+        planProSummary: "保留原本輕量體驗的同時，解鎖 YouTube 頁面支援與完整能力。",
+        planProCta: "開通 Pro 月付",
+        planYearlyLabel: "Pro 年付",
+        planYearlyBadge: "省 17%",
+        planYearlyName: "年付",
+        planYearlyAmount: "$99",
+        planYearlyPeriod: "/ 年",
+        planYearlyCompare: "$118.80",
+        planYearlyBilling: "以 10 個月價格付費，獲得 12 個月 Pro。",
+        planYearlySummary: "功能和 Pro 月付完全一致，但折扣更直接，適合已經確認長期使用的用戶。",
+        planYearlyCta: "開通 Pro 年付",
+        planYearlyFootnote: "如果你已經確定需要長期使用 YouTube 支援，年付會更划算。",
+        priceFeatureTextPages: "一般文字網頁側邊欄導航",
+        priceFeatureOutline: "標題掃描與目前章節反白",
+        priceFeatureYoutube: "YouTube 頁面字幕導航",
+        priceFeatureYoutubeLocked: "不包含 YouTube 頁面支援",
+        priceFeatureThemes: "四款內建主題",
+        priceFeaturePrivacy: "本地處理，隱私優先",
         installEyebrow: "開始使用", installTitle1: "現在就", installTitle2: "開始使用",
         installDesc: "一鍵安裝到你的 Chrome 瀏覽器",
         installCta: "新增至 Chrome", installGithub: "查看詳情",
@@ -2182,7 +2365,8 @@
       document.getElementById('currentLang').textContent = langLabels[lang];
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
-        if (translations[lang][key]) el.textContent = translations[lang][key];
+        const value = translations[lang][key] ?? translations.en[key];
+        if (value) el.textContent = value;
       });
       document.querySelectorAll('.lang-option').forEach(el => {
         el.classList.toggle('active', el.dataset.lang === lang);
