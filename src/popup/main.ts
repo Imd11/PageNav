@@ -138,6 +138,15 @@ function resolvePlanState(snapshot: MembershipSnapshot): PopupPlanState {
     };
   }
 
+  if (!snapshot.isTrialActive && !snapshot.account.userId) {
+    return {
+      name: 'Free',
+      meta: '',
+      actionLabel: 'Log in',
+      actionUrl: PAGE_URLS.LOGIN,
+    };
+  }
+
   return {
     name: 'Free',
     meta: '',

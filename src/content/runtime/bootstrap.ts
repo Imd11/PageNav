@@ -933,6 +933,22 @@ function buildTranscriptUnavailableMessage(baseMessage: string, failureReason: s
     )}`;
   }
 
+  if (failureReason === 'youtube-trial-ended') {
+    return `${baseMessage} ${getMessage(
+      'contentTranscriptTrialEnded',
+      undefined,
+      'Your 3-day YouTube trial has ended. Log in and upgrade to Pro to keep using YouTube transcripts.'
+    )}`;
+  }
+
+  if (failureReason === 'youtube-pro-required') {
+    return `${baseMessage} ${getMessage(
+      'contentTranscriptProRequired',
+      undefined,
+      'This account does not have YouTube access yet. Upgrade to Pro to unlock transcripts.'
+    )}`;
+  }
+
   const benignReasons = new Set([
     'no-caption-track',
     'empty-cues',

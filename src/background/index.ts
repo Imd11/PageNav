@@ -243,11 +243,31 @@ async function fetchYouTubeTranscript(
   videoId: string,
   preferredLanguage?: string
 ): Promise<YouTubeTranscriptData> {
+  await assertYouTubeAccess();
+
   if (!TRANSCRIPT_SERVICE_BASE_URL) {
     throw new Error('transcript-service-not-configured');
   }
 
   return fetchRelayTranscript(videoId, preferredLanguage);
+}
+
+async function assertYouTubeAccess(): Promise<void> {
+  const snapshot = await storage.getMembershipSnapshot();
+
+  if (snapshot.account.plan === 'pro' && snapshot.account.youtubeAccess) {
+    return;
+  }
+
+  if (snapshot.isTrialActive) {
+    return;
+  }
+
+  if (snapshot.account.userId) {
+    throw new Error('youtube-pro-required');
+  }
+
+  throw new Error('youtube-trial-ended');
 }
 
 async function fetchRelayTranscript(
