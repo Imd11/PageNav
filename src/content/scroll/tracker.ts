@@ -17,8 +17,8 @@ export class ScrollTracker {
   private resizeHandler: (() => void) | null = null;
   private frameId: number | null = null;
   private navigationLockAnchorId: string | null = null;
-  private navigationLockIdleTimer: number | null = null;
   private navigationLockMaxTimer: number | null = null;
+  private navigationLockFrameId: number | null = null;
 
   constructor(onHighlight?: (item: OutlineItem | null) => void) {
     this.onHighlight = onHighlight;
@@ -45,9 +45,7 @@ export class ScrollTracker {
       if (this.navigationLockAnchorId) {
         if (this.hasReachedNavigationTarget(this.navigationLockAnchorId)) {
           this.releaseNavigationLock();
-          return;
         }
-        this.bumpNavigationLock();
         return;
       }
       this.schedulePositionUpdate();
@@ -237,30 +235,19 @@ export class ScrollTracker {
       this.setCurrentItem(targetItem);
     }
 
-    this.bumpNavigationLock();
-    if (this.navigationLockMaxTimer !== null) {
-      window.clearTimeout(this.navigationLockMaxTimer);
-    }
+    this.clearNavigationLockTimers();
+    this.watchNavigationTarget();
     this.navigationLockMaxTimer = window.setTimeout(() => {
       this.releaseNavigationLock();
-    }, 1400);
-  }
-
-  private bumpNavigationLock(): void {
-    if (!this.navigationLockAnchorId) {
-      return;
-    }
-
-    if (this.navigationLockIdleTimer !== null) {
-      window.clearTimeout(this.navigationLockIdleTimer);
-    }
-    this.navigationLockIdleTimer = window.setTimeout(() => {
-      this.releaseNavigationLock();
-    }, 180);
+    }, 2200);
   }
 
   private releaseNavigationLock(): void {
-    if (!this.navigationLockAnchorId && this.navigationLockIdleTimer === null && this.navigationLockMaxTimer === null) {
+    if (
+      !this.navigationLockAnchorId &&
+      this.navigationLockFrameId === null &&
+      this.navigationLockMaxTimer === null
+    ) {
       return;
     }
 
@@ -270,14 +257,40 @@ export class ScrollTracker {
   }
 
   private clearNavigationLockTimers(): void {
-    if (this.navigationLockIdleTimer !== null) {
-      window.clearTimeout(this.navigationLockIdleTimer);
-      this.navigationLockIdleTimer = null;
-    }
     if (this.navigationLockMaxTimer !== null) {
       window.clearTimeout(this.navigationLockMaxTimer);
       this.navigationLockMaxTimer = null;
     }
+    if (this.navigationLockFrameId !== null) {
+      window.cancelAnimationFrame(this.navigationLockFrameId);
+      this.navigationLockFrameId = null;
+    }
+  }
+
+  private watchNavigationTarget(): void {
+    if (!this.navigationLockAnchorId) {
+      return;
+    }
+
+    if (this.navigationLockFrameId !== null) {
+      window.cancelAnimationFrame(this.navigationLockFrameId);
+    }
+
+    const tick = () => {
+      if (!this.navigationLockAnchorId) {
+        this.navigationLockFrameId = null;
+        return;
+      }
+
+      if (this.hasReachedNavigationTarget(this.navigationLockAnchorId)) {
+        this.releaseNavigationLock();
+        return;
+      }
+
+      this.navigationLockFrameId = window.requestAnimationFrame(tick);
+    };
+
+    this.navigationLockFrameId = window.requestAnimationFrame(tick);
   }
 
   private getVisibleBounds(): { top: number; bottom: number } {
