@@ -10,11 +10,15 @@ const publicDir = join(projectRoot, 'public');
 const filesToCopy = [
   ['index.html', 'index.html'],
   ['login.html', 'login.html'],
+  ['signup.html', 'signup.html'],
+  ['account.html', 'account.html'],
   ['auth-client.js', 'auth-client.js'],
   ['auth-ui.js', 'auth-ui.js'],
   ['extension-bridge.js', 'extension-bridge.js'],
   ['login.js', 'login.js'],
+  ['account.js', 'account.js'],
   ['supabase-config.js', 'supabase-config.js'],
+  ['assets/login-visual.jpg', 'assets/login-visual.jpg'],
 ];
 
 mkdirSync(publicDir, { recursive: true });
@@ -22,11 +26,13 @@ mkdirSync(publicDir, { recursive: true });
 for (const [sourceName, targetName] of filesToCopy) {
   const sourcePath = join(sourceDir, sourceName);
   const targetPath = join(publicDir, targetName);
+  const targetDir = dirname(targetPath);
 
   if (!existsSync(sourcePath)) {
     throw new Error(`Missing landing page source file: ${sourcePath}`);
   }
 
+  mkdirSync(targetDir, { recursive: true });
   copyFileSync(sourcePath, targetPath);
 }
 
