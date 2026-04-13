@@ -9,6 +9,11 @@
       "source": "/account.html",
       "destination": "/account",
       "permanent": true
+    },
+    {
+      "source": "/signup.html",
+      "destination": "/signup",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -19,6 +24,10 @@
     {
       "source": "/account",
       "destination": "/account.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/signup.html"
     }
   ]
 }

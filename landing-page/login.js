@@ -1,6 +1,9 @@
 import {
+  buildAccountUrl,
   buildHomeUrl,
-  buildPricingUrl
+  buildLoginUrl,
+  buildPricingUrl,
+  buildSignupUrl
 } from './supabase-config.js';
 import {
   formatPlanLabel,
@@ -12,15 +15,23 @@ import {
 } from './auth-client.js';
 import { clearExtensionAccount, syncExtensionAccount } from './extension-bridge.js';
 
-const statusBadge = document.getElementById('statusBadge');
+const mode = document.body.dataset.mode === 'signup' ? 'signup' : 'login';
+const isSignup = mode === 'signup';
+
 const title = document.getElementById('authTitle');
 const subtitle = document.getElementById('authSubtitle');
+const topSwitchLink = document.getElementById('topSwitchLink');
+const nameFieldRow = document.getElementById('nameFieldRow');
+const nameValue = document.getElementById('nameValue');
 const emailValue = document.getElementById('emailValue');
 const passwordValue = document.getElementById('passwordValue');
-const primaryAction = document.getElementById('primaryAction');
-const helperCopy = document.getElementById('helperCopy');
-const googleGhostButton = document.getElementById('googleGhostButton');
+const statusBadge = document.getElementById('statusBadge');
 const metaLink = document.getElementById('metaLink');
+const primaryAction = document.getElementById('primaryAction');
+const secondaryAuth = document.getElementById('secondaryAuth');
+const googleGhostButton = document.getElementById('googleGhostButton');
+const googleGhostLabel = document.getElementById('googleGhostLabel');
+const helperCopy = document.getElementById('helperCopy');
 const footLinkCopy = document.getElementById('footLinkCopy');
 const footLinkAction = document.getElementById('footLinkAction');
 const arrivedFromAuthCallback =
@@ -29,68 +40,112 @@ const arrivedFromAuthCallback =
 let extensionSyncPromise = null;
 let authRedirectHandled = false;
 
-function setFieldValue(element, value, empty = false) {
+function setInputValue(element, value = '', placeholder = '', readOnly = false) {
   if (!element) {
     return;
   }
 
-  element.textContent = value;
-  element.dataset.empty = empty ? 'true' : 'false';
+  element.value = value;
+  element.placeholder = placeholder;
+  element.readOnly = readOnly;
 }
 
-function renderLoggedOut() {
-  statusBadge.textContent = 'Remember for 30 days';
-  statusBadge.dataset.status = 'signed-out';
-  title.textContent = 'Welcome back!';
-  subtitle.textContent =
-    'Enter your credentials to access your account.';
-  setFieldValue(emailValue, 'Enter your email address', true);
-  setFieldValue(passwordValue, 'Enter your password', true);
-  helperCopy.textContent =
-    'You can keep using normal text pages for free. Google sign-in is for membership and account sync.';
+function showHelper(message = '') {
+  if (!helperCopy) {
+    return;
+  }
+
+  helperCopy.hidden = !message;
+  helperCopy.textContent = message;
+}
+
+function applyLoggedOutCopy() {
+  if (topSwitchLink) {
+    topSwitchLink.textContent = isSignup ? 'Log in' : 'Sign up';
+    topSwitchLink.href = isSignup ? buildLoginUrl() : buildSignupUrl();
+  }
+
+  if (title) {
+    title.textContent = isSignup ? 'Get Started Now' : 'Welcome back!';
+  }
+
+  if (subtitle) {
+    subtitle.textContent = isSignup ? '' : 'Enter your Credentials to access your account';
+    subtitle.style.display = isSignup ? 'none' : '';
+  }
+
+  if (nameFieldRow) {
+    nameFieldRow.hidden = !isSignup;
+  }
+
+  setInputValue(nameValue, '', 'Enter your name', false);
+  setInputValue(emailValue, '', 'Enter your email address', false);
+  setInputValue(passwordValue, '', 'Enter your password', false);
+
+  if (statusBadge) {
+    statusBadge.dataset.status = 'signed-out';
+    statusBadge.textContent = isSignup
+      ? 'I agree to the terms & policy'
+      : 'Remember for 30 days';
+  }
 
   if (metaLink) {
-    metaLink.textContent = 'Google login only';
-    metaLink.href = '#';
-    metaLink.onclick = (event) => {
-      event.preventDefault();
-      primaryAction.click();
+    if (isSignup) {
+      metaLink.hidden = true;
+      metaLink.onclick = null;
+      metaLink.removeAttribute('href');
+    } else {
+      metaLink.hidden = false;
+      metaLink.textContent = 'forgot password';
+      metaLink.href = '#';
+      metaLink.onclick = (event) => {
+        event.preventDefault();
+      };
+    }
+  }
+
+  if (primaryAction) {
+    primaryAction.disabled = false;
+    primaryAction.textContent = isSignup ? 'Signup' : 'Login';
+    primaryAction.onclick = async () => {
+      primaryAction.disabled = true;
+      primaryAction.textContent = 'Redirecting...';
+
+      try {
+        await signInWithGoogle();
+      } catch (error) {
+        console.error('[PageNav] Google sign-in failed.', error);
+        primaryAction.disabled = false;
+        primaryAction.textContent = isSignup ? 'Signup' : 'Login';
+        showHelper(error.message || 'Google sign-in failed.');
+      }
     };
   }
 
+  if (secondaryAuth) {
+    secondaryAuth.hidden = false;
+  }
+
+  if (googleGhostLabel) {
+    googleGhostLabel.textContent = isSignup ? 'Sign up with Google' : 'Sign in with Google';
+  }
+
+  if (googleGhostButton) {
+    googleGhostButton.disabled = false;
+    googleGhostButton.onclick = () => primaryAction?.click();
+  }
+
   if (footLinkCopy) {
-    footLinkCopy.textContent = 'Need pricing details?';
+    footLinkCopy.textContent = isSignup ? 'Have an account?' : 'Don’t have an account?';
   }
 
   if (footLinkAction) {
-    footLinkAction.textContent = 'View plans';
-    footLinkAction.href = buildPricingUrl();
+    footLinkAction.textContent = isSignup ? 'Sign In' : 'Sign Up';
+    footLinkAction.href = isSignup ? buildLoginUrl() : buildSignupUrl();
     footLinkAction.onclick = null;
   }
 
-  primaryAction.textContent = 'Continue with Google';
-  if (googleGhostButton) {
-    googleGhostButton.setAttribute('aria-disabled', 'false');
-  }
-  primaryAction.onclick = async () => {
-    primaryAction.disabled = true;
-    primaryAction.textContent = 'Redirecting...';
-    if (googleGhostButton) {
-      googleGhostButton.setAttribute('aria-disabled', 'true');
-    }
-
-    try {
-      await signInWithGoogle();
-    } catch (error) {
-      console.error('[PageNav] Google sign-in failed.', error);
-      helperCopy.textContent = error.message || 'Google sign-in failed.';
-      primaryAction.disabled = false;
-      primaryAction.textContent = 'Continue with Google';
-      if (googleGhostButton) {
-        googleGhostButton.setAttribute('aria-disabled', 'false');
-      }
-    }
-  };
+  showHelper('');
 }
 
 async function syncExtensionSession(planLabel) {
@@ -111,10 +166,11 @@ async function syncExtensionSession(planLabel) {
 
   const didSync = await extensionSyncPromise;
   if (didSync) {
-    helperCopy.textContent =
+    showHelper(
       planLabel === 'Pro'
-        ? 'Your account is ready for YouTube access and has been synced to this browser extension.'
-        : 'You are signed in. This browser extension has been linked, but YouTube stays locked until a Pro entitlement is issued.';
+        ? 'Your account is ready and synced to this browser.'
+        : 'Your account is linked. YouTube unlocks once Pro is active.'
+    );
   }
 
   return didSync;
@@ -126,7 +182,7 @@ async function maybeRedirectAfterAuth(planLabel) {
   }
 
   authRedirectHandled = true;
-  helperCopy.textContent = 'Account connected. Redirecting to home...';
+  showHelper('Account connected. Redirecting...');
 
   try {
     await syncExtensionSession(planLabel);
@@ -142,21 +198,35 @@ function renderLoggedIn(snapshot) {
   const planLabel = formatPlanLabel(snapshot.entitlements?.plan);
   const youtubeEnabled = snapshot.entitlements?.youtube_access;
 
-  statusBadge.textContent = 'Connected with Google';
-  statusBadge.dataset.status = 'connected';
-  title.textContent = `Welcome back, ${snapshot.displayName}`;
-  subtitle.textContent =
-    'Your account is already linked to this browser.';
-  setFieldValue(emailValue, snapshot.email || 'Connected', !snapshot.email);
-  setFieldValue(passwordValue, '••••••••');
-  helperCopy.textContent =
-    planLabel === 'Pro'
-      ? 'Your account is ready for YouTube access and web syncing.'
-      : youtubeEnabled
-        ? 'You are signed in and YouTube is enabled on this account.'
-        : 'You are signed in. Text pages are available, and YouTube unlocks once Pro is active.';
+  if (topSwitchLink) {
+    topSwitchLink.textContent = 'Home';
+    topSwitchLink.href = buildHomeUrl();
+  }
+
+  if (title) {
+    title.textContent = `Welcome back!`;
+  }
+
+  if (subtitle) {
+    subtitle.textContent = 'Your account is already connected.';
+    subtitle.style.display = '';
+  }
+
+  if (nameFieldRow) {
+    nameFieldRow.hidden = !isSignup;
+  }
+
+  setInputValue(nameValue, snapshot.displayName || '', 'Enter your name', true);
+  setInputValue(emailValue, snapshot.email || '', 'Enter your email address', true);
+  setInputValue(passwordValue, '••••••••', 'Enter your password', true);
+
+  if (statusBadge) {
+    statusBadge.dataset.status = 'connected';
+    statusBadge.textContent = 'Connected with Google';
+  }
 
   if (metaLink) {
+    metaLink.hidden = false;
     metaLink.textContent = 'Sign out';
     metaLink.href = '#';
     metaLink.onclick = async (event) => {
@@ -170,10 +240,22 @@ function renderLoggedIn(snapshot) {
         window.history.replaceState({}, document.title, window.location.pathname);
       } catch (error) {
         console.error('[PageNav] Sign out failed.', error);
-        helperCopy.textContent = error.message || 'Sign out failed.';
         metaLink.textContent = 'Sign out';
+        showHelper(error.message || 'Sign out failed.');
       }
     };
+  }
+
+  if (primaryAction) {
+    primaryAction.disabled = false;
+    primaryAction.textContent = 'Account';
+    primaryAction.onclick = () => {
+      window.location.href = buildAccountUrl();
+    };
+  }
+
+  if (secondaryAuth) {
+    secondaryAuth.hidden = true;
   }
 
   if (footLinkCopy) {
@@ -186,40 +268,31 @@ function renderLoggedIn(snapshot) {
     footLinkAction.onclick = null;
   }
 
-  void syncExtensionSession(planLabel)
-    .catch((error) => {
-      console.error('[PageNav] Extension sync failed.', error);
-    });
+  void syncExtensionSession(planLabel).catch((error) => {
+    console.error('[PageNav] Extension sync failed.', error);
+  });
 
   void maybeRedirectAfterAuth(planLabel);
-
-  primaryAction.textContent = planLabel === 'Pro' ? 'Manage from home' : 'Upgrade to Pro';
-  primaryAction.disabled = false;
-  if (googleGhostButton) {
-    googleGhostButton.setAttribute('aria-disabled', 'true');
-  }
-  primaryAction.onclick = () => {
-    window.location.href = buildPricingUrl();
-  };
 }
 
 async function syncPageState() {
   try {
     const snapshot = await getUserSnapshot();
     if (!snapshot) {
-      renderLoggedOut();
+      applyLoggedOutCopy();
       return;
     }
 
     renderLoggedIn(snapshot);
   } catch (error) {
-    console.error('[PageNav] Failed to load login page state.', error);
-    helperCopy.textContent = error.message || 'Failed to load account state.';
-    renderLoggedOut();
+    console.error('[PageNav] Failed to load auth page state.', error);
+    showHelper(error.message || 'Failed to load account state.');
+    applyLoggedOutCopy();
   }
 }
 
-async function initLoginPage() {
+async function initAuthPage() {
+  applyLoggedOutCopy();
   await syncPageState();
 
   if (!arrivedFromAuthCallback && (window.location.hash.includes('access_token') || window.location.search.includes('code='))) {
@@ -228,7 +301,7 @@ async function initLoginPage() {
 
   onSessionChanged((snapshot) => {
     if (!snapshot) {
-      renderLoggedOut();
+      applyLoggedOutCopy();
       return;
     }
 
@@ -236,4 +309,4 @@ async function initLoginPage() {
   });
 }
 
-initLoginPage();
+initAuthPage();
