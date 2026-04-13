@@ -8,6 +8,7 @@ import { logger } from '../../shared/log';
  * 根据可视区域中的标题位置跟踪当前章节
  */
 export class ScrollTracker {
+  private static readonly NAVIGATION_ACTIVE_MARGIN = 16;
   private items: OutlineItem[] = [];
   private currentIndex = -1;
   private onHighlight?: (item: OutlineItem | null) => void;
@@ -114,7 +115,9 @@ export class ScrollTracker {
       const elementRect = element.getBoundingClientRect();
       const rootRect = this.scrollRoot.getBoundingClientRect();
       const targetY =
-        this.scrollRoot.scrollTop + (elementRect.top - rootRect.top) - SCROLL_CONFIG.TOP_OFFSET;
+        this.scrollRoot.scrollTop +
+        (elementRect.top - rootRect.top) -
+        this.getNavigationScrollOffset();
 
       this.scrollRoot.scrollTo({
         top: Math.max(0, targetY),
@@ -125,7 +128,7 @@ export class ScrollTracker {
 
     const rect = element.getBoundingClientRect();
     const scrollTop = window.scrollY || document.documentElement.scrollTop;
-    const targetY = rect.top + scrollTop - SCROLL_CONFIG.TOP_OFFSET;
+    const targetY = rect.top + scrollTop - this.getNavigationScrollOffset();
 
     window.scrollTo({
       top: targetY,
@@ -283,6 +286,10 @@ export class ScrollTracker {
   private getActivationLine(): number {
     const bounds = this.getVisibleBounds();
     return Math.min(bounds.top + SCROLL_CONFIG.TOP_OFFSET, bounds.bottom - 24);
+  }
+
+  private getNavigationScrollOffset(): number {
+    return SCROLL_CONFIG.TOP_OFFSET + ScrollTracker.NAVIGATION_ACTIVE_MARGIN;
   }
 
   private getCurrentItemAtPosition(): OutlineItem | null {
