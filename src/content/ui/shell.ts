@@ -30,6 +30,8 @@ export class UIShell {
   private transcriptLanguageOptions: TranscriptLanguageOption[] = [];
   private currentTranscriptLanguage: string | null = null;
   private isTranscriptLanguageMenuOpen = false;
+  private isPointerInsidePanelContent = false;
+  private pendingActiveRevealMode: 'nearest' | 'center' | null = null;
 
   constructor(onToggle?: (expanded: boolean) => void) {
     this.onToggle = onToggle;
@@ -434,21 +436,6 @@ export class UIShell {
         transform: translateX(-1px);
       }
 
-      .${PREFIX}-panel.suppress-hover .${PREFIX}-outline-item:hover {
-        background: transparent;
-        color: var(--${PREFIX}-muted);
-        transform: none;
-      }
-
-      .${PREFIX}-panel.suppress-hover .${PREFIX}-outline-item.active:hover {
-        background: var(--${PREFIX}-active-bg);
-        color: var(--${PREFIX}-title);
-      }
-
-      .${PREFIX}-panel.suppress-hover .${PREFIX}-outline-item.active:hover .${PREFIX}-outline-item-time {
-        color: inherit;
-      }
-
       .${PREFIX}-outline-item.active {
         background: var(--${PREFIX}-active-bg);
         color: var(--${PREFIX}-title);
@@ -584,6 +571,8 @@ export class UIShell {
       return;
     }
     this.isExpanded = false;
+    this.isPointerInsidePanelContent = false;
+    this.pendingActiveRevealMode = null;
     this.clearActiveRevealTimers();
     const panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
     if (panel) {
@@ -695,6 +684,7 @@ export class UIShell {
       return;
     }
     panelEl.dataset.bound = 'true';
+    const panelContent = panelEl.querySelector(`.${PREFIX}-panel-content`) as HTMLElement | null;
 
     // 面板 hover 时保持展开
     panel.addEventListener('mouseenter', () => {
@@ -713,11 +703,19 @@ export class UIShell {
 
     panel.addEventListener('mouseleave', handleMouseLeave);
 
-    panel.addEventListener('mousemove', () => {
-      if (panelEl.classList.contains('suppress-hover')) {
-        panelEl.classList.remove('suppress-hover');
-      }
-    });
+    if (panelContent) {
+      panelContent.addEventListener('mouseenter', () => {
+        this.isPointerInsidePanelContent = true;
+      });
+      panelContent.addEventListener('mouseleave', () => {
+        this.isPointerInsidePanelContent = false;
+        if (this.pendingActiveRevealMode && this.isExpanded) {
+          const pendingMode = this.pendingActiveRevealMode;
+          this.pendingActiveRevealMode = null;
+          this.scheduleActiveItemReveal(pendingMode);
+        }
+      });
+    }
 
     panel.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
@@ -766,7 +764,6 @@ export class UIShell {
       const item = target.closest(`.${PREFIX}-outline-item`);
       const anchorId = item?.getAttribute('data-anchor');
       if (anchorId) {
-        panelEl.classList.add('suppress-hover');
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
         this.outlineClickHandler?.(anchorId);
@@ -961,6 +958,13 @@ export class UIShell {
     if (!this.shadowRoot || !this.activeAnchorId || !this.isExpanded) {
       return;
     }
+
+    if (this.isPointerInsidePanelContent) {
+      this.pendingActiveRevealMode = mode;
+      return;
+    }
+
+    this.pendingActiveRevealMode = null;
 
     this.clearActiveRevealTimers();
 
