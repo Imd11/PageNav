@@ -73,6 +73,7 @@ function renderLoggedOut() {
   isLoggedIn = false;
   setMenuOpen(false);
   accountButton.dataset.state = 'logged-out';
+  accountButton.title = 'Log in';
   accountLabel.textContent = 'Log in';
   accountSubLabel.textContent = 'Google account';
   renderAvatarContent({ fallbackText: '→' });
@@ -105,6 +106,7 @@ function renderLoggedIn(snapshot) {
 
   setMenuOpen(false);
   accountButton.dataset.state = 'logged-in';
+  accountButton.title = snapshot.displayName;
   accountLabel.textContent = snapshot.displayName;
   accountSubLabel.textContent = `${planLabel} account`;
   renderAvatarContent({ avatarUrl, fallbackText: snapshot.initials });

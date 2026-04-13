@@ -296,6 +296,15 @@
       transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
     }
 
+    .nav-account[data-state="logged-in"] {
+      gap: 0;
+      padding: 0.32rem;
+      border-color: rgba(112, 89, 67, 0.14);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.24)),
+        rgba(248, 241, 232, 0.66);
+    }
+
     .nav-account:hover {
       transform: translateY(-1px);
       border-color: rgba(112, 89, 67, 0.22);
@@ -308,6 +317,10 @@
       display: grid;
       gap: 0.05rem;
       min-width: 0;
+    }
+
+    .nav-account[data-state="logged-in"] .nav-account-copy {
+      display: none;
     }
 
     .nav-account-label {
@@ -347,6 +360,13 @@
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+
+    .nav-account[data-state="logged-in"] .nav-account-avatar {
+      width: 2.15rem;
+      height: 2.15rem;
+      border-color: rgba(112, 89, 67, 0.16);
+      box-shadow: 0 6px 14px rgba(44, 32, 23, 0.12);
     }
 
     .nav-account[data-state="logged-out"] .nav-account-avatar {
