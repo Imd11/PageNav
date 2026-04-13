@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PageNav Account</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #fdf9f3;
+      --panel: rgba(255, 255, 255, 0.72);
+      --panel-strong: rgba(255, 255, 255, 0.9);
+      --line: rgba(112, 89, 67, 0.14);
+      --text: #241c17;
+      --muted: rgba(92, 75, 58, 0.72);
+      --accent: #49392d;
+      --accent-soft: rgba(111, 87, 63, 0.08);
+      --chip: rgba(255, 255, 255, 0.66);
+      --shadow: 0 30px 70px rgba(58, 40, 26, 0.1);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(255, 255, 255, 0.92), transparent 24%),
+        radial-gradient(circle at 16% 18%, rgba(255, 248, 237, 0.82), transparent 22%),
+        radial-gradient(circle at 82% 12%, rgba(232, 206, 176, 0.18), transparent 24%),
+        linear-gradient(180deg, #fffdfa 0%, #f9f2e8 100%);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .page {
+      min-height: 100vh;
+      padding: 28px;
+    }
+
+    .topbar {
+      width: min(1120px, 100%);
+      margin: 0 auto 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 14px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.52);
+      border-radius: 28px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.24)),
+        rgba(255, 249, 242, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.76),
+        0 18px 36px rgba(59, 41, 27, 0.08);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: inherit;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+
+    .brand svg {
+      width: 2.25rem;
+      height: 2.25rem;
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-link,
+    .top-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .top-link:hover,
+    .top-button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(112, 89, 67, 0.24);
+      box-shadow: 0 14px 28px rgba(58, 40, 26, 0.08);
+    }
+
+    .layout {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      display: grid;
+      gap: 22px;
+    }
+
+    .hero-card,
+    .details-card {
+      border-radius: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.46);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.36)),
+        var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .hero-card {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 22px;
+      align-items: center;
+      padding: 34px;
+    }
+
+    .avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.3) 42%, rgba(170, 135, 104, 0.22) 100%);
+      border: 1px solid rgba(112, 89, 67, 0.12);
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .hero-copy {
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .name {
+      margin: 14px 0 6px;
+      font-family: 'Noto Serif SC', serif;
+      font-size: clamp(2.1rem, 4vw, 3.4rem);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      word-break: break-word;
+    }
+
+    .email {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .details-card {
+      padding: 28px;
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .detail {
+      padding: 20px;
+      border-radius: 24px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.46)),
+        var(--chip);
+      border: 1px solid rgba(112, 89, 67, 0.1);
+    }
+
+    .detail-label {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .detail-value {
+      display: block;
+      font-size: 1.15rem;
+      line-height: 1.4;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .page[data-state="loading"] .name,
+    .page[data-state="loading"] .email,
+    .page[data-state="loading"] .detail-value {
+      color: rgba(92, 75, 58, 0.42);
+    }
+
+    @media (max-width: 780px) {
+      .page {
+        padding: 18px;
+      }
+
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .top-actions {
+        width: 100%;
+      }
+
+      .top-link,
+      .top-button {
+        flex: 1;
+      }
+
+      .hero-card {
+        grid-template-columns: 1fr;
+      }
+
+      .details-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page" id="accountPage" data-state="loading">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="PageNav home">
+        <svg viewBox="0 0 32 32" fill="none">
+          <defs>
+            <linearGradient id="lg-account" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#BC53D5"/>
+              <stop offset="0.55" stop-color="#6297E1"/>
+              <stop offset="1" stop-color="#47D9D3"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="url(#lg-account)"/>
+          <rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="#FAF9F7"/>
+          <rect x="10.4" y="8.5" width="14.6" height="2.9" rx="1.45" fill="url(#lg-account)"/>
+          <rect x="14.3" y="15.1" width="10.7" height="2.9" rx="1.45" fill="url(#lg-account)"/>
+          <rect x="17.5" y="21.5" width="7.5" height="2.9" rx="1.45" fill="url(#lg-account)"/>
+        </svg>
+        <span>PageNav</span>
+      </a>
+      <div class="top-actions">
+        <a class="top-link" href="/">Home</a>
+        <button class="top-button" id="signOutButton" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <section class="layout">
+      <section class="hero-card">
+        <div class="avatar" id="accountAvatar">PN</div>
+        <div class="hero-copy">
+          <span class="eyebrow">Account</span>
+          <h1 class="name" id="accountName">Loading...</h1>
+          <p class="email" id="accountEmail">Loading...</p>
+        </div>
+      </section>
+
+      <section class="details-card">
+        <div class="details-grid">
+          <div class="detail">
+            <span class="detail-label">Plan</span>
+            <span class="detail-value" id="accountPlan">Loading...</span>
+          </div>
+          <div class="detail">
+            <span class="detail-label">YouTube</span>
+            <span class="detail-value" id="accountYoutube">Loading...</span>
+          </div>
+          <div class="detail">
+            <span class="detail-label">Email</span>
+            <span class="detail-value" id="accountEmailDetail">Loading...</span>
+          </div>
+          <div class="detail">
+            <span class="detail-label">Period end</span>
+            <span class="detail-value" id="accountPeriodEnd">Loading...</span>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./account.js"></script>
+</body>
+</html>

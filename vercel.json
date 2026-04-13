@@ -4,12 +4,21 @@
       "source": "/login.html",
       "destination": "/login",
       "permanent": true
+    },
+    {
+      "source": "/account.html",
+      "destination": "/account",
+      "permanent": true
     }
   ],
   "rewrites": [
     {
       "source": "/login",
       "destination": "/login.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/account.html"
     }
   ]
 }

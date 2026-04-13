@@ -17,6 +17,10 @@ export function buildHomeUrl() {
   return new URL('/', window.location.origin).toString();
 }
 
+export function buildAccountUrl() {
+  return new URL('/account', window.location.origin).toString();
+}
+
 export function buildPricingUrl() {
   const homeUrl = new URL(buildHomeUrl());
   homeUrl.hash = 'price';
