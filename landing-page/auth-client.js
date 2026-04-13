@@ -15,6 +15,33 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   }
 });
 
+const SESSION_FALLBACK_TIMEOUT_MS = 1500;
+
+function readStoredSession() {
+  try {
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+
+    const parsed = JSON.parse(raw);
+    if (!parsed?.access_token || !parsed?.user) {
+      return null;
+    }
+
+    if (
+      typeof parsed.expires_at === 'number' &&
+      parsed.expires_at * 1000 <= Date.now()
+    ) {
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function buildDisplayName(user, profile) {
   const explicitName =
     profile?.full_name ||
@@ -55,10 +82,39 @@ export function formatPlanLabel(plan) {
 }
 
 export async function getSession() {
+  const storedSession = readStoredSession();
+  const sessionPromise = supabase.auth.getSession();
+
+  if (!storedSession) {
+    const {
+      data: { session },
+      error
+    } = await sessionPromise;
+
+    if (error) {
+      throw error;
+    }
+
+    return session;
+  }
+
+  const timeoutResult = Symbol('session-timeout');
+  const result = await Promise.race([
+    sessionPromise,
+    new Promise((resolve) => {
+      window.setTimeout(() => resolve(timeoutResult), SESSION_FALLBACK_TIMEOUT_MS);
+    })
+  ]);
+
+  if (result === timeoutResult) {
+    console.warn('[PageNav] Supabase session lookup timed out. Falling back to stored session.');
+    return storedSession;
+  }
+
   const {
     data: { session },
     error
-  } = await supabase.auth.getSession();
+  } = result;
 
   if (error) {
     throw error;

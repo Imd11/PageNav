@@ -5,11 +5,11 @@ import { buildHomeUrl, buildLoginUrl, buildPricingUrl } from './supabase-config.
 
 const accountPage = document.getElementById('accountPage');
 const avatar = document.getElementById('accountAvatar');
-const name = document.getElementById('accountName');
-const email = document.getElementById('accountEmail');
+const nameEl = document.getElementById('accountName');
+const emailEl = document.getElementById('accountEmail');
 const notice = document.getElementById('accountNotice');
-const plan = document.getElementById('accountPlan');
-const youtube = document.getElementById('accountYoutube');
+const planEl = document.getElementById('accountPlan');
+const youtubeEl = document.getElementById('accountYoutube');
 const emailDetail = document.getElementById('accountEmailDetail');
 const periodEnd = document.getElementById('accountPeriodEnd');
 const billingButton = document.getElementById('billingButton');
@@ -78,20 +78,20 @@ function renderSnapshot(snapshot) {
     }
   }
 
-  if (name) {
-    name.textContent = snapshot.displayName;
+  if (nameEl) {
+    nameEl.textContent = snapshot.displayName;
   }
 
-  if (email) {
-    email.textContent = snapshot.email || 'No email';
+  if (emailEl) {
+    emailEl.textContent = snapshot.email || 'No email';
   }
 
-  if (plan) {
-    plan.textContent = planLabel;
+  if (planEl) {
+    planEl.textContent = planLabel;
   }
 
-  if (youtube) {
-    youtube.textContent = youtubeEnabled ? 'Enabled' : 'Locked';
+  if (youtubeEl) {
+    youtubeEl.textContent = youtubeEnabled ? 'Enabled' : 'Locked';
   }
 
   if (emailDetail) {
@@ -141,6 +141,20 @@ async function loadAccountPage() {
   }
 }
 
+async function initAccountPage() {
+  renderCheckoutNotice();
+  await loadAccountPage();
+
+  onSessionChanged((snapshot) => {
+    if (!snapshot) {
+      redirectToLogin();
+      return;
+    }
+
+    renderSnapshot(snapshot);
+  });
+}
+
 if (signOutButton) {
   signOutButton.onclick = async () => {
     signOutButton.disabled = true;
@@ -158,14 +172,4 @@ if (signOutButton) {
   };
 }
 
-loadAccountPage();
-renderCheckoutNotice();
-
-onSessionChanged((snapshot) => {
-  if (!snapshot) {
-    redirectToLogin();
-    return;
-  }
-
-  renderSnapshot(snapshot);
-});
+void initAccountPage();
