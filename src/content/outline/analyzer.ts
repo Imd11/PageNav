@@ -57,6 +57,14 @@ export class OutlineAnalyzer {
   ];
   private static readonly CONTENT_CANDIDATE_SELECTOR =
     'div, section, main, article, [role="article"], [role="main"], shreddit-post';
+  private static readonly GITHUB_CONTENT_SELECTORS = [
+    '#readme .markdown-body',
+    '[data-testid="readme"] .markdown-body',
+    '#readme',
+    '[data-testid="readme"]',
+    'article.markdown-body',
+    '.markdown-body',
+  ];
 
   /**
    * 分析页面结构
@@ -114,6 +122,18 @@ export class OutlineAnalyzer {
    */
   private findContentContainer(): Element | null {
     const searchRoots = this.collectSearchRoots();
+
+    if (this.isGitHubPage()) {
+      for (const selector of OutlineAnalyzer.GITHUB_CONTENT_SELECTORS) {
+        for (const root of searchRoots) {
+          const el = root.querySelector(selector);
+          if (el && this.hasSignificantContent(el)) {
+            logger.debug(`Found GitHub content container: ${selector}`);
+            return el;
+          }
+        }
+      }
+    }
 
     // 1. 优先尝试稳定的正文容器，包含微信文章等常见内容区
     for (const selector of OutlineAnalyzer.PRIORITY_CONTENT_SELECTORS) {
@@ -479,12 +499,20 @@ export class OutlineAnalyzer {
     return /(^|\.)reddit\.com$/i.test(window.location.hostname);
   }
 
+  private isGitHubPage(): boolean {
+    return /(^|\.)github\.com$/i.test(window.location.hostname);
+  }
+
   private isRedditThreadPage(): boolean {
     return this.isRedditPage() && window.location.pathname.includes('/comments/');
   }
 
-  private collectHeadingRoots(): Element[] {
-    const roots: Element[] = [];
+  private collectHeadingRoots(): Array<Element | ShadowRoot> {
+    if (this.container && this.container !== document.body) {
+      return this.collectScopedRoots(this.container);
+    }
+
+    const roots: Array<Element | ShadowRoot> = [];
     const searchRoots = this.collectSearchRoots();
 
     if (this.container) {
@@ -508,7 +536,7 @@ export class OutlineAnalyzer {
   }
 
   private extractItemsFromSelector(
-    roots: Element[],
+    roots: Array<Element | ShadowRoot>,
     selector: string,
     levelResolver: (el: Element) => number | null
   ): OutlineItem[] {
@@ -722,6 +750,29 @@ export class OutlineAnalyzer {
     const roots: Array<Document | ShadowRoot> = [document];
     const queue: Array<Document | ShadowRoot> = [document];
     const seen = new Set<Node>([document]);
+
+    while (queue.length > 0) {
+      const root = queue.shift();
+      if (!root) break;
+
+      const elements = Array.from(root.querySelectorAll('*'));
+      for (const element of elements) {
+        const shadowRoot = (element as HTMLElement).shadowRoot;
+        if (shadowRoot && !seen.has(shadowRoot)) {
+          seen.add(shadowRoot);
+          roots.push(shadowRoot);
+          queue.push(shadowRoot);
+        }
+      }
+    }
+
+    return roots;
+  }
+
+  private collectScopedRoots(container: Element): Array<Element | ShadowRoot> {
+    const roots: Array<Element | ShadowRoot> = [container];
+    const queue: Array<Element | ShadowRoot> = [container];
+    const seen = new Set<Node>([container]);
 
     while (queue.length > 0) {
       const root = queue.shift();

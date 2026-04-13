@@ -43,6 +43,10 @@ export class ScrollTracker {
   private bindPositionTracking(): void {
     this.scrollHandler = () => {
       if (this.navigationLockAnchorId) {
+        if (this.hasReachedNavigationTarget(this.navigationLockAnchorId)) {
+          this.releaseNavigationLock();
+          return;
+        }
         this.bumpNavigationLock();
         return;
       }
@@ -171,21 +175,22 @@ export class ScrollTracker {
       return;
     }
 
-    const visibleBounds = this.getVisibleBounds();
+    const activationLine = this.getActivationLine();
     let lastPassedItem: OutlineItem | null = null;
+    let nextUpcomingItem: OutlineItem | null = null;
 
     for (const item of this.items) {
       const element = this.getElementByAnchor(item.anchorId);
       if (!element) continue;
 
       const rect = element.getBoundingClientRect();
-      if (this.isFullyVisible(rect, visibleBounds)) {
-        this.setCurrentItem(item);
-        return;
+      if (rect.top <= activationLine) {
+        lastPassedItem = item;
+        continue;
       }
 
-      if (rect.top < visibleBounds.top) {
-        lastPassedItem = item;
+      if (!nextUpcomingItem && rect.bottom > activationLine) {
+        nextUpcomingItem = item;
       }
     }
 
@@ -194,8 +199,13 @@ export class ScrollTracker {
       return;
     }
 
+    if (nextUpcomingItem) {
+      this.setCurrentItem(nextUpcomingItem);
+      return;
+    }
+
     if (this.items.length > 0) {
-      this.setCurrentItem(this.items[0]);
+      this.setCurrentItem(this.items[this.items.length - 1]);
     }
   }
 
@@ -285,11 +295,25 @@ export class ScrollTracker {
     };
   }
 
-  private isFullyVisible(
-    rect: Pick<DOMRect, 'top' | 'bottom'>,
-    bounds: { top: number; bottom: number }
-  ): boolean {
-    return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+  private getActivationLine(): number {
+    const bounds = this.getVisibleBounds();
+    return Math.min(bounds.top + SCROLL_CONFIG.TOP_OFFSET, bounds.bottom - 24);
+  }
+
+  private hasReachedNavigationTarget(anchorId: string): boolean {
+    const element = this.getElementByAnchor(anchorId);
+    if (!element) {
+      return true;
+    }
+
+    const rect = element.getBoundingClientRect();
+    const activationLine = this.getActivationLine();
+    const tolerance = 18;
+
+    return (
+      Math.abs(rect.top - activationLine) <= tolerance ||
+      (rect.top <= activationLine && rect.bottom >= activationLine)
+    );
   }
 
   private resolveScrollRoot(
