@@ -15,14 +15,14 @@ import { clearExtensionAccount, syncExtensionAccount } from './extension-bridge.
 const statusBadge = document.getElementById('statusBadge');
 const title = document.getElementById('authTitle');
 const subtitle = document.getElementById('authSubtitle');
-const planValue = document.getElementById('planValue');
-const youtubeValue = document.getElementById('youtubeValue');
 const emailValue = document.getElementById('emailValue');
-const periodValue = document.getElementById('periodValue');
+const passwordValue = document.getElementById('passwordValue');
 const primaryAction = document.getElementById('primaryAction');
-const secondaryAction = document.getElementById('secondaryAction');
 const helperCopy = document.getElementById('helperCopy');
 const googleGhostButton = document.getElementById('googleGhostButton');
+const metaLink = document.getElementById('metaLink');
+const footLinkCopy = document.getElementById('footLinkCopy');
+const footLinkAction = document.getElementById('footLinkAction');
 const arrivedFromAuthCallback =
   window.location.hash.includes('access_token=') || window.location.search.includes('code=');
 
@@ -38,35 +38,35 @@ function setFieldValue(element, value, empty = false) {
   element.dataset.empty = empty ? 'true' : 'false';
 }
 
-function formatDate(value) {
-  if (!value) {
-    return 'Not set yet';
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return 'Not set yet';
-  }
-
-  return new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric'
-  }).format(date);
-}
-
 function renderLoggedOut() {
-  statusBadge.textContent = 'Signed out';
+  statusBadge.textContent = 'Remember for 30 days';
   statusBadge.dataset.status = 'signed-out';
   title.textContent = 'Welcome back!';
   subtitle.textContent =
-    'Use your Google account to connect PageNav membership to this browser.';
-  setFieldValue(planValue, 'Free');
-  setFieldValue(youtubeValue, 'Locked after trial');
+    'Enter your credentials to access your account.';
   setFieldValue(emailValue, 'Enter your email address', true);
-  setFieldValue(periodValue, '3-day local trial');
+  setFieldValue(passwordValue, 'Enter your password', true);
   helperCopy.textContent =
     'You can keep using normal text pages for free. Google sign-in is for membership and account sync.';
+
+  if (metaLink) {
+    metaLink.textContent = 'Google login only';
+    metaLink.href = '#';
+    metaLink.onclick = (event) => {
+      event.preventDefault();
+      primaryAction.click();
+    };
+  }
+
+  if (footLinkCopy) {
+    footLinkCopy.textContent = 'Need pricing details?';
+  }
+
+  if (footLinkAction) {
+    footLinkAction.textContent = 'View plans';
+    footLinkAction.href = buildPricingUrl();
+    footLinkAction.onclick = null;
+  }
 
   primaryAction.textContent = 'Continue with Google';
   if (googleGhostButton) {
@@ -91,10 +91,6 @@ function renderLoggedOut() {
       }
     }
   };
-
-  secondaryAction.textContent = 'Back to home';
-  secondaryAction.href = buildHomeUrl();
-  secondaryAction.onclick = null;
 }
 
 async function syncExtensionSession(planLabel) {
@@ -145,21 +141,50 @@ async function maybeRedirectAfterAuth(planLabel) {
 function renderLoggedIn(snapshot) {
   const planLabel = formatPlanLabel(snapshot.entitlements?.plan);
   const youtubeEnabled = snapshot.entitlements?.youtube_access;
-  const expiresAt = snapshot.entitlements?.current_period_end;
 
-  statusBadge.textContent = 'Connected';
+  statusBadge.textContent = 'Connected with Google';
   statusBadge.dataset.status = 'connected';
   title.textContent = `Welcome back, ${snapshot.displayName}`;
   subtitle.textContent =
-    'Your account is already linked. PageNav can use this session to sync membership into the extension.';
-  setFieldValue(planValue, planLabel);
-  setFieldValue(youtubeValue, youtubeEnabled ? 'Enabled' : 'Not enabled');
+    'Your account is already linked to this browser.';
   setFieldValue(emailValue, snapshot.email || 'Connected', !snapshot.email);
-  setFieldValue(periodValue, expiresAt ? formatDate(expiresAt) : 'No paid period yet');
+  setFieldValue(passwordValue, '••••••••');
   helperCopy.textContent =
     planLabel === 'Pro'
-      ? 'Your account is ready for YouTube access.'
-      : 'You are signed in, but YouTube remains locked until a Pro entitlement is issued.';
+      ? 'Your account is ready for YouTube access and web syncing.'
+      : youtubeEnabled
+        ? 'You are signed in and YouTube is enabled on this account.'
+        : 'You are signed in. Text pages are available, and YouTube unlocks once Pro is active.';
+
+  if (metaLink) {
+    metaLink.textContent = 'Sign out';
+    metaLink.href = '#';
+    metaLink.onclick = async (event) => {
+      event.preventDefault();
+      metaLink.textContent = 'Signing out...';
+
+      try {
+        await signOutUser();
+        clearExtensionAccount();
+        extensionSyncPromise = null;
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (error) {
+        console.error('[PageNav] Sign out failed.', error);
+        helperCopy.textContent = error.message || 'Sign out failed.';
+        metaLink.textContent = 'Sign out';
+      }
+    };
+  }
+
+  if (footLinkCopy) {
+    footLinkCopy.textContent = 'Membership status:';
+  }
+
+  if (footLinkAction) {
+    footLinkAction.textContent = `${planLabel}${youtubeEnabled ? ' • YouTube enabled' : ' • YouTube locked'}`;
+    footLinkAction.href = buildPricingUrl();
+    footLinkAction.onclick = null;
+  }
 
   void syncExtensionSession(planLabel)
     .catch((error) => {
@@ -175,24 +200,6 @@ function renderLoggedIn(snapshot) {
   }
   primaryAction.onclick = () => {
     window.location.href = buildPricingUrl();
-  };
-
-  secondaryAction.textContent = 'Sign out';
-  secondaryAction.href = '#';
-  secondaryAction.onclick = async (event) => {
-    event.preventDefault();
-    secondaryAction.textContent = 'Signing out...';
-
-    try {
-      await signOutUser();
-      clearExtensionAccount();
-      extensionSyncPromise = null;
-      window.history.replaceState({}, document.title, window.location.pathname);
-    } catch (error) {
-      console.error('[PageNav] Sign out failed.', error);
-      helperCopy.textContent = error.message || 'Sign out failed.';
-      secondaryAction.textContent = 'Sign out';
-    }
   };
 }
 
