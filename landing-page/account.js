@@ -1,16 +1,39 @@
 import { formatPlanLabel, getUserSnapshot, onSessionChanged, signOutUser } from './auth-client.js';
+import { clearCheckoutStatus, getCheckoutStatus, openBillingPortal } from './billing-client.js';
 import { clearExtensionAccount } from './extension-bridge.js';
-import { buildHomeUrl, buildLoginUrl } from './supabase-config.js';
+import { buildHomeUrl, buildLoginUrl, buildPricingUrl } from './supabase-config.js';
 
 const accountPage = document.getElementById('accountPage');
 const avatar = document.getElementById('accountAvatar');
 const name = document.getElementById('accountName');
 const email = document.getElementById('accountEmail');
+const notice = document.getElementById('accountNotice');
 const plan = document.getElementById('accountPlan');
 const youtube = document.getElementById('accountYoutube');
 const emailDetail = document.getElementById('accountEmailDetail');
 const periodEnd = document.getElementById('accountPeriodEnd');
+const billingButton = document.getElementById('billingButton');
 const signOutButton = document.getElementById('signOutButton');
+
+function renderCheckoutNotice() {
+  if (!notice) {
+    return;
+  }
+
+  const status = getCheckoutStatus();
+  if (!status) {
+    notice.hidden = true;
+    return;
+  }
+
+  notice.hidden = false;
+  notice.dataset.tone = status === 'success' ? 'success' : 'neutral';
+  notice.textContent =
+    status === 'success'
+      ? 'Payment complete. Your Pro access will appear as soon as Stripe finishes syncing.'
+      : 'Checkout was canceled. You can come back and upgrade any time.';
+  clearCheckoutStatus();
+}
 
 function formatDate(value) {
   if (!value) {
@@ -79,6 +102,31 @@ function renderSnapshot(snapshot) {
     periodEnd.textContent = formatDate(snapshot.entitlements?.current_period_end);
   }
 
+  if (billingButton) {
+    billingButton.hidden = false;
+    if (snapshot.entitlements?.plan === 'pro' && youtubeEnabled) {
+      billingButton.textContent = 'Manage billing';
+      billingButton.onclick = async () => {
+        billingButton.disabled = true;
+        billingButton.textContent = 'Opening...';
+
+        try {
+          await openBillingPortal();
+        } catch (error) {
+          console.error('[PageNav] Failed to open billing portal.', error);
+          billingButton.disabled = false;
+          billingButton.textContent = 'Manage billing';
+        }
+      };
+    } else {
+      billingButton.textContent = 'Upgrade to Pro';
+      billingButton.disabled = false;
+      billingButton.onclick = () => {
+        window.location.assign(buildPricingUrl());
+      };
+    }
+  }
+
   if (accountPage) {
     accountPage.dataset.state = 'ready';
   }
@@ -111,6 +159,7 @@ if (signOutButton) {
 }
 
 loadAccountPage();
+renderCheckoutNotice();
 
 onSessionChanged((snapshot) => {
   if (!snapshot) {

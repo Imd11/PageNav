@@ -14,6 +14,8 @@ const filesToCopy = [
   ['account.html', 'account.html'],
   ['auth-client.js', 'auth-client.js'],
   ['auth-ui.js', 'auth-ui.js'],
+  ['billing-client.js', 'billing-client.js'],
+  ['billing.js', 'billing.js'],
   ['extension-bridge.js', 'extension-bridge.js'],
   ['login.js', 'login.js'],
   ['account.js', 'account.js'],

@@ -659,6 +659,12 @@
       flex-shrink: 0;
     }
 
+    .install-btn[data-loading="true"] {
+      pointer-events: none;
+      opacity: 0.78;
+      cursor: progress;
+    }
+
     .install-btn-primary svg {
       width: 22px;
       height: 22px;
@@ -2006,7 +2012,7 @@
             <li data-i18n="priceFeatureMonthlyFlex">Cancel anytime while Pro is active</li>
           </ul>
           <div class="pricing-actions">
-            <a href="mailto:imd11@outlook.com?subject=PageNav%20Pro%20Monthly" class="install-btn install-btn-secondary">
+            <a href="/login" class="install-btn install-btn-secondary" data-billing-plan="monthly">
               <span data-i18n="planProCta">Get Pro Monthly</span>
             </a>
           </div>
@@ -2035,7 +2041,7 @@
             <li data-i18n="priceFeatureLongTermUse">Best for long-term learning, research, and high-frequency use</li>
           </ul>
           <div class="pricing-actions">
-            <a href="mailto:imd11@outlook.com?subject=PageNav%20Pro%20Yearly" class="install-btn install-btn-primary">
+            <a href="/login" class="install-btn install-btn-primary" data-billing-plan="yearly">
               <span data-i18n="planYearlyCta">Get Pro Yearly</span>
             </a>
           </div>
@@ -2574,6 +2580,7 @@
       });
     });
   </script>
+  <script type="module" src="./billing.js"></script>
   <script type="module" src="./auth-ui.js"></script>
 </body>
 </html>

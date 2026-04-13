@@ -17,6 +17,7 @@ import {
   signUpWithPassword,
   updateCurrentPassword,
 } from './auth-client.js';
+import { maybeStartPendingCheckout } from './billing-client.js';
 import { clearExtensionAccount, syncExtensionAccount } from './extension-bridge.js';
 
 const mode = document.body.dataset.mode === 'signup' ? 'signup' : 'login';
@@ -157,6 +158,15 @@ async function finishSignedInFlow() {
     await syncExtensionSession(planLabel);
   } catch (error) {
     console.error('[PageNav] Failed to sync extension session.', error);
+  }
+
+  try {
+    const startedCheckout = await maybeStartPendingCheckout();
+    if (startedCheckout) {
+      return;
+    }
+  } catch (error) {
+    console.error('[PageNav] Failed to start pending checkout.', error);
   }
 
   resetAuthUrl();
