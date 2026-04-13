@@ -244,5 +244,11 @@
   },
   "changelog130Item1": {
     "message": "고정 버튼을 추가해 사용자가 수동으로 해제할 때까지 아웃라인 사이드 패널을 계속 표시할 수 있습니다"
+  },
+  "changelog140Item1": {
+    "message": "YouTube 자막에서 내비게이션을 생성할 수 있습니다"
+  },
+  "changelog140Item2": {
+    "message": "아웃라인 위치 지정과 활성 섹션 추적 문제를 수정했습니다"
   }
 }

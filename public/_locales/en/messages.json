@@ -268,5 +268,11 @@
   },
   "changelog130Item1": {
     "message": "Added a pin button so the outline panel can stay visible until manually unpinned"
+  },
+  "changelog140Item1": {
+    "message": "Support navigation from YouTube transcripts"
+  },
+  "changelog140Item2": {
+    "message": "Fix outline positioning and active section tracking"
   }
 }

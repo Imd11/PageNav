@@ -267,6 +267,7 @@ export class PageNavRuntime {
   private currentMode: PageNavContentMode = 'outline';
   private currentItems: OutlineItem[] = [];
   private lastRenderedOutlineSignature: string | null = null;
+  private lastOutlineTrackerSignature: string | null = null;
   private lastTranscriptTrackerSignature: string | null = null;
 
   constructor() {
@@ -515,6 +516,7 @@ export class PageNavRuntime {
       }
 
       if (this.currentMode === 'transcript') {
+        this.lastOutlineTrackerSignature = null;
         this.tracker.destroy();
         const trackerSignature = this.buildTranscriptTrackerSignature(result.items);
         if (trackerSignature !== this.lastTranscriptTrackerSignature) {
@@ -528,10 +530,16 @@ export class PageNavRuntime {
 
       this.lastTranscriptTrackerSignature = null;
       this.transcriptTracker.destroy();
-      this.tracker.init(result.items, {
-        scrollContainerType: result.scrollContainerType,
-        scrollContainerSelector: result.scrollContainerSelector,
-      });
+      const trackerSignature = this.buildOutlineTrackerSignature(result);
+      if (trackerSignature !== this.lastOutlineTrackerSignature) {
+        this.tracker.init(result.items, {
+          scrollContainerType: result.scrollContainerType,
+          scrollContainerSelector: result.scrollContainerSelector,
+        });
+        this.lastOutlineTrackerSignature = trackerSignature;
+      } else {
+        this.tracker.updateCurrentPosition();
+      }
 
       setTimeout(() => {
         this.tracker.updateCurrentPosition();
@@ -654,8 +662,26 @@ export class PageNavRuntime {
       .join('|');
   }
 
+  private buildOutlineTrackerSignature(
+    result: Pick<
+      OutlineAnalysisResult,
+      'items' | 'scrollContainerType' | 'scrollContainerSelector'
+    >
+  ): string {
+    const itemSignature = result.items
+      .map((item) => [item.anchorId, item.level, item.index, item.text].join(':'))
+      .join('|');
+
+    return [
+      result.scrollContainerType || 'window',
+      result.scrollContainerSelector || 'none',
+      itemSignature,
+    ].join('::');
+  }
+
   private resetRenderCaches(): void {
     this.lastRenderedOutlineSignature = null;
+    this.lastOutlineTrackerSignature = null;
     this.lastTranscriptTrackerSignature = null;
   }
 

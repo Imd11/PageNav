@@ -256,5 +256,11 @@
   },
   "changelog130Item1": {
     "message": "Ajout d'un bouton d'épinglage pour garder le panneau latéral du plan visible jusqu'à ce qu'il soit détaché manuellement"
+  },
+  "changelog140Item1": {
+    "message": "Prise en charge de la navigation à partir des transcriptions YouTube"
+  },
+  "changelog140Item2": {
+    "message": "Correction du positionnement du plan et du suivi de la section active"
   }
 }

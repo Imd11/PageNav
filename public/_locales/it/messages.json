@@ -256,5 +256,11 @@
   },
   "changelog130Item1": {
     "message": "Aggiunto un pulsante per fissare il pannello laterale dell'indice e mantenerlo visibile finché non viene sbloccato manualmente"
+  },
+  "changelog140Item1": {
+    "message": "Supporto alla navigazione dalle trascrizioni di YouTube"
+  },
+  "changelog140Item2": {
+    "message": "Corretto il posizionamento dell’indice e il tracciamento della sezione attiva"
   }
 }

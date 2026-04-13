@@ -256,5 +256,11 @@
   },
   "changelog130Item1": {
     "message": "Eine Anheften-Schaltfläche hinzugefügt, damit das Outline-Seitenpanel sichtbar bleibt, bis es manuell gelöst wird"
+  },
+  "changelog140Item1": {
+    "message": "Navigation aus YouTube-Transkripten unterstützen"
+  },
+  "changelog140Item2": {
+    "message": "Probleme bei Gliederungspositionierung und Abschnittsverfolgung behoben"
   }
 }

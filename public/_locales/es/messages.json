@@ -256,5 +256,11 @@
   },
   "changelog130Item1": {
     "message": "Se agregó un botón para fijar el panel lateral del esquema y mantenerlo visible hasta desfijarlo manualmente"
+  },
+  "changelog140Item1": {
+    "message": "Compatibilidad con navegación a partir de transcripciones de YouTube"
+  },
+  "changelog140Item2": {
+    "message": "Se corrigieron el posicionamiento del esquema y el seguimiento de la sección activa"
   }
 }

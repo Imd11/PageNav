@@ -268,5 +268,11 @@
   },
   "changelog130Item1": {
     "message": "新增固定按钮，可让目录侧边面板保持显示，直到用户手动取消固定"
+  },
+  "changelog140Item1": {
+    "message": "支持根据 YouTube 字幕生成导航"
+  },
+  "changelog140Item2": {
+    "message": "修复目录定位与当前章节高亮跟踪问题"
   }
 }

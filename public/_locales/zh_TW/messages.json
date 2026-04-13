@@ -244,5 +244,11 @@
   },
   "changelog130Item1": {
     "message": "新增固定按鈕，可讓目錄側邊面板保持顯示，直到使用者手動取消固定"
+  },
+  "changelog140Item1": {
+    "message": "支援根據 YouTube 字幕產生導覽"
+  },
+  "changelog140Item2": {
+    "message": "修正目錄定位與目前章節高亮追蹤問題"
   }
 }
