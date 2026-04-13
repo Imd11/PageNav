@@ -434,6 +434,21 @@ export class UIShell {
         transform: translateX(-1px);
       }
 
+      .${PREFIX}-panel.suppress-hover .${PREFIX}-outline-item:hover {
+        background: transparent;
+        color: var(--${PREFIX}-muted);
+        transform: none;
+      }
+
+      .${PREFIX}-panel.suppress-hover .${PREFIX}-outline-item.active:hover {
+        background: var(--${PREFIX}-active-bg);
+        color: var(--${PREFIX}-title);
+      }
+
+      .${PREFIX}-panel.suppress-hover .${PREFIX}-outline-item.active:hover .${PREFIX}-outline-item-time {
+        color: inherit;
+      }
+
       .${PREFIX}-outline-item.active {
         background: var(--${PREFIX}-active-bg);
         color: var(--${PREFIX}-title);
@@ -698,6 +713,12 @@ export class UIShell {
 
     panel.addEventListener('mouseleave', handleMouseLeave);
 
+    panel.addEventListener('mousemove', () => {
+      if (panelEl.classList.contains('suppress-hover')) {
+        panelEl.classList.remove('suppress-hover');
+      }
+    });
+
     panel.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
       const languageControl = target.closest(`.${PREFIX}-language-control`);
@@ -745,6 +766,7 @@ export class UIShell {
       const item = target.closest(`.${PREFIX}-outline-item`);
       const anchorId = item?.getAttribute('data-anchor');
       if (anchorId) {
+        panelEl.classList.add('suppress-hover');
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
         this.outlineClickHandler?.(anchorId);
