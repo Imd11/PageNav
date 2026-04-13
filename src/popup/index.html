@@ -106,6 +106,29 @@
       margin-bottom: 14px;
     }
 
+    .hero-home-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .hero-home-link:hover .title {
+      opacity: 0.92;
+    }
+
+    .hero-home-link:focus-visible {
+      outline: 2px solid var(--popup-accent);
+      outline-offset: 6px;
+      border-radius: 14px;
+    }
+
     .logo {
       width: 38px;
       height: 38px;
@@ -391,16 +414,18 @@
   </style>
 </head>
 <body data-theme="paper">
-  <div class="panel">
+    <div class="panel">
     <div class="hero">
       <div class="hero-top">
-        <div class="logo">
-          <img src="/assets/icon128.png" alt="PageNav logo" data-i18n-alt="popupLogoAlt">
-        </div>
-        <div class="hero-copy">
-          <div class="title" data-i18n="popupHeroTitle">页面目录</div>
-          <div class="subtitle" data-i18n="popupHeroSubtitle">把当前网页变成可导航的阅读界面</div>
-        </div>
+        <button type="button" class="hero-home-link" id="heroHomeButton" aria-label="Open PageNav website">
+          <div class="logo">
+            <img src="/assets/icon128.png" alt="PageNav logo" data-i18n-alt="popupLogoAlt">
+          </div>
+          <div class="hero-copy">
+            <div class="title" data-i18n="popupHeroTitle">页面目录</div>
+            <div class="subtitle" data-i18n="popupHeroSubtitle">把当前网页变成可导航的阅读界面</div>
+          </div>
+        </button>
       </div>
 
       <div class="status-card">

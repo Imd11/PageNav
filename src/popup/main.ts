@@ -27,6 +27,7 @@ const themeGrid = document.getElementById('themeGrid') as HTMLDivElement;
 const planNameEl = document.getElementById('planName') as HTMLDivElement;
 const planMetaEl = document.getElementById('planMeta') as HTMLDivElement;
 const planActionButtonEl = document.getElementById('planActionButton') as HTMLButtonElement;
+const heroHomeButtonEl = document.getElementById('heroHomeButton') as HTMLButtonElement;
 
 localizeDocument();
 
@@ -134,7 +135,7 @@ function resolvePlanState(snapshot: MembershipSnapshot): PopupPlanState {
       name: 'Pro',
       meta: '',
       actionLabel: 'Manage',
-      actionUrl: PAGE_URLS.LOGIN,
+      actionUrl: PAGE_URLS.ACCOUNT,
     };
   }
 
@@ -224,6 +225,11 @@ function bindEvents(): void {
 
   planActionButtonEl.addEventListener('click', () => {
     void chrome.tabs.create({ url: currentPlanState.actionUrl });
+    window.close();
+  });
+
+  heroHomeButtonEl.addEventListener('click', () => {
+    void chrome.tabs.create({ url: PAGE_URLS.HOME });
     window.close();
   });
 }
