@@ -43,7 +43,7 @@ export class ScrollTracker {
   private bindPositionTracking(): void {
     this.scrollHandler = () => {
       if (this.navigationLockAnchorId) {
-        if (this.hasReachedNavigationTarget(this.navigationLockAnchorId)) {
+        if (this.isNavigationTargetCurrent(this.navigationLockAnchorId)) {
           this.releaseNavigationLock();
         }
         return;
@@ -173,37 +173,9 @@ export class ScrollTracker {
       return;
     }
 
-    const activationLine = this.getActivationLine();
-    let lastPassedItem: OutlineItem | null = null;
-    let nextUpcomingItem: OutlineItem | null = null;
-
-    for (const item of this.items) {
-      const element = this.getElementByAnchor(item.anchorId);
-      if (!element) continue;
-
-      const rect = element.getBoundingClientRect();
-      if (rect.top <= activationLine) {
-        lastPassedItem = item;
-        continue;
-      }
-
-      if (!nextUpcomingItem && rect.bottom > activationLine) {
-        nextUpcomingItem = item;
-      }
-    }
-
-    if (lastPassedItem) {
-      this.setCurrentItem(lastPassedItem);
-      return;
-    }
-
-    if (nextUpcomingItem) {
-      this.setCurrentItem(nextUpcomingItem);
-      return;
-    }
-
-    if (this.items.length > 0) {
-      this.setCurrentItem(this.items[this.items.length - 1]);
+    const currentItem = this.getCurrentItemAtPosition();
+    if (currentItem) {
+      this.setCurrentItem(currentItem);
     }
   }
 
@@ -282,7 +254,7 @@ export class ScrollTracker {
         return;
       }
 
-      if (this.hasReachedNavigationTarget(this.navigationLockAnchorId)) {
+      if (this.isNavigationTargetCurrent(this.navigationLockAnchorId)) {
         this.releaseNavigationLock();
         return;
       }
@@ -313,20 +285,44 @@ export class ScrollTracker {
     return Math.min(bounds.top + SCROLL_CONFIG.TOP_OFFSET, bounds.bottom - 24);
   }
 
-  private hasReachedNavigationTarget(anchorId: string): boolean {
-    const element = this.getElementByAnchor(anchorId);
-    if (!element) {
+  private getCurrentItemAtPosition(): OutlineItem | null {
+    const activationLine = this.getActivationLine();
+    let lastPassedItem: OutlineItem | null = null;
+    let nextUpcomingItem: OutlineItem | null = null;
+
+    for (const item of this.items) {
+      const element = this.getElementByAnchor(item.anchorId);
+      if (!element) continue;
+
+      const rect = element.getBoundingClientRect();
+      if (rect.top <= activationLine) {
+        lastPassedItem = item;
+        continue;
+      }
+
+      if (!nextUpcomingItem && rect.bottom > activationLine) {
+        nextUpcomingItem = item;
+      }
+    }
+
+    if (lastPassedItem) {
+      return lastPassedItem;
+    }
+
+    if (nextUpcomingItem) {
+      return nextUpcomingItem;
+    }
+
+    return this.items.length > 0 ? this.items[this.items.length - 1] : null;
+  }
+
+  private isNavigationTargetCurrent(anchorId: string): boolean {
+    const currentItem = this.getCurrentItemAtPosition();
+    if (!currentItem) {
       return true;
     }
 
-    const rect = element.getBoundingClientRect();
-    const activationLine = this.getActivationLine();
-    const tolerance = 18;
-
-    return (
-      Math.abs(rect.top - activationLine) <= tolerance ||
-      (rect.top <= activationLine && rect.bottom >= activationLine)
-    );
+    return currentItem.anchorId === anchorId;
   }
 
   private resolveScrollRoot(
