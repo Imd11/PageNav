@@ -75,8 +75,8 @@ function renderLoggedOut() {
   accountButton.dataset.state = 'logged-out';
   accountButton.title = 'Log in';
   accountLabel.textContent = 'Log in';
-  accountSubLabel.textContent = 'Google account';
-  renderAvatarContent({ fallbackText: '→' });
+  accountSubLabel.textContent = '';
+  renderAvatarContent({ fallbackText: '' });
   accountButton.onclick = () => {
     window.location.href = buildLoginUrl();
   };

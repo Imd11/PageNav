@@ -323,6 +323,14 @@
       display: none;
     }
 
+    .nav-account[data-state="logged-out"] {
+      padding-inline: 0.9rem;
+    }
+
+    .nav-account[data-state="logged-out"] .nav-account-copy {
+      display: block;
+    }
+
     .nav-account-label {
       font-size: 0.78rem;
       font-weight: 700;
@@ -371,6 +379,11 @@
 
     .nav-account[data-state="logged-out"] .nav-account-avatar {
       font-size: 0.88rem;
+    }
+
+    .nav-account[data-state="logged-out"] .nav-account-sublabel,
+    .nav-account[data-state="logged-out"] .nav-account-avatar {
+      display: none;
     }
 
     .nav-account-menu {
