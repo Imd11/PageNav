@@ -17,7 +17,7 @@ export const TRIAL_CONFIG = {
 
 export const PAGE_URLS = {
   HOME: 'https://pagenav.aixien.com',
-  LOGIN: 'https://pagenav.aixien.com/login.html',
+  LOGIN: 'https://pagenav.aixien.com/login',
 };
 
 export const LANDING_PAGE_ORIGINS = [

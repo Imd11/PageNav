@@ -3,6 +3,7 @@ import {
   getUserSnapshot,
   onSessionChanged
 } from './auth-client.js';
+import { buildLoginUrl } from './supabase-config.js';
 
 const accountButton = document.getElementById('accountButton');
 const accountLabel = document.getElementById('accountLabel');
@@ -14,7 +15,7 @@ function renderLoggedOut() {
     return;
   }
 
-  accountButton.href = './login.html';
+  accountButton.href = buildLoginUrl();
   accountButton.dataset.state = 'logged-out';
   accountLabel.textContent = 'Log in';
   accountSubLabel.textContent = 'Google account';
@@ -28,7 +29,7 @@ function renderLoggedIn(snapshot) {
 
   const planLabel = formatPlanLabel(snapshot.entitlements?.plan);
 
-  accountButton.href = './login.html';
+  accountButton.href = buildLoginUrl();
   accountButton.dataset.state = 'logged-in';
   accountLabel.textContent = snapshot.displayName;
   accountSubLabel.textContent = `${planLabel} account`;

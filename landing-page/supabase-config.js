@@ -4,6 +4,21 @@ export const SUPABASE_PUBLISHABLE_KEY =
 
 export const AUTH_STORAGE_KEY = 'pagenav-web-auth';
 
+function isLocalDevelopmentHost() {
+  return ['localhost', '127.0.0.1'].includes(window.location.hostname);
+}
+
 export function buildLoginUrl() {
-  return new URL('./login.html', window.location.href).toString();
+  const loginPath = isLocalDevelopmentHost() ? '/login.html' : '/login';
+  return new URL(loginPath, window.location.origin).toString();
+}
+
+export function buildHomeUrl() {
+  return new URL('/', window.location.origin).toString();
+}
+
+export function buildPricingUrl() {
+  const homeUrl = new URL(buildHomeUrl());
+  homeUrl.hash = 'price';
+  return homeUrl.toString();
 }

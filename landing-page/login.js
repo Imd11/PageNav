@@ -1,4 +1,8 @@
 import {
+  buildHomeUrl,
+  buildPricingUrl
+} from './supabase-config.js';
+import {
   formatPlanLabel,
   getSession,
   getUserSnapshot,
@@ -18,6 +22,11 @@ const periodValue = document.getElementById('periodValue');
 const primaryAction = document.getElementById('primaryAction');
 const secondaryAction = document.getElementById('secondaryAction');
 const helperCopy = document.getElementById('helperCopy');
+const arrivedFromAuthCallback =
+  window.location.hash.includes('access_token=') || window.location.search.includes('code=');
+
+let extensionSyncPromise = null;
+let authRedirectHandled = false;
 
 function formatDate(value) {
   if (!value) {
@@ -64,8 +73,53 @@ function renderLoggedOut() {
   };
 
   secondaryAction.textContent = 'Back to home';
-  secondaryAction.href = './index.html';
+  secondaryAction.href = buildHomeUrl();
   secondaryAction.onclick = null;
+}
+
+async function syncExtensionSession(planLabel) {
+  if (!extensionSyncPromise) {
+    extensionSyncPromise = getSession()
+      .then((session) => {
+        if (!session?.access_token) {
+          return false;
+        }
+
+        return syncExtensionAccount(session.access_token);
+      })
+      .catch((error) => {
+        extensionSyncPromise = null;
+        throw error;
+      });
+  }
+
+  const didSync = await extensionSyncPromise;
+  if (didSync) {
+    helperCopy.textContent =
+      planLabel === 'Pro'
+        ? 'Your account is ready for YouTube access and has been synced to this browser extension.'
+        : 'You are signed in. This browser extension has been linked, but YouTube stays locked until a Pro entitlement is issued.';
+  }
+
+  return didSync;
+}
+
+async function maybeRedirectAfterAuth(planLabel) {
+  if (!arrivedFromAuthCallback || authRedirectHandled) {
+    return;
+  }
+
+  authRedirectHandled = true;
+  helperCopy.textContent = 'Account connected. Redirecting to home...';
+
+  try {
+    await syncExtensionSession(planLabel);
+  } catch (error) {
+    console.error('[PageNav] Extension sync failed during auth redirect.', error);
+  }
+
+  window.history.replaceState({}, document.title, window.location.pathname);
+  window.location.replace(buildHomeUrl());
 }
 
 function renderLoggedIn(snapshot) {
@@ -86,32 +140,17 @@ function renderLoggedIn(snapshot) {
       ? 'Your account is ready for YouTube access.'
       : 'You are signed in, but YouTube remains locked until a Pro entitlement is issued.';
 
-  void getSession()
-    .then((session) => {
-      if (!session?.access_token) {
-        return false;
-      }
-
-      return syncExtensionAccount(session.access_token);
-    })
-    .then((didSync) => {
-      if (!didSync) {
-        return;
-      }
-
-      helperCopy.textContent =
-        planLabel === 'Pro'
-          ? 'Your account is ready for YouTube access and has been synced to this browser extension.'
-          : 'You are signed in. This browser extension has been linked, but YouTube stays locked until a Pro entitlement is issued.';
-    })
+  void syncExtensionSession(planLabel)
     .catch((error) => {
       console.error('[PageNav] Extension sync failed.', error);
     });
 
+  void maybeRedirectAfterAuth(planLabel);
+
   primaryAction.textContent = planLabel === 'Pro' ? 'Manage from home' : 'Upgrade to Pro';
   primaryAction.disabled = false;
   primaryAction.onclick = () => {
-    window.location.href = './index.html#price';
+    window.location.href = buildPricingUrl();
   };
 
   secondaryAction.textContent = 'Sign out';
@@ -151,7 +190,7 @@ async function syncPageState() {
 async function initLoginPage() {
   await syncPageState();
 
-  if (window.location.hash.includes('access_token') || window.location.search.includes('code=')) {
+  if (!arrivedFromAuthCallback && (window.location.hash.includes('access_token') || window.location.search.includes('code='))) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 

@@ -6,24 +6,31 @@
   <title>PageNav Account</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
     }
 
     :root {
-      --bg: #f5efe6;
-      --panel: rgba(255, 250, 244, 0.8);
-      --panel-strong: rgba(255, 252, 247, 0.92);
-      --border: rgba(112, 89, 67, 0.16);
-      --text: #241c17;
-      --muted: rgba(92, 75, 58, 0.78);
-      --accent: #2f241d;
-      --accent-soft: rgba(111, 87, 63, 0.12);
-      --success: #2f7d57;
-      --shadow: 0 28px 80px rgba(58, 40, 26, 0.14);
+      --bg-deep: #111827;
+      --bg-panel: #ffffff;
+      --bg-soft: #f3f4f6;
+      --bg-tint: #eef2ff;
+      --text: #111827;
+      --muted: #667085;
+      --muted-strong: #475467;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.14);
+      --accent: #365df5;
+      --accent-deep: #2136b5;
+      --accent-soft: rgba(54, 93, 245, 0.12);
+      --success: #0f9f6e;
+      --success-soft: rgba(15, 159, 110, 0.12);
+      --shadow-page: 0 32px 90px rgba(9, 14, 28, 0.18);
+      --shadow-card: 0 22px 54px rgba(17, 24, 39, 0.1);
       --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: 'Instrument Serif', Georgia, serif;
     }
 
     body {
@@ -32,19 +39,53 @@
       font-family: var(--font-body);
       color: var(--text);
       background:
-        radial-gradient(circle at top, rgba(255, 255, 255, 0.88), transparent 30%),
-        radial-gradient(circle at 18% 18%, rgba(255, 247, 235, 0.72), transparent 22%),
-        radial-gradient(circle at 82% 14%, rgba(228, 200, 169, 0.24), transparent 24%),
-        linear-gradient(180deg, #fcf8f2 0%, var(--bg) 100%);
+        radial-gradient(circle at 15% 15%, rgba(54, 93, 245, 0.2), transparent 26%),
+        radial-gradient(circle at 82% 12%, rgba(15, 159, 110, 0.16), transparent 18%),
+        linear-gradient(135deg, #ecf2ff 0%, #f9fafb 45%, #eef4ff 100%);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
     }
 
     .shell {
-      width: min(100%, 1100px);
-      margin: 0 auto;
-      padding: 24px 20px 64px;
+      width: min(1240px, 100%);
+      display: grid;
+      grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
+      overflow: hidden;
+      border-radius: 32px;
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: var(--shadow-page);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
     }
 
-    .topbar {
+    .auth-pane {
+      padding: 30px 30px 28px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.98)),
+        var(--bg-panel);
+      border-right: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    .visual-pane {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.32), transparent 28%),
+        linear-gradient(150deg, #0f172a 0%, #182648 40%, #2745a5 100%);
+      color: #f8fbff;
+      padding: 36px;
+      min-height: 820px;
+    }
+
+    .brand-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -56,65 +97,53 @@
       display: inline-flex;
       align-items: center;
       gap: 12px;
-      color: inherit;
       text-decoration: none;
+      color: inherit;
       font-weight: 700;
-      font-size: 20px;
+      font-size: 19px;
+      letter-spacing: -0.02em;
     }
 
     .brand svg {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      box-shadow: 0 14px 28px rgba(67, 47, 31, 0.14);
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      box-shadow: 0 12px 28px rgba(54, 93, 245, 0.22);
     }
 
     .home-link {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 12px 16px;
-      border: 1px solid var(--border);
+      justify-content: center;
+      min-height: 42px;
+      padding: 0 16px;
       border-radius: 999px;
-      color: var(--text);
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted-strong);
       text-decoration: none;
-      background: rgba(255, 252, 247, 0.7);
+      font-size: 14px;
+      font-weight: 600;
+      transition: border-color 0.2s ease, transform 0.2s ease;
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
-      gap: 24px;
-    }
-
-    .panel {
-      border: 1px solid rgba(255, 255, 255, 0.32);
-      border-radius: 28px;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.14)),
-        var(--panel);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-    }
-
-    .hero-panel {
-      padding: 36px;
+    .home-link:hover {
+      transform: translateY(-1px);
+      border-color: var(--line-strong);
     }
 
     .eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 18px;
-      padding: 8px 12px;
+      min-height: 32px;
+      padding: 0 12px;
       border-radius: 999px;
-      border: 1px solid rgba(112, 89, 67, 0.12);
-      background: rgba(255, 252, 247, 0.74);
-      color: var(--muted);
+      background: var(--accent-soft);
+      color: var(--accent-deep);
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
     }
 
@@ -122,86 +151,120 @@
       width: 8px;
       height: 8px;
       border-radius: 999px;
-      background: linear-gradient(180deg, #a68a73, #5a4430);
+      background: linear-gradient(180deg, #5174ff, #2848d8);
+      box-shadow: 0 0 0 5px rgba(54, 93, 245, 0.14);
     }
 
-    h1 {
-      margin: 0 0 14px;
-      font-size: clamp(40px, 6vw, 60px);
-      line-height: 0.98;
-      letter-spacing: -0.04em;
+    .headline {
+      margin: 24px 0 10px;
+      font-size: 50px;
+      line-height: 0.96;
+      letter-spacing: -0.05em;
     }
 
-    .subtitle {
-      margin: 0;
-      max-width: 34rem;
+    .headline em {
+      display: inline-block;
+      margin-left: 4px;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--accent-deep);
+    }
+
+    .intro {
+      margin: 0 0 28px;
       color: var(--muted);
-      font-size: 16px;
-      line-height: 1.8;
+      font-size: 15px;
+      line-height: 1.75;
     }
 
-    .meta-list {
-      display: grid;
-      gap: 14px;
-      margin-top: 34px;
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: #ffffff;
+      box-shadow: var(--shadow-card);
     }
 
-    .meta-item {
-      display: grid;
-      gap: 4px;
-      padding: 18px 18px 16px;
-      border: 1px solid rgba(112, 89, 67, 0.1);
-      border-radius: 18px;
-      background: rgba(255, 252, 247, 0.6);
-    }
-
-    .meta-label {
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .meta-value {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .status-panel {
-      padding: 28px;
+    .status-card {
+      padding: 24px;
     }
 
     .status-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
+      min-height: 32px;
+      padding: 0 12px;
       border-radius: 999px;
-      background: rgba(47, 125, 87, 0.12);
+      background: var(--success-soft);
       color: var(--success);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .status-badge::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 4px rgba(15, 159, 110, 0.16);
     }
 
     .status-title {
-      margin: 18px 0 10px;
+      margin: 18px 0 8px;
       font-size: 32px;
-      line-height: 1.05;
+      line-height: 1.02;
       letter-spacing: -0.04em;
     }
 
     .status-copy {
       margin: 0;
       color: var(--muted);
+      font-size: 14px;
       line-height: 1.75;
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .detail {
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--bg-soft);
+      border: 1px solid rgba(15, 23, 42, 0.05);
+    }
+
+    .detail-label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .detail-value {
+      display: block;
+      font-size: 17px;
+      line-height: 1.3;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      word-break: break-word;
     }
 
     .actions {
       display: grid;
       gap: 12px;
-      margin-top: 28px;
+      margin-top: 22px;
     }
 
     .button,
@@ -209,138 +272,826 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 54px;
+      width: 100%;
+      min-height: 56px;
       padding: 0 18px;
       border-radius: 18px;
-      text-decoration: none;
-      font-weight: 700;
       font-size: 15px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
       cursor: pointer;
     }
 
     .button {
       border: none;
-      color: #faf5ef;
-      background: linear-gradient(180deg, rgba(73, 57, 45, 0.98), rgba(39, 30, 25, 0.98));
-      box-shadow: 0 22px 34px rgba(50, 36, 25, 0.2);
+      color: #ffffff;
+      background: linear-gradient(180deg, #4668ff 0%, #2e4ee7 100%);
+      box-shadow: 0 18px 32px rgba(54, 93, 245, 0.28);
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 24px 38px rgba(54, 93, 245, 0.32);
     }
 
     .button-secondary {
-      border: 1px solid var(--border);
-      color: var(--text);
-      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted-strong);
     }
 
-    .button:hover,
     .button-secondary:hover {
       transform: translateY(-1px);
+      border-color: var(--line-strong);
     }
 
     .helper {
-      margin-top: 18px;
+      margin: 18px 0 0;
       color: var(--muted);
+      font-size: 13px;
       line-height: 1.7;
-      font-size: 14px;
     }
 
-    @media (max-width: 900px) {
-      .grid {
+    .mini-note {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-top: 20px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
+      border: 1px solid rgba(54, 93, 245, 0.12);
+      color: var(--muted-strong);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .mini-note-icon {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(54, 93, 245, 0.12);
+      color: var(--accent-deep);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .visual-glow,
+    .visual-glow-2 {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(40px);
+      pointer-events: none;
+    }
+
+    .visual-glow {
+      top: 10%;
+      right: 14%;
+      width: 220px;
+      height: 220px;
+      background: rgba(123, 162, 255, 0.28);
+    }
+
+    .visual-glow-2 {
+      left: -10%;
+      bottom: -2%;
+      width: 280px;
+      height: 280px;
+      background: rgba(67, 219, 211, 0.14);
+    }
+
+    .visual-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+
+    .visual-copy {
+      max-width: 480px;
+    }
+
+    .visual-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .visual-title {
+      margin: 22px 0 12px;
+      font-size: clamp(48px, 5vw, 72px);
+      line-height: 0.92;
+      letter-spacing: -0.06em;
+    }
+
+    .visual-title em {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 400;
+      color: #8cd9ff;
+    }
+
+    .visual-desc {
+      margin: 0;
+      max-width: 480px;
+      color: rgba(233, 240, 255, 0.78);
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    .feature-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .feature-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(248, 251, 255, 0.9);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .feature-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #7ed0ff;
+      box-shadow: 0 0 0 4px rgba(126, 208, 255, 0.14);
+    }
+
+    .showcase {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 22px;
+      align-items: end;
+    }
+
+    .browser-card,
+    .phone-card,
+    .floating-card {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)),
+        rgba(15, 23, 42, 0.36);
+      box-shadow: 0 26px 60px rgba(10, 18, 36, 0.24);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .browser-card {
+      position: relative;
+      padding: 16px;
+      border-radius: 28px;
+      min-height: 470px;
+    }
+
+    .browser-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .browser-dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .browser-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .browser-dots span:first-child {
+      background: #8cd9ff;
+    }
+
+    .browser-url {
+      min-width: 0;
+      flex: 1;
+      min-height: 36px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.6);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 600;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .browser-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 220px;
+      gap: 14px;
+      min-height: 390px;
+    }
+
+    .article-card,
+    .sidebar-card {
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.94);
+      overflow: hidden;
+    }
+
+    .article-card {
+      padding: 22px;
+    }
+
+    .article-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(54, 93, 245, 0.08);
+      color: #3559ec;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .article-title {
+      margin: 14px 0 10px;
+      font-size: 30px;
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      color: #111827;
+    }
+
+    .article-subtitle {
+      margin: 0 0 18px;
+      color: #667085;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .paragraph {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .paragraph span {
+      display: block;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(102, 112, 133, 0.22), rgba(102, 112, 133, 0.08));
+    }
+
+    .paragraph span:nth-child(1) { width: 92%; }
+    .paragraph span:nth-child(2) { width: 100%; }
+    .paragraph span:nth-child(3) { width: 88%; }
+    .paragraph span:nth-child(4) { width: 75%; }
+
+    .section-block {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 18px;
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    .section-block h4 {
+      margin: 0 0 12px;
+      color: #111827;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .section-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #475467;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .section-row::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(54, 93, 245, 0.24);
+      flex-shrink: 0;
+    }
+
+    .sidebar-card {
+      padding: 16px;
+      background: rgba(243, 244, 246, 0.92);
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .sidebar-title {
+      color: #111827;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .sidebar-badge {
+      min-height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(54, 93, 245, 0.12);
+      color: #365df5;
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sidebar-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .sidebar-item {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    .sidebar-item.active {
+      background: linear-gradient(180deg, rgba(54, 93, 245, 0.14), rgba(54, 93, 245, 0.06));
+      border-color: rgba(54, 93, 245, 0.16);
+    }
+
+    .sidebar-time {
+      display: block;
+      margin-bottom: 6px;
+      color: #365df5;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .sidebar-copy {
+      display: block;
+      color: #475467;
+      font-size: 13px;
+      line-height: 1.55;
+      font-weight: 600;
+    }
+
+    .right-stack {
+      position: relative;
+      min-height: 470px;
+    }
+
+    .phone-card {
+      position: absolute;
+      right: 0;
+      top: 26px;
+      width: 250px;
+      padding: 16px;
+      border-radius: 30px;
+    }
+
+    .phone-screen {
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.98);
+      padding: 16px;
+      min-height: 420px;
+      color: #111827;
+    }
+
+    .phone-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .phone-heading {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .phone-chip {
+      min-height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(15, 159, 110, 0.1);
+      color: #0f9f6e;
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .phone-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .phone-item {
+      padding: 14px;
+      border-radius: 18px;
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.05);
+    }
+
+    .phone-item strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 13px;
+      color: #111827;
+    }
+
+    .phone-item span {
+      display: block;
+      color: #667085;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .floating-card {
+      position: absolute;
+      left: 24px;
+      bottom: 26px;
+      width: 250px;
+      padding: 18px;
+      border-radius: 22px;
+    }
+
+    .floating-label {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(140, 217, 255, 0.12);
+      color: #a6e7ff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .floating-title {
+      margin: 14px 0 8px;
+      font-size: 22px;
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+    }
+
+    .floating-copy {
+      margin: 0;
+      color: rgba(233, 240, 255, 0.76);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .floating-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .floating-stat {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .floating-stat strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 16px;
+      letter-spacing: -0.03em;
+    }
+
+    .floating-stat span {
+      display: block;
+      color: rgba(233, 240, 255, 0.7);
+      font-size: 11px;
+      line-height: 1.5;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    @media (max-width: 1080px) {
+      .shell {
         grid-template-columns: 1fr;
       }
 
-      .hero-panel,
-      .status-panel {
-        padding: 24px;
+      .visual-pane {
+        min-height: auto;
+      }
+
+      .showcase {
+        grid-template-columns: 1fr;
+      }
+
+      .right-stack {
+        min-height: 560px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        padding: 14px;
+      }
+
+      .auth-pane,
+      .visual-pane {
+        padding: 22px;
+      }
+
+      .brand-row {
+        margin-bottom: 32px;
+      }
+
+      .headline {
+        font-size: 42px;
+      }
+
+      .details-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .browser-body {
+        grid-template-columns: 1fr;
+      }
+
+      .right-stack {
+        min-height: auto;
+        display: grid;
+        gap: 18px;
+      }
+
+      .phone-card,
+      .floating-card {
+        position: static;
+        width: 100%;
       }
     }
   </style>
 </head>
 <body>
-  <main class="shell">
-    <div class="topbar">
-      <a class="brand" href="./index.html">
-        <svg viewBox="0 0 32 32" fill="none">
-          <defs>
-            <linearGradient id="lg-login" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#BC53D5"/>
-              <stop offset="0.55" stop-color="#6297E1"/>
-              <stop offset="1" stop-color="#47D9D3"/>
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="8" fill="url(#lg-login)"/>
-          <rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="#FAF9F7"/>
-          <rect x="10.4" y="8.5" width="14.6" height="2.9" rx="1.45" fill="url(#lg-login)"/>
-          <rect x="14.3" y="15.1" width="10.7" height="2.9" rx="1.45" fill="url(#lg-login)"/>
-          <rect x="17.5" y="21.5" width="7.5" height="2.9" rx="1.45" fill="url(#lg-login)"/>
-        </svg>
-        <span>PageNav</span>
-      </a>
-      <a class="home-link" href="./index.html">Back to home</a>
-    </div>
+  <main class="page">
+    <div class="shell">
+      <section class="auth-pane">
+        <div class="brand-row">
+          <a class="brand" href="/" aria-label="PageNav home">
+            <svg viewBox="0 0 32 32" fill="none">
+              <defs>
+                <linearGradient id="lg-login" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#BC53D5"/>
+                  <stop offset="0.55" stop-color="#6297E1"/>
+                  <stop offset="1" stop-color="#47D9D3"/>
+                </linearGradient>
+              </defs>
+              <rect width="32" height="32" rx="8" fill="url(#lg-login)"/>
+              <rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="#FAF9F7"/>
+              <rect x="10.4" y="8.5" width="14.6" height="2.9" rx="1.45" fill="url(#lg-login)"/>
+              <rect x="14.3" y="15.1" width="10.7" height="2.9" rx="1.45" fill="url(#lg-login)"/>
+              <rect x="17.5" y="21.5" width="7.5" height="2.9" rx="1.45" fill="url(#lg-login)"/>
+            </svg>
+            <span>PageNav</span>
+          </a>
+          <a class="home-link" href="/">Back to home</a>
+        </div>
 
-    <div class="grid">
-      <section class="panel hero-panel">
         <div class="eyebrow">
           <span class="eyebrow-dot"></span>
           <span>Account access</span>
         </div>
-        <h1>One account for your Pro access.</h1>
-        <p class="subtitle">
-          Keep the extension lightweight. Handle sign-in here, keep membership here, and let PageNav read one clean source of truth for YouTube access.
+        <h1 class="headline">Sign in to <em>sync</em> your account.</h1>
+        <p class="intro">
+          Connect PageNav membership to this browser. Text pages stay free. YouTube access follows your Pro entitlement and syncs into the extension automatically.
         </p>
 
-        <div class="meta-list">
-          <div class="meta-item">
-            <span class="meta-label">Membership source</span>
-            <span class="meta-value">Supabase Auth + entitlements</span>
+        <section class="card status-card">
+          <div class="status-badge" id="statusBadge">Checking session</div>
+          <h2 class="status-title" id="authTitle">Loading account state...</h2>
+          <p class="status-copy" id="authSubtitle">
+            PageNav is reading your Supabase session and membership record.
+          </p>
+
+          <div class="details-grid">
+            <div class="detail">
+              <span class="detail-label">Plan</span>
+              <span class="detail-value" id="planValue">...</span>
+            </div>
+            <div class="detail">
+              <span class="detail-label">YouTube access</span>
+              <span class="detail-value" id="youtubeValue">...</span>
+            </div>
+            <div class="detail">
+              <span class="detail-label">Email</span>
+              <span class="detail-value" id="emailValue">...</span>
+            </div>
+            <div class="detail">
+              <span class="detail-label">Period end</span>
+              <span class="detail-value" id="periodValue">...</span>
+            </div>
           </div>
-          <div class="meta-item">
-            <span class="meta-label">Free tier</span>
-            <span class="meta-value">Normal text pages stay free</span>
+
+          <div class="actions">
+            <button class="button" id="primaryAction" type="button">Continue with Google</button>
+            <a class="button-secondary" id="secondaryAction" href="/">Back to home</a>
           </div>
-          <div class="meta-item">
-            <span class="meta-label">Paid unlock</span>
-            <span class="meta-value">YouTube access follows Pro</span>
-          </div>
+
+          <p class="helper" id="helperCopy">
+            Once you connect your Google account, this browser extension can read the same membership state.
+          </p>
+        </section>
+
+        <div class="mini-note">
+          <span class="mini-note-icon">i</span>
+          <span>
+            PageNav keeps account management on the web, while the extension stays focused on reading and navigation.
+          </span>
         </div>
       </section>
 
-      <aside class="panel status-panel">
-        <div class="status-badge" id="statusBadge">Checking session</div>
-        <h2 class="status-title" id="authTitle">Loading account state...</h2>
-        <p class="status-copy" id="authSubtitle">
-          PageNav is reading your Supabase session and membership record.
-        </p>
+      <section class="visual-pane" aria-label="PageNav product illustration">
+        <div class="visual-glow"></div>
+        <div class="visual-glow-2"></div>
 
-        <div class="meta-list">
-          <div class="meta-item">
-            <span class="meta-label">Plan</span>
-            <span class="meta-value" id="planValue">...</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">YouTube access</span>
-            <span class="meta-value" id="youtubeValue">...</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Email</span>
-            <span class="meta-value" id="emailValue">...</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Billing period end</span>
-            <span class="meta-value" id="periodValue">...</span>
+        <div class="visual-top">
+          <div class="visual-copy">
+            <div class="visual-kicker">PageNav product flow</div>
+            <h2 class="visual-title">One layout for <em>web pages</em> and YouTube.</h2>
+            <p class="visual-desc">
+              The same lightweight panel follows your reading across long-form articles, documentation, and timestamped video transcripts. Sign in here, then let the extension pick up the exact same account state.
+            </p>
+            <div class="feature-pills">
+              <span class="feature-pill"><span class="feature-pill-dot"></span>Outline navigation</span>
+              <span class="feature-pill"><span class="feature-pill-dot"></span>YouTube transcript jump</span>
+              <span class="feature-pill"><span class="feature-pill-dot"></span>Membership sync</span>
+            </div>
           </div>
         </div>
 
-        <div class="actions">
-          <button class="button" id="primaryAction" type="button">Continue with Google</button>
-          <a class="button-secondary" id="secondaryAction" href="./index.html">Back to home</a>
-        </div>
+        <div class="showcase">
+          <div class="browser-card">
+            <div class="browser-top">
+              <div class="browser-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <div class="browser-url">Article mode · docs.example.com/guides/scale-reading</div>
+            </div>
 
-        <p class="helper" id="helperCopy">
-          Once you connect your Google account, the extension and this page can share the same membership state.
-        </p>
-      </aside>
+            <div class="browser-body">
+              <div class="article-card">
+                <span class="article-chip">Web page</span>
+                <h3 class="article-title">Read long pages without losing your place.</h3>
+                <p class="article-subtitle">
+                  PageNav turns heavy content into a clean, persistent structure so you can preview sections before you commit to reading them.
+                </p>
+
+                <div class="paragraph">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+
+                <div class="section-block">
+                  <h4>Why it matters</h4>
+                  <div class="section-list">
+                    <div class="section-row">Scan heading structure in one glance</div>
+                    <div class="section-row">Jump directly to the right section</div>
+                    <div class="section-row">Keep context while exporting notes</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sidebar-card">
+                <div class="sidebar-header">
+                  <span class="sidebar-title">Outline</span>
+                  <span class="sidebar-badge">Live</span>
+                </div>
+                <div class="sidebar-list">
+                  <div class="sidebar-item active">
+                    <span class="sidebar-time">Current</span>
+                    <span class="sidebar-copy">Read long pages without losing your place</span>
+                  </div>
+                  <div class="sidebar-item">
+                    <span class="sidebar-time">Section</span>
+                    <span class="sidebar-copy">Why the floating sidebar stays lightweight</span>
+                  </div>
+                  <div class="sidebar-item">
+                    <span class="sidebar-time">Section</span>
+                    <span class="sidebar-copy">Export notes and summary flow</span>
+                  </div>
+                  <div class="sidebar-item">
+                    <span class="sidebar-time">Section</span>
+                    <span class="sidebar-copy">Theme switching for different reading contexts</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="right-stack">
+            <div class="phone-card">
+              <div class="phone-screen">
+                <div class="phone-top">
+                  <span class="phone-heading">YouTube transcript</span>
+                  <span class="phone-chip">Pro</span>
+                </div>
+                <div class="phone-list">
+                  <div class="phone-item">
+                    <strong>03:20</strong>
+                    <span>The panel tracks the current subtitle block and keeps the transcript readable.</span>
+                  </div>
+                  <div class="phone-item">
+                    <strong>03:32</strong>
+                    <span>Jump back into the exact sentence you need without scrubbing blindly.</span>
+                  </div>
+                  <div class="phone-item">
+                    <strong>03:44</strong>
+                    <span>Language switching and transcript navigation stay in one sidebar.</span>
+                  </div>
+                  <div class="phone-item">
+                    <strong>04:08</strong>
+                    <span>Account sync decides whether YouTube stays unlocked on this browser.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="floating-card">
+              <span class="floating-label">Account sync</span>
+              <h3 class="floating-title">One source of truth for Free and Pro.</h3>
+              <p class="floating-copy">
+                Sign in on the web, store the entitlement once, then let the extension read the same plan and YouTube access state.
+              </p>
+
+              <div class="floating-stats">
+                <div class="floating-stat">
+                  <strong>3 days</strong>
+                  <span>Local YouTube trial</span>
+                </div>
+                <div class="floating-stat">
+                  <strong>1 account</strong>
+                  <span>Shared membership state</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 
