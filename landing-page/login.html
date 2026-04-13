@@ -347,8 +347,9 @@
       align-items: stretch;
       justify-content: center;
       background:
-        linear-gradient(180deg, rgba(18, 39, 12, 0.16), rgba(18, 39, 12, 0.04)),
-        linear-gradient(135deg, #eff4ea 0%, #dfead5 42%, #cfdfc1 100%);
+        linear-gradient(180deg, rgba(20, 34, 15, 0.18), rgba(20, 34, 15, 0.08)),
+        linear-gradient(135deg, rgba(239, 244, 234, 0.22), rgba(207, 223, 193, 0.1)),
+        url('./assets/login-visual.jpg') center center / cover no-repeat;
     }
 
     .visual-pane::before {
@@ -356,46 +357,9 @@
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.9), transparent 24%),
-        radial-gradient(circle at 82% 10%, rgba(122, 158, 87, 0.18), transparent 20%);
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(29, 48, 20, 0.18)),
+        radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.72), transparent 26%);
       pointer-events: none;
-    }
-
-    .plant-shape,
-    .plant-shape::before,
-    .plant-shape::after {
-      position: absolute;
-      border-radius: 999px;
-      background: linear-gradient(180deg, #5f863d 0%, #3f5f26 100%);
-      transform-origin: bottom center;
-      opacity: 0.95;
-      filter: drop-shadow(0 16px 24px rgba(38, 62, 21, 0.18));
-    }
-
-    .plant-shape {
-      width: 170px;
-      height: 380px;
-      right: 118px;
-      top: -42px;
-      transform: rotate(22deg);
-    }
-
-    .plant-shape::before {
-      content: "";
-      width: 150px;
-      height: 340px;
-      top: 152px;
-      left: -194px;
-      transform: rotate(-44deg);
-    }
-
-    .plant-shape::after {
-      content: "";
-      width: 132px;
-      height: 290px;
-      top: 328px;
-      left: -250px;
-      transform: rotate(-63deg);
     }
 
     .visual-card {
@@ -403,11 +367,11 @@
       z-index: 1;
       width: min(760px, 100%);
       border-radius: 40px;
-      background: rgba(255, 255, 255, 0.62);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 28px 60px rgba(26, 36, 17, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       padding: 38px;
       display: flex;
       flex-direction: column;
@@ -759,8 +723,6 @@
     </section>
 
     <section class="visual-pane" aria-label="PageNav product illustration">
-      <div class="plant-shape" aria-hidden="true"></div>
-
       <div class="visual-card">
         <div class="visual-copy">
           <span class="visual-kicker">PageNav product flow</span>
