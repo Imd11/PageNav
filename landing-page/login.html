@@ -203,32 +203,37 @@
     }
 
     .divider {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      text-align: center;
-      font-size: 9px;
-      line-height: 14px;
-      font-weight: 500;
+      position: relative;
+      width: calc(100% - 4px);
+      height: 14px;
+      margin: 0 auto;
       color: var(--text);
     }
 
-    .divider::before,
-    .divider::after {
+    .divider::before {
       content: "";
-      flex: 1 1 auto;
-      height: 2px;
-      background: var(--line-soft);
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 9px;
+      border-top: 2px solid var(--line-soft);
     }
 
     .divider span {
-      display: inline-flex;
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+      width: 20px;
+      height: 14px;
+      padding: 0 3px;
+      display: flex;
       align-items: center;
       justify-content: center;
       background: #ffffff;
+      font-size: 9px;
       line-height: 14px;
-      flex: 0 0 auto;
+      font-weight: 500;
     }
 
     .oauth-wrap {
