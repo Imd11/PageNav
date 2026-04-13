@@ -22,11 +22,21 @@ const periodValue = document.getElementById('periodValue');
 const primaryAction = document.getElementById('primaryAction');
 const secondaryAction = document.getElementById('secondaryAction');
 const helperCopy = document.getElementById('helperCopy');
+const googleGhostButton = document.getElementById('googleGhostButton');
 const arrivedFromAuthCallback =
   window.location.hash.includes('access_token=') || window.location.search.includes('code=');
 
 let extensionSyncPromise = null;
 let authRedirectHandled = false;
+
+function setFieldValue(element, value, empty = false) {
+  if (!element) {
+    return;
+  }
+
+  element.textContent = value;
+  element.dataset.empty = empty ? 'true' : 'false';
+}
 
 function formatDate(value) {
   if (!value) {
@@ -47,20 +57,27 @@ function formatDate(value) {
 
 function renderLoggedOut() {
   statusBadge.textContent = 'Signed out';
-  title.textContent = 'Sign in to PageNav';
+  statusBadge.dataset.status = 'signed-out';
+  title.textContent = 'Welcome back!';
   subtitle.textContent =
-    'Use your Google account to connect PageNav membership and unlock YouTube access once you upgrade.';
-  planValue.textContent = 'Free';
-  youtubeValue.textContent = 'Locked after trial';
-  emailValue.textContent = 'Not connected';
-  periodValue.textContent = '3-day local trial';
+    'Use your Google account to connect PageNav membership to this browser.';
+  setFieldValue(planValue, 'Free');
+  setFieldValue(youtubeValue, 'Locked after trial');
+  setFieldValue(emailValue, 'Enter your email address', true);
+  setFieldValue(periodValue, '3-day local trial');
   helperCopy.textContent =
     'You can keep using normal text pages for free. Google sign-in is for membership and account sync.';
 
   primaryAction.textContent = 'Continue with Google';
+  if (googleGhostButton) {
+    googleGhostButton.setAttribute('aria-disabled', 'false');
+  }
   primaryAction.onclick = async () => {
     primaryAction.disabled = true;
     primaryAction.textContent = 'Redirecting...';
+    if (googleGhostButton) {
+      googleGhostButton.setAttribute('aria-disabled', 'true');
+    }
 
     try {
       await signInWithGoogle();
@@ -69,6 +86,9 @@ function renderLoggedOut() {
       helperCopy.textContent = error.message || 'Google sign-in failed.';
       primaryAction.disabled = false;
       primaryAction.textContent = 'Continue with Google';
+      if (googleGhostButton) {
+        googleGhostButton.setAttribute('aria-disabled', 'false');
+      }
     }
   };
 
@@ -128,13 +148,14 @@ function renderLoggedIn(snapshot) {
   const expiresAt = snapshot.entitlements?.current_period_end;
 
   statusBadge.textContent = 'Connected';
+  statusBadge.dataset.status = 'connected';
   title.textContent = `Welcome back, ${snapshot.displayName}`;
   subtitle.textContent =
-    'This page reflects your live account status from Supabase. The extension should read the same membership source of truth.';
-  planValue.textContent = planLabel;
-  youtubeValue.textContent = youtubeEnabled ? 'Enabled' : 'Not enabled';
-  emailValue.textContent = snapshot.email || 'Connected';
-  periodValue.textContent = expiresAt ? formatDate(expiresAt) : 'No paid period yet';
+    'Your account is already linked. PageNav can use this session to sync membership into the extension.';
+  setFieldValue(planValue, planLabel);
+  setFieldValue(youtubeValue, youtubeEnabled ? 'Enabled' : 'Not enabled');
+  setFieldValue(emailValue, snapshot.email || 'Connected', !snapshot.email);
+  setFieldValue(periodValue, expiresAt ? formatDate(expiresAt) : 'No paid period yet');
   helperCopy.textContent =
     planLabel === 'Pro'
       ? 'Your account is ready for YouTube access.'
@@ -149,6 +170,9 @@ function renderLoggedIn(snapshot) {
 
   primaryAction.textContent = planLabel === 'Pro' ? 'Manage from home' : 'Upgrade to Pro';
   primaryAction.disabled = false;
+  if (googleGhostButton) {
+    googleGhostButton.setAttribute('aria-disabled', 'true');
+  }
   primaryAction.onclick = () => {
     window.location.href = buildPricingUrl();
   };
@@ -162,6 +186,7 @@ function renderLoggedIn(snapshot) {
     try {
       await signOutUser();
       clearExtensionAccount();
+      extensionSyncPromise = null;
       window.history.replaceState({}, document.title, window.location.pathname);
     } catch (error) {
       console.error('[PageNav] Sign out failed.', error);
