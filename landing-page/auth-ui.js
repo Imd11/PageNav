@@ -18,6 +18,23 @@ const accountSignOutButton = document.getElementById('accountSignOutButton');
 
 let isLoggedIn = false;
 
+function renderAvatarContent({ avatarUrl = '', fallbackText = '' }) {
+  if (!accountAvatar) {
+    return;
+  }
+
+  if (avatarUrl) {
+    const image = document.createElement('img');
+    image.src = avatarUrl;
+    image.alt = 'Account avatar';
+    accountAvatar.replaceChildren(image);
+    return;
+  }
+
+  accountAvatar.replaceChildren();
+  accountAvatar.textContent = fallbackText;
+}
+
 function setMenuOpen(isOpen) {
   if (!accountShell || !accountButton || !accountMenu) {
     return;
@@ -58,7 +75,7 @@ function renderLoggedOut() {
   accountButton.dataset.state = 'logged-out';
   accountLabel.textContent = 'Log in';
   accountSubLabel.textContent = 'Google account';
-  accountAvatar.textContent = '→';
+  renderAvatarContent({ fallbackText: '→' });
   accountButton.onclick = () => {
     window.location.href = buildLoginUrl();
   };
@@ -80,12 +97,17 @@ function renderLoggedIn(snapshot) {
 
   isLoggedIn = true;
   const planLabel = formatPlanLabel(snapshot.entitlements?.plan);
+  const avatarUrl =
+    snapshot.profile?.avatar_url ||
+    snapshot.user?.user_metadata?.avatar_url ||
+    snapshot.user?.user_metadata?.picture ||
+    '';
 
   setMenuOpen(false);
   accountButton.dataset.state = 'logged-in';
   accountLabel.textContent = snapshot.displayName;
   accountSubLabel.textContent = `${planLabel} account`;
-  accountAvatar.textContent = snapshot.initials;
+  renderAvatarContent({ avatarUrl, fallbackText: snapshot.initials });
   accountButton.onclick = (event) => {
     event.preventDefault();
     setMenuOpen(accountShell?.dataset.open !== 'true');
