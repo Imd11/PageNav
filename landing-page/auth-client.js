@@ -109,11 +109,11 @@ export async function getUserSnapshot() {
   };
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(redirectTo = buildLoginUrl()) {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: buildLoginUrl(),
+      redirectTo,
       queryParams: {
         prompt: 'select_account'
       }
@@ -123,6 +123,61 @@ export async function signInWithGoogle() {
   if (error) {
     throw error;
   }
+}
+
+export async function signInWithPassword(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function signUpWithPassword({ email, password, fullName }) {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: buildLoginUrl(),
+      data: {
+        full_name: fullName,
+        name: fullName
+      }
+    }
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function sendPasswordResetEmail(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: buildLoginUrl()
+  });
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function updateCurrentPassword(password) {
+  const { data, error } = await supabase.auth.updateUser({
+    password
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
 }
 
 export async function signOutUser() {
