@@ -238,8 +238,8 @@ function applyLoggedOutCopy() {
   currentState = mode;
 
   if (topSwitchLink) {
-    topSwitchLink.textContent = isSignup ? 'Log in' : 'Sign up';
-    topSwitchLink.href = isSignup ? buildLoginUrl() : buildSignupUrl();
+    topSwitchLink.textContent = 'Back home';
+    topSwitchLink.href = buildHomeUrl();
   }
 
   if (title) {
