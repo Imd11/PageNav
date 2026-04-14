@@ -124,6 +124,7 @@ async function loadMembershipState(): Promise<void> {
 
 function renderPlanCard(): void {
   planNameEl.textContent = currentPlanState.name;
+  planNameEl.dataset.plan = currentPlanState.name.toLowerCase();
   planMetaEl.textContent = currentPlanState.meta;
   planMetaEl.hidden = !currentPlanState.meta;
   planActionButtonEl.textContent = currentPlanState.actionLabel;
