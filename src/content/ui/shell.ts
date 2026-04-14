@@ -467,6 +467,18 @@ export class UIShell {
         text-align: center;
         color: var(--${PREFIX}-muted);
         font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .${PREFIX}-empty a {
+        color: var(--${PREFIX}-text);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .${PREFIX}-empty a:hover {
+        opacity: 0.84;
       }
 
       .${PREFIX}-toast {

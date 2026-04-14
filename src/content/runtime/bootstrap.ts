@@ -5,7 +5,7 @@ import type {
   PageNavContentMode,
   SiteSettings,
 } from '../../shared/types';
-import { OBSERVER_CONFIG, STABILITY_CONFIG } from '../../shared/constants';
+import { OBSERVER_CONFIG, PAGE_URLS, STABILITY_CONFIG } from '../../shared/constants';
 import { escapeHtml } from '../../shared/dom';
 import { debounce } from '../../shared/dom';
 import { isExtensionContextError, safeRuntimeSendMessage } from '../../shared/extension-context';
@@ -960,11 +960,8 @@ function buildTranscriptUnavailableMessage(baseMessage: string, failureReason: s
   }
 
   if (failureReason === 'youtube-trial-ended') {
-    return `${baseMessage} ${getMessage(
-      'contentTranscriptTrialEnded',
-      undefined,
-      'Your 3-day YouTube trial has ended. Log in and upgrade to Pro to keep using YouTube transcripts.'
-    )}`;
+    const upgradeUrl = `${PAGE_URLS.HOME}#price`;
+    return `${baseMessage} Upgrade to Pro to keep using YouTube transcript navigation. <a href="${upgradeUrl}" target="_blank" rel="noopener noreferrer">Upgrade to Pro</a>`;
   }
 
   if (failureReason === 'youtube-pro-required') {
