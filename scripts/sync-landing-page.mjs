@@ -6,7 +6,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(__dirname, '..');
 const sourceDir = join(projectRoot, 'landing-page');
 const publicDir = join(projectRoot, 'public');
-const privacySourcePath = join(projectRoot, 'privacy-site', 'index.html');
 
 const filesToCopy = [
   ['index.html', 'index.html'],
@@ -21,6 +20,7 @@ const filesToCopy = [
   ['login.js', 'login.js'],
   ['account.js', 'account.js'],
   ['supabase-config.js', 'supabase-config.js'],
+  ['privacy-policy.html', 'privacy-policy.html'],
   ['assets/login-visual.jpg', 'assets/login-visual.jpg'],
 ];
 
@@ -38,7 +38,4 @@ for (const [sourceName, targetName] of filesToCopy) {
   mkdirSync(targetDir, { recursive: true });
   copyFileSync(sourcePath, targetPath);
 }
-
-copyFileSync(privacySourcePath, join(publicDir, 'privacy-policy.html'));
-
 console.log('Landing page files synced to public/.');
