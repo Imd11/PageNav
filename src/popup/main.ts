@@ -26,6 +26,7 @@ const settingsLink = document.getElementById('settingsLink') as HTMLAnchorElemen
 const themeGrid = document.getElementById('themeGrid') as HTMLDivElement;
 const planNameEl = document.getElementById('planName') as HTMLDivElement;
 const planMetaEl = document.getElementById('planMeta') as HTMLDivElement;
+const planTrialEl = document.getElementById('planTrial') as HTMLDivElement;
 const planActionButtonEl = document.getElementById('planActionButton') as HTMLButtonElement;
 const heroHomeButtonEl = document.getElementById('heroHomeButton') as HTMLButtonElement;
 
@@ -127,6 +128,7 @@ function renderPlanCard(): void {
   planNameEl.dataset.plan = currentPlanState.name.toLowerCase();
   planMetaEl.textContent = currentPlanState.meta;
   planMetaEl.hidden = !currentPlanState.meta;
+  planTrialEl.hidden = !currentPlanState.meta;
   planActionButtonEl.textContent = currentPlanState.actionLabel;
 }
 
@@ -136,7 +138,7 @@ function resolvePlanState(snapshot: MembershipSnapshot): PopupPlanState {
   if (snapshot.account.plan === 'pro' && snapshot.account.youtubeAccess) {
     return {
       name: getMessage('popupPlanPro', undefined, 'Pro'),
-      meta: getMessage('popupPlanYoutubeUnlocked', undefined, 'YouTube unlocked'),
+      meta: '',
       actionLabel: getMessage('popupPlanManage', undefined, 'Manage'),
       actionUrl: PAGE_URLS.ACCOUNT,
     };

@@ -214,22 +214,28 @@
 
     .plan-layout {
       display: grid;
-      gap: 10px;
+      gap: 8px;
     }
 
-    .plan-header {
+    .plan-main {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
 
-    .plan-body {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-      gap: 10px 12px;
+    .plan-status {
       min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .plan-trial {
+      min-width: 0;
+      padding-left: 0;
     }
 
     .status-plan-name {
@@ -485,12 +491,14 @@
         </div>
         <div class="status-row status-row-plan">
           <div class="plan-layout">
-            <div class="plan-header">
+            <div class="plan-main">
               <div class="status-label">Plan</div>
-              <button type="button" class="plan-action" id="planActionButton">Upgrade to Pro</button>
+              <div class="plan-status">
+                <div class="status-plan-name" id="planName">Free</div>
+                <button type="button" class="plan-action" id="planActionButton">Upgrade to Pro</button>
+              </div>
             </div>
-            <div class="plan-body">
-              <div class="status-plan-name" id="planName">Free</div>
+            <div class="plan-trial" id="planTrial">
               <div class="status-plan-meta" id="planMeta"></div>
             </div>
           </div>
