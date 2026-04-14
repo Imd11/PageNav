@@ -164,8 +164,8 @@
 
     .status-card {
       display: grid;
-      gap: 12px;
-      padding: 14px 16px;
+      gap: 0;
+      padding: 10px 16px;
       border-radius: 18px;
       background: var(--popup-panel-strong);
       border: 1px solid var(--popup-border);
@@ -173,9 +173,10 @@
 
     .status-row {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 16px;
+      padding: 12px 0;
     }
 
     .status-label {
@@ -186,7 +187,6 @@
     }
 
     .status-row + .status-row {
-      padding-top: 12px;
       border-top: 1px solid var(--popup-border);
     }
 
@@ -200,6 +200,25 @@
       font-size: var(--popup-text-md);
       font-weight: 700;
       line-height: 1.3;
+    }
+
+    .status-copy {
+      min-width: 0;
+      display: grid;
+      gap: 3px;
+    }
+
+    .status-plan-name {
+      font-size: var(--popup-text-lg);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--popup-text);
+    }
+
+    .status-plan-meta {
+      font-size: var(--popup-text-xs);
+      line-height: 1.3;
+      color: var(--popup-muted);
     }
 
     .toggle {
@@ -251,13 +270,13 @@
     }
 
     .content {
-      padding: 16px 18px 18px;
+      padding: 14px 18px 18px;
       display: grid;
-      gap: 14px;
+      gap: 12px;
     }
 
     .section {
-      padding: 14px;
+      padding: 15px 14px;
       border-radius: 18px;
       background: var(--popup-panel-strong);
       border: 1px solid var(--popup-border);
@@ -308,50 +327,30 @@
       font-weight: 600;
     }
 
-    .theme-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .plan-card {
-      display: grid;
-      gap: 12px;
-    }
-
-    .plan-copy {
-      display: grid;
-      gap: 4px;
-    }
-
-    .plan-name {
-      font-size: var(--popup-text-lg);
-      line-height: 1.15;
-      font-weight: 700;
-      color: var(--popup-text);
-    }
-
-    .plan-meta {
-      font-size: var(--popup-text-xs);
-      color: var(--popup-muted);
-    }
-
     .plan-action {
-      width: 100%;
-      border: 0;
-      border-radius: 16px;
-      padding: 12px 14px;
-      background: var(--popup-toggle);
-      color: var(--popup-button-text);
-      font-size: var(--popup-text-md);
+      flex-shrink: 0;
+      border: 1px solid var(--popup-border);
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: transparent;
+      color: var(--popup-text);
+      font-size: var(--popup-text-sm);
       font-weight: 600;
       cursor: pointer;
-      transition: transform 150ms ease, opacity 150ms ease;
+      line-height: 1;
+      transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
     }
 
     .plan-action:hover {
       transform: translateY(-1px);
-      opacity: 0.96;
+      background: var(--popup-soft);
+      border-color: var(--popup-strong);
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
     }
 
     .theme-chip {
@@ -437,24 +436,19 @@
           <span class="status-label" data-i18n="popupSiteLabel">站点</span>
           <span class="status-detail" id="domain">-</span>
         </div>
+        <div class="status-row">
+          <div class="status-copy">
+            <div class="status-label">Plan</div>
+            <div class="status-plan-name" id="planName">Free</div>
+            <div class="status-plan-meta" id="planMeta"></div>
+          </div>
+          <button type="button" class="plan-action" id="planActionButton">Upgrade to Pro</button>
+        </div>
       </div>
 
     </div>
 
     <div class="content">
-      <section class="section">
-        <div class="section-head">
-          <div class="section-title">Plan</div>
-        </div>
-        <div class="plan-card">
-          <div class="plan-copy">
-            <div class="plan-name" id="planName">Free</div>
-            <div class="plan-meta" id="planMeta"></div>
-          </div>
-          <button type="button" class="plan-action" id="planActionButton">Upgrade to Pro</button>
-        </div>
-      </section>
-
       <section class="section">
         <div class="section-head">
           <div class="section-title" data-i18n="popupThemeTitle">主题</div>
