@@ -16,10 +16,16 @@ export class ScrollTracker {
   private scrollListenerTargets: Array<HTMLElement | Window> = [];
   private scrollHandler: (() => void) | null = null;
   private resizeHandler: (() => void) | null = null;
+  private wheelHandler: ((event: WheelEvent) => void) | null = null;
+  private touchMoveHandler: (() => void) | null = null;
+  private keydownHandler: ((event: KeyboardEvent) => void) | null = null;
+  private pointerDownHandler: (() => void) | null = null;
   private frameId: number | null = null;
   private navigationLockAnchorId: string | null = null;
   private navigationLockMaxTimer: number | null = null;
   private navigationLockFrameId: number | null = null;
+  private selectedAnchorId: string | null = null;
+  private inputListenerTargets: Array<HTMLElement | Window> = [];
 
   constructor(onHighlight?: (item: OutlineItem | null) => void) {
     this.onHighlight = onHighlight;
@@ -49,14 +55,49 @@ export class ScrollTracker {
         }
         return;
       }
+      if (this.selectedAnchorId) {
+        return;
+      }
       this.schedulePositionUpdate();
     };
     this.resizeHandler = () => {
+      if (this.selectedAnchorId) {
+        return;
+      }
       this.schedulePositionUpdate();
+    };
+    this.wheelHandler = (event) => {
+      if (Math.abs(event.deltaY) > 0 || Math.abs(event.deltaX) > 0) {
+        this.endNavigationSelection();
+      }
+    };
+    this.touchMoveHandler = () => {
+      this.endNavigationSelection();
+    };
+    this.keydownHandler = (event) => {
+      if (
+        [
+          'ArrowDown',
+          'ArrowUp',
+          'PageDown',
+          'PageUp',
+          'Home',
+          'End',
+          'Space',
+        ].includes(event.code) ||
+        event.key === ' '
+      ) {
+        this.endNavigationSelection();
+      }
+    };
+    this.pointerDownHandler = () => {
+      this.endNavigationSelection();
     };
 
     this.updateScrollListenerTargets();
     window.addEventListener('resize', this.resizeHandler, { passive: true });
+    window.addEventListener('keydown', this.keydownHandler, { passive: true });
+    document.addEventListener('pointerdown', this.pointerDownHandler, { passive: true });
   }
 
   private schedulePositionUpdate(): void {
@@ -99,6 +140,7 @@ export class ScrollTracker {
 
     // 计算滚动位置
     const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto';
+    this.startNavigationSelection(anchorId);
     if (smooth) {
       this.lockNavigation(anchorId);
     } else {
@@ -148,6 +190,12 @@ export class ScrollTracker {
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
     }
+    if (this.keydownHandler) {
+      window.removeEventListener('keydown', this.keydownHandler as EventListener);
+    }
+    if (this.pointerDownHandler) {
+      document.removeEventListener('pointerdown', this.pointerDownHandler as EventListener);
+    }
     if (this.frameId !== null) {
       window.cancelAnimationFrame(this.frameId);
       this.frameId = null;
@@ -155,10 +203,24 @@ export class ScrollTracker {
     this.clearNavigationLockTimers();
 
     this.scrollListenerTargets = [];
+    this.inputListenerTargets.forEach((target) => {
+      if (this.wheelHandler) {
+        target.removeEventListener('wheel', this.wheelHandler as EventListener);
+      }
+      if (this.touchMoveHandler) {
+        target.removeEventListener('touchmove', this.touchMoveHandler as EventListener);
+      }
+    });
+    this.inputListenerTargets = [];
     this.scrollHandler = null;
     this.resizeHandler = null;
+    this.wheelHandler = null;
+    this.touchMoveHandler = null;
+    this.keydownHandler = null;
+    this.pointerDownHandler = null;
     this.currentIndex = -1;
     this.navigationLockAnchorId = null;
+    this.selectedAnchorId = null;
   }
 
   /**
@@ -176,6 +238,15 @@ export class ScrollTracker {
       return;
     }
 
+    if (this.selectedAnchorId) {
+      const selectedItem = this.items.find((item) => item.anchorId === this.selectedAnchorId);
+      if (selectedItem) {
+        this.setCurrentItem(selectedItem);
+        return;
+      }
+      this.selectedAnchorId = null;
+    }
+
     const currentItem = this.getCurrentItemAtPosition();
     if (currentItem) {
       this.setCurrentItem(currentItem);
@@ -183,7 +254,7 @@ export class ScrollTracker {
   }
 
   private updateScrollListenerTargets(): void {
-    if (!this.scrollHandler) {
+    if (!this.scrollHandler || !this.wheelHandler || !this.touchMoveHandler) {
       return;
     }
 
@@ -196,9 +267,19 @@ export class ScrollTracker {
       nextTargets.push(this.scrollRoot);
     }
 
+    this.inputListenerTargets.forEach((target) => {
+      target.removeEventListener('wheel', this.wheelHandler as EventListener);
+      target.removeEventListener('touchmove', this.touchMoveHandler as EventListener);
+    });
+
     this.scrollListenerTargets = nextTargets;
+    this.inputListenerTargets = nextTargets;
     this.scrollListenerTargets.forEach((target) => {
       target.addEventListener('scroll', this.scrollHandler as EventListener, { passive: true });
+    });
+    this.inputListenerTargets.forEach((target) => {
+      target.addEventListener('wheel', this.wheelHandler as EventListener, { passive: true });
+      target.addEventListener('touchmove', this.touchMoveHandler as EventListener, { passive: true });
     });
   }
 
@@ -228,7 +309,9 @@ export class ScrollTracker {
 
     this.navigationLockAnchorId = null;
     this.clearNavigationLockTimers();
-    this.schedulePositionUpdate();
+    if (!this.selectedAnchorId) {
+      this.schedulePositionUpdate();
+    }
   }
 
   private clearNavigationLockTimers(): void {
@@ -290,6 +373,23 @@ export class ScrollTracker {
 
   private getNavigationScrollOffset(): number {
     return SCROLL_CONFIG.TOP_OFFSET + ScrollTracker.NAVIGATION_ACTIVE_MARGIN;
+  }
+
+  private startNavigationSelection(anchorId: string): void {
+    this.selectedAnchorId = anchorId;
+    const targetItem = this.items.find((item) => item.anchorId === anchorId);
+    if (targetItem) {
+      this.setCurrentItem(targetItem);
+    }
+  }
+
+  private endNavigationSelection(): void {
+    if (!this.selectedAnchorId && !this.navigationLockAnchorId) {
+      return;
+    }
+
+    this.selectedAnchorId = null;
+    this.releaseNavigationLock();
   }
 
   private getCurrentItemAtPosition(): OutlineItem | null {
