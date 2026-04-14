@@ -208,6 +208,29 @@
       gap: 3px;
     }
 
+    .status-row-plan {
+      display: block;
+    }
+
+    .plan-layout {
+      display: grid;
+      gap: 10px;
+    }
+
+    .plan-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .plan-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
     .status-plan-name {
       display: inline-flex;
       align-items: center;
@@ -231,7 +254,8 @@
     }
 
     .status-plan-meta {
-      max-width: 150px;
+      flex: 1;
+      min-width: 0;
       font-size: 11px;
       line-height: 1.2;
       white-space: nowrap;
@@ -351,10 +375,10 @@
       flex-shrink: 0;
       border: 1px solid var(--popup-border);
       border-radius: 999px;
-      padding: 8px 12px;
+      padding: 7px 12px;
       background: rgba(255, 255, 255, 0.35);
       color: var(--popup-muted);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       line-height: 1;
@@ -458,13 +482,17 @@
           <span class="status-label" data-i18n="popupSiteLabel">站点</span>
           <span class="status-detail" id="domain">-</span>
         </div>
-        <div class="status-row">
-          <div class="status-copy">
-            <div class="status-label">Plan</div>
-            <div class="status-plan-name" id="planName">Free</div>
-            <div class="status-plan-meta" id="planMeta"></div>
+        <div class="status-row status-row-plan">
+          <div class="plan-layout">
+            <div class="plan-header">
+              <div class="status-label">Plan</div>
+              <button type="button" class="plan-action" id="planActionButton">Upgrade to Pro</button>
+            </div>
+            <div class="plan-summary">
+              <div class="status-plan-name" id="planName">Free</div>
+              <div class="status-plan-meta" id="planMeta"></div>
+            </div>
           </div>
-          <button type="button" class="plan-action" id="planActionButton">Upgrade to Pro</button>
         </div>
       </div>
 
