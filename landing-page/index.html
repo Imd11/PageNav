@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PageNav — 长页面阅读的导航利器</title>
+  <meta name="description" content="不再在长内容里反复找位置，更快看清结构，直接跳到重点。">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/icon16.png">
   <link rel="icon" type="image/svg+xml" href="/assets/icon16.svg">
@@ -2155,6 +2156,8 @@
   <script>
     const translations = {
       en: {
+        pageTitle: "PageNav — Navigation for Long Pages",
+        pageDescription: "Stop hunting for your place in long content. See the structure faster and jump straight to the point.",
         navFeatures: "Features", navDemo: "Demo", navInstall: "Price",
         heroBadge: "Free",
         heroTitle1: "Stop Getting Lost", heroTitle2: "In Long Content",
@@ -2223,6 +2226,8 @@
         footerPrivacy: "Privacy Policy", footerContact: "Contact Us"
       },
       "zh-CN": {
+        pageTitle: "PageNav — 长页面阅读的导航利器",
+        pageDescription: "不再在长内容里反复找位置，更快看清结构，直接跳到重点。",
         navFeatures: "功能", navDemo: "演示", navInstall: "价格",
         heroBadge: "免费",
         heroTitle1: "别再在长内容里", heroTitle2: "迷路",
@@ -2291,6 +2296,8 @@
         footerPrivacy: "隐私政策", footerContact: "联系我们"
       },
       "zh-TW": {
+        pageTitle: "PageNav — 長頁面閱讀的導航利器",
+        pageDescription: "不再在長內容裡反覆找位置，更快看清結構，直接跳到重點。",
         navFeatures: "功能", navDemo: "演示", navInstall: "價格",
         heroBadge: "免費",
         heroTitle1: "別再在長內容裡", heroTitle2: "迷路",
@@ -2359,6 +2366,8 @@
         footerPrivacy: "隱私政策", footerContact: "聯絡我們"
       },
       ja: {
+        pageTitle: "PageNav — 長いページを読むためのナビゲーション",
+        pageDescription: "長いコンテンツで現在地を見失わず、構造をすばやく把握して要点へ直接移動できます。",
         navFeatures: "機能", navDemo: "デモ", navInstall: "価格",
         heroBadge: "無料",
         heroTitle1: "長いページの", heroTitle2: "ナビゲーション利器",
@@ -2389,6 +2398,8 @@
         footerPrivacy: "プライバシーポリシー", footerContact: "お問い合わせ"
       },
       ko: {
+        pageTitle: "PageNav — 긴 페이지 읽기를 위한 내비게이션",
+        pageDescription: "긴 콘텐츠에서 위치를 잃지 않고, 구조를 더 빨리 파악해 핵심으로 바로 이동하세요.",
         navFeatures: "기능", navDemo: "데모", navInstall: "가격",
         heroBadge: "무료",
         heroTitle1: "긴 페이지 읽기의", heroTitle2: "내비게이션利器",
@@ -2419,6 +2430,8 @@
         footerPrivacy: "개인정보처리방침", footerContact: "문의하기"
       },
       de: {
+        pageTitle: "PageNav — Navigation fur lange Seiten",
+        pageDescription: "Verliere in langen Inhalten nicht den Faden. Erfasse die Struktur schneller und springe direkt zum Punkt.",
         navFeatures: "Funktionen", navDemo: "Demo", navInstall: "Preise",
         heroBadge: "Kostenlos",
         heroTitle1: "Verliere nie wieder", heroTitle2: "deinen Platz",
@@ -2449,6 +2462,8 @@
         footerPrivacy: "Datenschutz", footerContact: "Kontakt"
       },
       es: {
+        pageTitle: "PageNav — Navegacion para paginas largas",
+        pageDescription: "Deja de perder tu lugar en contenidos largos. Ve la estructura mas rapido y salta directo al punto.",
         navFeatures: "Características", navDemo: "Demo", navInstall: "Precio",
         heroBadge: "Gratis",
         heroTitle1: "Nunca pierdas", heroTitle2: "tu lugar",
@@ -2479,6 +2494,8 @@
         footerPrivacy: "Política de privacidad", footerContact: "Contacto"
       },
       fr: {
+        pageTitle: "PageNav — Navigation pour les pages longues",
+        pageDescription: "Ne perdez plus votre place dans les contenus longs. Voyez la structure plus vite et allez droit a l'essentiel.",
         navFeatures: "Fonctionnalités", navDemo: "Démo", navInstall: "Prix",
         heroBadge: "Gratuit",
         heroTitle1: "Ne perds plus jamais", heroTitle2: "ta place",
@@ -2509,6 +2526,8 @@
         footerPrivacy: "Politique de confidentialité", footerContact: "Contactez-nous"
       },
       it: {
+        pageTitle: "PageNav — Navigazione per pagine lunghe",
+        pageDescription: "Smetti di perdere il segno nei contenuti lunghi. Vedi la struttura piu in fretta e vai subito al punto.",
         navFeatures: "Funzionalità", navDemo: "Demo", navInstall: "Prezzi",
         heroBadge: "Gratis",
         heroTitle1: "Non perdere mai più", heroTitle2: "il tuo posto",
@@ -2539,6 +2558,8 @@
         footerPrivacy: "Privacy Policy", footerContact: "Contattaci"
       },
       hi: {
+        pageTitle: "PageNav — लंबे पेजों के लिए नेविगेशन",
+        pageDescription: "लंबे कंटेंट में अपनी जगह मत खोइए। संरचना जल्दी देखिए और सीधे मुख्य हिस्से तक पहुंचिए।",
         navFeatures: "विशेषताएं", navDemo: "डेमो", navInstall: "कीमत",
         heroBadge: "मुफ्त",
         heroTitle1: "अपनी जगह कभी", heroTitle2: "फिर न खोएं",
@@ -2592,6 +2613,12 @@
 
     function setLang(lang) {
       if (!translations[lang]) return;
+      document.title = translations[lang].pageTitle ?? translations.en.pageTitle;
+      const description = translations[lang].pageDescription ?? translations.en.pageDescription;
+      const descriptionMeta = document.querySelector('meta[name="description"]');
+      if (descriptionMeta && description) {
+        descriptionMeta.setAttribute('content', description);
+      }
       document.getElementById('currentLang').textContent = langLabels[lang];
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
