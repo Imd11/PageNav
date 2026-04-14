@@ -1522,29 +1522,14 @@
     .footer-top {
       display: flex;
       flex-direction: column;
-      gap: 1.4rem;
+      gap: 1.1rem;
     }
 
     .footer-brand {
       display: flex;
       flex-direction: column;
-      gap: 0.85rem;
-      max-width: 31rem;
-    }
-
-    .footer-kicker {
-      display: inline-flex;
-      align-items: center;
-      width: fit-content;
-      padding: 0.34rem 0.68rem;
-      border: 1px solid rgba(112, 89, 67, 0.14);
-      border-radius: 999px;
-      background: rgba(255, 252, 247, 0.56);
-      color: var(--muted);
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      gap: 0.65rem;
+      max-width: 24rem;
     }
 
     .footer-logo {
@@ -1564,12 +1549,6 @@
       height: 20px;
       border-radius: 0.45rem;
       box-shadow: 0 8px 18px rgba(67, 47, 31, 0.12);
-    }
-
-    .footer-brand p {
-      color: var(--muted);
-      font-size: 0.9rem;
-      line-height: 1.6;
     }
 
     .footer-meta {
@@ -1607,6 +1586,7 @@
       color: var(--muted-soft);
       font-size: 0.78rem;
       letter-spacing: 0.01em;
+      text-align: left;
     }
 
     .animate {
@@ -1658,6 +1638,10 @@
       .footer-nav {
         justify-content: flex-end;
         max-width: 30rem;
+      }
+
+      .footer-copy {
+        text-align: right;
       }
 
       .feature-card {
@@ -2138,7 +2122,6 @@
       <div class="footer-shell">
         <div class="footer-top">
           <div class="footer-brand">
-            <span class="footer-kicker" data-i18n="footerText">Chrome 扩展</span>
             <a href="/" class="footer-logo" aria-label="PageNav home">
               <svg viewBox="0 0 32 32" fill="none">
                 <defs>
@@ -2156,18 +2139,17 @@
               </svg>
               <span>PageNav</span>
             </a>
-            <p data-i18n="footerSummary">A lightweight floating outline for long articles, docs, and YouTube transcripts.</p>
           </div>
           <div class="footer-meta">
             <div class="footer-nav">
               <a href="#demo" class="footer-link" data-i18n="navDemo">演示</a>
               <a href="#features" class="footer-link" data-i18n="navFeatures">功能</a>
               <a href="#price" class="footer-link" data-i18n="navInstall">价格</a>
-              <a href="https://chromewebstore.google.com/detail/pagenav/hgbdcjmoomgpoojbciioglnojhhhinbi" target="_blank" rel="noreferrer" class="footer-link" data-i18n="installCta">添加到 Chrome</a>
+              <a href="https://chromewebstore.google.com/detail/pagenav/hgbdcjmoomgpoojbciioglnojhhhinbi" target="_blank" rel="noreferrer" class="footer-link" data-i18n="footerStart">添加到 Chrome</a>
               <a href="/privacy-policy" class="footer-link" data-i18n="footerPrivacy">隐私政策</a>
               <a href="mailto:support@aixien.com" class="footer-link footer-contact" data-i18n="footerContact">联系我们</a>
             </div>
-            <div class="footer-copy">© 2026 PageNav</div>
+            <div class="footer-copy" data-i18n="footerCopy">© 2026 PageNav. Built for long-form readers.</div>
           </div>
         </div>
       </div>
@@ -2240,8 +2222,8 @@
         installEyebrow: "Get Started", installTitle1: "Get Started ", installTitle2: "Now",
         installDesc: "One-click install to Chrome",
         installCta: "Add to Chrome", installGithub: "Details",
-        footerText: "Chrome Extension",
-        footerSummary: "A lightweight floating outline for long articles, docs, and YouTube transcripts.",
+        footerStart: "Get started",
+        footerCopy: "© 2026 PageNav. Built for long-form readers.",
         footerPrivacy: "Privacy Policy", footerContact: "Contact Us"
       },
       "zh-CN": {
@@ -2308,8 +2290,8 @@
         installEyebrow: "开始使用", installTitle1: "现在就", installTitle2: "开始使用",
         installDesc: "一键安装到你的 Chrome 浏览器",
         installCta: "添加到 Chrome", installGithub: "查看详情",
-        footerText: "Chrome 扩展",
-        footerSummary: "为长文章、文档和 YouTube 字幕提供轻量悬浮导航。",
+        footerStart: "开始使用",
+        footerCopy: "© 2026 PageNav. 为长内容阅读而设计。",
         footerPrivacy: "隐私政策", footerContact: "联系我们"
       },
       "zh-TW": {
@@ -2376,8 +2358,8 @@
         installEyebrow: "開始使用", installTitle1: "現在就", installTitle2: "開始使用",
         installDesc: "一鍵安裝到你的 Chrome 瀏覽器",
         installCta: "新增至 Chrome", installGithub: "查看詳情",
-        footerText: "Chrome 擴充功能",
-        footerSummary: "為長文章、文件與 YouTube 字幕提供輕量浮動導航。",
+        footerStart: "開始使用",
+        footerCopy: "© 2026 PageNav. 為長內容閱讀而設計。",
         footerPrivacy: "隱私政策", footerContact: "聯絡我們"
       },
       ja: {
@@ -2406,8 +2388,8 @@
         installEyebrow: "使い方始める", installTitle1: "今すぐ", installTitle2: "使い方始める",
         installDesc: "ワンクリックで Chrome にインストール",
         installCta: "Chrome に追加", installGithub: "詳細を見る",
-        footerText: "Chrome 拡張機能",
-        footerSummary: "長い記事、ドキュメント、YouTube 字幕を軽やかに移動できるフローティングナビゲーション。",
+        footerStart: "始める",
+        footerCopy: "© 2026 PageNav. 長文コンテンツの読書体験のために。",
         footerPrivacy: "プライバシーポリシー", footerContact: "お問い合わせ"
       },
       ko: {
@@ -2436,8 +2418,8 @@
         installEyebrow: "사용 시작", installTitle1: "지금 바로", installTitle2: "사용 시작",
         installDesc: "원클릭으로 Chrome에 설치",
         installCta: "Chrome에 추가", installGithub: "자세히 보기",
-        footerText: "Chrome 확장",
-        footerSummary: "긴 글, 문서, YouTube 자막을 더 쉽게 탐색하는 가벼운 플로팅 내비게이션.",
+        footerStart: "시작하기",
+        footerCopy: "© 2026 PageNav. 긴 콘텐츠 읽기를 위해 설계됨.",
         footerPrivacy: "개인정보처리방침", footerContact: "문의하기"
       },
       de: {
@@ -2466,8 +2448,8 @@
         installEyebrow: "Loslegen", installTitle1: "Jetzt ", installTitle2: "loslegen",
         installDesc: "Mit einem Klick in Chrome installieren",
         installCta: "Zu Chrome hinzufügen", installGithub: "Mehr erfahren",
-        footerText: "Chrome-Erweiterung",
-        footerSummary: "Eine leichte schwebende Navigation fur lange Artikel, Dokus und YouTube-Transkripte.",
+        footerStart: "Loslegen",
+        footerCopy: "© 2026 PageNav. Fur Leser langer Inhalte gemacht.",
         footerPrivacy: "Datenschutz", footerContact: "Kontakt"
       },
       es: {
@@ -2496,8 +2478,8 @@
         installEyebrow: "Comenzar", installTitle1: "Empieza ", installTitle2: "ahora",
         installDesc: "Instalación con un clic en Chrome",
         installCta: "Añadir a Chrome", installGithub: "Más información",
-        footerText: "Extensión de Chrome",
-        footerSummary: "Una navegacion flotante ligera para articulos largos, documentos y transcripciones de YouTube.",
+        footerStart: "Comenzar",
+        footerCopy: "© 2026 PageNav. Hecho para leer contenido largo.",
         footerPrivacy: "Política de privacidad", footerContact: "Contacto"
       },
       fr: {
@@ -2526,8 +2508,8 @@
         installEyebrow: "Commencer", installTitle1: "Commencez ", installTitle2: "maintenant",
         installDesc: "Installation en un clic sur Chrome",
         installCta: "Ajouter à Chrome", installGithub: "En savoir plus",
-        footerText: "Extension Chrome",
-        footerSummary: "Une navigation flottante legere pour les articles longs, la documentation et les transcriptions YouTube.",
+        footerStart: "Commencer",
+        footerCopy: "© 2026 PageNav. Concu pour la lecture de contenus longs.",
         footerPrivacy: "Politique de confidentialité", footerContact: "Contactez-nous"
       },
       it: {
@@ -2556,8 +2538,8 @@
         installEyebrow: "Iniziare", installTitle1: "Inizia ", installTitle2: "ora",
         installDesc: "Installazione con un clic su Chrome",
         installCta: "Aggiungi a Chrome", installGithub: "Scopri di più",
-        footerText: "Estensione Chrome",
-        footerSummary: "Una navigazione flottante leggera per articoli lunghi, documentazione e trascrizioni YouTube.",
+        footerStart: "Inizia",
+        footerCopy: "© 2026 PageNav. Pensato per leggere contenuti lunghi.",
         footerPrivacy: "Privacy Policy", footerContact: "Contattaci"
       },
       hi: {
@@ -2586,8 +2568,8 @@
         installEyebrow: "शुरू करें", installTitle1: "अभी ", installTitle2: "शुरू करें",
         installDesc: "Chrome पर वन-क्लिक इंस्टॉल",
         installCta: "Chrome में जोड़ें", installGithub: "और जानें",
-        footerText: "Chrome एक्सटेंशन",
-        footerSummary: "लंबे लेखों, डॉक्यूमेंट्स और YouTube ट्रांसक्रिप्ट्स के लिए हल्का फ्लोटिंग नेविगेशन।",
+        footerStart: "शुरू करें",
+        footerCopy: "© 2026 PageNav. लंबे कंटेंट को पढ़ने के लिए बनाया गया।",
         footerPrivacy: "गोपनीयता नीति", footerContact: "संपर्क करें"
       }
     };
