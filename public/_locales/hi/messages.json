@@ -77,6 +77,33 @@
   "popupUnknownDomain": {
     "message": "अज्ञात"
   },
+  "popupPlanFree": {
+    "message": "Free"
+  },
+  "popupPlanPro": {
+    "message": "Pro"
+  },
+  "popupPlanManage": {
+    "message": "मैनेज"
+  },
+  "popupPlanUpgrade": {
+    "message": "Pro में अपग्रेड करें"
+  },
+  "popupPlanLogIn": {
+    "message": "लॉग इन"
+  },
+  "popupPlanYoutubeUnlocked": {
+    "message": "YouTube अनलॉक"
+  },
+  "popupPlanTrialDaysLeft": {
+    "message": "YouTube ट्रायल · $1 दिन बचे"
+  },
+  "popupPlanTrialDayLeft": {
+    "message": "YouTube ट्रायल · 1 दिन बचा"
+  },
+  "popupPlanTrialEnded": {
+    "message": "YouTube ट्रायल समाप्त"
+  },
   "popupStatusEnabled": {
     "message": "सक्षम"
   },

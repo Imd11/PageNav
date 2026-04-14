@@ -77,6 +77,33 @@
   "popupUnknownDomain": {
     "message": "Inconnu"
   },
+  "popupPlanFree": {
+    "message": "Free"
+  },
+  "popupPlanPro": {
+    "message": "Pro"
+  },
+  "popupPlanManage": {
+    "message": "Gérer"
+  },
+  "popupPlanUpgrade": {
+    "message": "Passer à Pro"
+  },
+  "popupPlanLogIn": {
+    "message": "Se connecter"
+  },
+  "popupPlanYoutubeUnlocked": {
+    "message": "YouTube débloqué"
+  },
+  "popupPlanTrialDaysLeft": {
+    "message": "Essai YouTube · encore $1 jours"
+  },
+  "popupPlanTrialDayLeft": {
+    "message": "Essai YouTube · encore 1 jour"
+  },
+  "popupPlanTrialEnded": {
+    "message": "Essai YouTube terminé"
+  },
   "popupStatusEnabled": {
     "message": "Activé"
   },

@@ -14,9 +14,9 @@ let isGloballyEnabled = true;
 let currentDomain = '';
 let currentTheme: PageNavTheme = DEFAULT_SETTINGS.theme;
 let currentPlanState: PopupPlanState = {
-  name: 'Free',
+  name: getMessage('popupPlanFree', undefined, 'Free'),
   meta: '',
-  actionLabel: 'Upgrade to Pro',
+  actionLabel: getMessage('popupPlanUpgrade', undefined, 'Upgrade to Pro'),
   actionUrl: `${PAGE_URLS.HOME}#price`,
 };
 
@@ -130,30 +130,52 @@ function renderPlanCard(): void {
 }
 
 function resolvePlanState(snapshot: MembershipSnapshot): PopupPlanState {
+  const trialMeta = getTrialMeta(snapshot);
+
   if (snapshot.account.plan === 'pro' && snapshot.account.youtubeAccess) {
     return {
-      name: 'Pro',
-      meta: '',
-      actionLabel: 'Manage',
+      name: getMessage('popupPlanPro', undefined, 'Pro'),
+      meta: getMessage('popupPlanYoutubeUnlocked', undefined, 'YouTube unlocked'),
+      actionLabel: getMessage('popupPlanManage', undefined, 'Manage'),
       actionUrl: PAGE_URLS.ACCOUNT,
     };
   }
 
   if (!snapshot.isTrialActive && !snapshot.account.userId) {
     return {
-      name: 'Free',
-      meta: '',
-      actionLabel: 'Log in',
+      name: getMessage('popupPlanFree', undefined, 'Free'),
+      meta: trialMeta,
+      actionLabel: getMessage('popupPlanUpgrade', undefined, 'Upgrade to Pro'),
       actionUrl: PAGE_URLS.LOGIN,
     };
   }
 
   return {
-    name: 'Free',
-    meta: '',
-    actionLabel: 'Upgrade to Pro',
+    name: getMessage('popupPlanFree', undefined, 'Free'),
+    meta: trialMeta,
+    actionLabel: getMessage(
+      snapshot.account.userId ? 'popupPlanUpgrade' : 'popupPlanLogIn',
+      undefined,
+      snapshot.account.userId ? 'Upgrade to Pro' : 'Log in'
+    ),
     actionUrl: snapshot.account.userId ? `${PAGE_URLS.HOME}#price` : PAGE_URLS.LOGIN,
   };
+}
+
+function getTrialMeta(snapshot: MembershipSnapshot): string {
+  if (!snapshot.isTrialActive) {
+    return getMessage('popupPlanTrialEnded', undefined, 'YouTube trial ended');
+  }
+
+  if (snapshot.remainingTrialDays <= 1) {
+    return getMessage('popupPlanTrialDayLeft', undefined, 'YouTube trial · 1 day left');
+  }
+
+  return getMessage(
+    'popupPlanTrialDaysLeft',
+    [String(snapshot.remainingTrialDays)],
+    `YouTube trial · ${snapshot.remainingTrialDays} days left`
+  );
 }
 
 function renderThemeSelection(): void {

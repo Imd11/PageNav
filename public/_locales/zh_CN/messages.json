@@ -77,6 +77,33 @@
   "popupUnknownDomain": {
     "message": "未知站点"
   },
+  "popupPlanFree": {
+    "message": "Free"
+  },
+  "popupPlanPro": {
+    "message": "Pro"
+  },
+  "popupPlanManage": {
+    "message": "管理"
+  },
+  "popupPlanUpgrade": {
+    "message": "升级到 Pro"
+  },
+  "popupPlanLogIn": {
+    "message": "登录"
+  },
+  "popupPlanYoutubeUnlocked": {
+    "message": "YouTube 已解锁"
+  },
+  "popupPlanTrialDaysLeft": {
+    "message": "YouTube 试用 · 剩余 $1 天"
+  },
+  "popupPlanTrialDayLeft": {
+    "message": "YouTube 试用 · 剩余 1 天"
+  },
+  "popupPlanTrialEnded": {
+    "message": "YouTube 试用已结束"
+  },
   "popupStatusEnabled": {
     "message": "已启用"
   },

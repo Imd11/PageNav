@@ -77,6 +77,33 @@
   "popupUnknownDomain": {
     "message": "不明"
   },
+  "popupPlanFree": {
+    "message": "Free"
+  },
+  "popupPlanPro": {
+    "message": "Pro"
+  },
+  "popupPlanManage": {
+    "message": "管理"
+  },
+  "popupPlanUpgrade": {
+    "message": "Pro にアップグレード"
+  },
+  "popupPlanLogIn": {
+    "message": "ログイン"
+  },
+  "popupPlanYoutubeUnlocked": {
+    "message": "YouTube 利用可能"
+  },
+  "popupPlanTrialDaysLeft": {
+    "message": "YouTube 試用 · 残り $1 日"
+  },
+  "popupPlanTrialDayLeft": {
+    "message": "YouTube 試用 · 残り 1 日"
+  },
+  "popupPlanTrialEnded": {
+    "message": "YouTube 試用は終了しました"
+  },
   "popupStatusEnabled": {
     "message": "有効"
   },
