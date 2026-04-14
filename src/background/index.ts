@@ -1,13 +1,15 @@
 import type {
   AccountState,
+  AccountSessionState,
   MessageType,
   MessageResponse,
   TranscriptCueData,
+  WebSessionPayload,
   YouTubeTranscriptData,
 } from '../shared/types';
 import { logger } from '../shared/log';
 import { storage } from '../shared/storage';
-import { SUPABASE_CONFIG } from '../shared/constants';
+import { ACCOUNT_SYNC_CONFIG, SUPABASE_CONFIG } from '../shared/constants';
 
 const DEFAULT_TRANSCRIPT_SERVICE_BASE_URL = 'https://pagenav-transcript-relay.vercel.app';
 const TRANSCRIPT_SERVICE_BASE_URL =
@@ -69,6 +71,7 @@ async function handleMessage(message: MessageType): Promise<MessageResponse> {
     }
 
     case 'GET_MEMBERSHIP_STATE': {
+      await refreshMembershipFromStoredSession();
       const snapshot = await storage.getMembershipSnapshot();
       return { success: true, data: snapshot };
     }
@@ -84,7 +87,7 @@ async function handleMessage(message: MessageType): Promise<MessageResponse> {
     }
 
     case 'SYNC_ACCOUNT_FROM_WEB_SESSION': {
-      const account = await syncAccountFromWebSession(message.payload.accessToken);
+      const account = await syncAccountSessionFromWebSession(message.payload);
       return { success: true, data: account };
     }
 
@@ -141,24 +144,38 @@ async function sendMessageToActiveTab(message: MessageType): Promise<void> {
 
 logger.info('Background service worker started');
 
-async function syncAccountFromWebSession(accessToken: string): Promise<AccountState> {
-  if (!accessToken) {
+async function syncAccountSessionFromWebSession(
+  sessionPayload: WebSessionPayload
+): Promise<AccountState> {
+  if (!sessionPayload.accessToken) {
     throw new Error('Missing access token');
   }
 
-  const user = await fetchSupabaseUser(accessToken);
+  const persistedSession = await storage.setAccountSessionState({
+    accessToken: sessionPayload.accessToken,
+    refreshToken: sessionPayload.refreshToken ?? null,
+    expiresAt: sessionPayload.expiresAt ?? null,
+    userId: sessionPayload.userId ?? null,
+  });
+
+  const user = await fetchSupabaseUser(persistedSession.accessToken as string);
   const [profile, entitlement] = await Promise.all([
     fetchSupabaseRow<{
       id: string;
       email: string | null;
       full_name: string | null;
-    }>('profiles', user.id, accessToken, 'id,email,full_name'),
+    }>('profiles', user.id, persistedSession.accessToken as string, 'id,email,full_name'),
     fetchSupabaseRow<{
       user_id: string;
       plan: 'free' | 'pro';
       youtube_access: boolean;
       current_period_end: string | null;
-    }>('entitlements', user.id, accessToken, 'user_id,plan,youtube_access,current_period_end'),
+    }>(
+      'entitlements',
+      user.id,
+      persistedSession.accessToken as string,
+      'user_id,plan,youtube_access,current_period_end'
+    ),
   ]);
 
   return storage.setAccountState({
@@ -174,6 +191,117 @@ async function syncAccountFromWebSession(accessToken: string): Promise<AccountSt
     youtubeAccess: entitlement?.youtube_access ?? false,
     linkedAt: new Date().toISOString(),
     currentPeriodEnd: entitlement?.current_period_end || null,
+  });
+}
+
+async function refreshMembershipFromStoredSession(): Promise<void> {
+  const [account, session] = await Promise.all([
+    storage.getAccountState(),
+    storage.getAccountSessionState(),
+  ]);
+
+  if (!session.accessToken || !session.userId) {
+    return;
+  }
+
+  const shouldRefresh =
+    !account.lastSyncedAt ||
+    Date.now() - new Date(account.lastSyncedAt).getTime() >=
+      ACCOUNT_SYNC_CONFIG.MEMBERSHIP_REFRESH_INTERVAL_MS ||
+    account.userId !== session.userId;
+
+  if (!shouldRefresh) {
+    return;
+  }
+
+  try {
+    const activeSession = await ensureActiveSession(session);
+    const [profile, entitlement] = await Promise.all([
+      fetchSupabaseRow<{
+        id: string;
+        email: string | null;
+        full_name: string | null;
+      }>('profiles', activeSession.userId as string, activeSession.accessToken as string, 'id,email,full_name'),
+      fetchSupabaseRow<{
+        user_id: string;
+        plan: 'free' | 'pro';
+        youtube_access: boolean;
+        current_period_end: string | null;
+      }>(
+        'entitlements',
+        activeSession.userId as string,
+        activeSession.accessToken as string,
+        'user_id,plan,youtube_access,current_period_end'
+      ),
+    ]);
+
+    await storage.setAccountState({
+      userId: activeSession.userId,
+      email: profile?.email ?? account.email,
+      displayName: profile?.full_name ?? account.displayName,
+      plan: entitlement?.plan ?? 'free',
+      youtubeAccess: entitlement?.youtube_access ?? false,
+      currentPeriodEnd: entitlement?.current_period_end ?? null,
+      linkedAt: account.linkedAt ?? new Date().toISOString(),
+    });
+  } catch (error) {
+    logger.error('Failed to refresh membership from stored session:', error);
+  }
+}
+
+async function ensureActiveSession(
+  session: AccountSessionState
+): Promise<AccountSessionState> {
+  const expiresAt = session.expiresAt ?? 0;
+  const nowInSeconds = Math.floor(Date.now() / 1000);
+  const needsRefresh =
+    !expiresAt || expiresAt - nowInSeconds <= ACCOUNT_SYNC_CONFIG.TOKEN_REFRESH_BUFFER_SECONDS;
+
+  if (!needsRefresh) {
+    return session;
+  }
+
+  if (!session.refreshToken) {
+    return session;
+  }
+
+  return refreshSupabaseSession(session.refreshToken, session.userId);
+}
+
+async function refreshSupabaseSession(
+  refreshToken: string,
+  fallbackUserId: string | null
+): Promise<AccountSessionState> {
+  const response = await fetch(
+    `${SUPABASE_CONFIG.URL}/auth/v1/token?grant_type=refresh_token`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_CONFIG.ANON_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        refresh_token: refreshToken,
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to refresh session (${response.status})`);
+  }
+
+  const payload = (await response.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_at?: number;
+    user?: { id?: string };
+  };
+
+  return storage.setAccountSessionState({
+    accessToken: payload.access_token ?? null,
+    refreshToken: payload.refresh_token ?? refreshToken,
+    expiresAt: payload.expires_at ?? null,
+    userId: payload.user?.id ?? fallbackUserId ?? null,
   });
 }
 

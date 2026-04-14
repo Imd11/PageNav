@@ -1,6 +1,6 @@
 import { formatPlanLabel, getUserSnapshot, onSessionChanged, signOutUser } from './auth-client.js';
 import { clearCheckoutStatus, getCheckoutStatus, openBillingPortal } from './billing-client.js';
-import { clearExtensionAccount } from './extension-bridge.js';
+import { clearExtensionAccount, syncExtensionAccount } from './extension-bridge.js';
 import { buildHomeUrl, buildLoginUrl, buildPricingUrl } from './supabase-config.js';
 
 const accountPage = document.getElementById('accountPage');
@@ -132,9 +132,23 @@ function renderSnapshot(snapshot) {
   }
 }
 
+async function syncExtensionSnapshot(snapshot) {
+  if (!snapshot?.session?.access_token) {
+    return;
+  }
+
+  try {
+    await syncExtensionAccount(snapshot.session);
+  } catch (error) {
+    console.error('[PageNav] Failed to sync extension account from account page.', error);
+  }
+}
+
 async function loadAccountPage() {
   try {
-    renderSnapshot(await getUserSnapshot());
+    const snapshot = await getUserSnapshot();
+    renderSnapshot(snapshot);
+    await syncExtensionSnapshot(snapshot);
   } catch (error) {
     console.error('[PageNav] Failed to load account page.', error);
     redirectToLogin();
@@ -152,6 +166,7 @@ async function initAccountPage() {
     }
 
     renderSnapshot(snapshot);
+    void syncExtensionSnapshot(snapshot);
   });
 }
 

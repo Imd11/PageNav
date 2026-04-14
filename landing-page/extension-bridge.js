@@ -1,4 +1,7 @@
-export async function syncExtensionAccount(accessToken) {
+export async function syncExtensionAccount(sessionOrToken) {
+  const accessToken =
+    typeof sessionOrToken === 'string' ? sessionOrToken : sessionOrToken?.access_token;
+
   if (!accessToken || typeof accessToken !== 'string') {
     return false;
   }
@@ -7,6 +10,10 @@ export async function syncExtensionAccount(accessToken) {
     source: 'pagenav-web',
     type: 'PAGENAV_SYNC_ACCOUNT',
     accessToken,
+    refreshToken:
+      typeof sessionOrToken === 'string' ? null : sessionOrToken?.refresh_token ?? null,
+    expiresAt: typeof sessionOrToken === 'string' ? null : sessionOrToken?.expires_at ?? null,
+    userId: typeof sessionOrToken === 'string' ? null : sessionOrToken?.user?.id ?? null,
   };
 
   window.postMessage(payload, window.location.origin);

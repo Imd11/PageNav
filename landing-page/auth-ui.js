@@ -1,10 +1,11 @@
 import {
   formatPlanLabel,
+  getSession,
   getUserSnapshot,
   onSessionChanged,
   signOutUser
 } from './auth-client.js';
-import { clearExtensionAccount } from './extension-bridge.js';
+import { clearExtensionAccount, syncExtensionAccount } from './extension-bridge.js';
 import { buildAccountUrl, buildLoginUrl } from './supabase-config.js';
 
 const accountShell = document.getElementById('accountShell');
@@ -135,6 +136,10 @@ async function syncHeaderAccountState() {
     }
 
     renderLoggedIn(snapshot);
+    const session = await getSession();
+    if (session?.access_token) {
+      void syncExtensionAccount(session);
+    }
   } catch (error) {
     console.error('[PageNav] Failed to load header auth state.', error);
     renderLoggedOut();
@@ -167,6 +172,13 @@ async function initHeaderAccountState() {
     }
 
     renderLoggedIn(snapshot);
+    void getSession().then((session) => {
+      if (session?.access_token) {
+        return syncExtensionAccount(session);
+      }
+
+      return false;
+    });
   });
 }
 

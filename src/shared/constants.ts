@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   SITE_SETTINGS: 'pagenav_site_settings',
   INSTALL_STATE: 'pagenav_install_state',
   ACCOUNT_STATE: 'pagenav_account_state',
+  ACCOUNT_SESSION: 'pagenav_account_session',
 };
 
 export const TRIAL_CONFIG = {
@@ -30,6 +31,11 @@ export const SUPABASE_CONFIG = {
   URL: 'https://lceekojskkstfwnvivyv.supabase.co',
   ANON_KEY:
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxjZWVrb2pza2tzdGZ3bnZpdnl2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwMDIxMDgsImV4cCI6MjA5MTU3ODEwOH0.nrK2IcFCrMys2eMosCOIRE38OUp2OOA2rQKmRr3vNco',
+};
+
+export const ACCOUNT_SYNC_CONFIG = {
+  MEMBERSHIP_REFRESH_INTERVAL_MS: 60 * 1000,
+  TOKEN_REFRESH_BUFFER_SECONDS: 90,
 };
 
 // 触发器配置

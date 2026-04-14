@@ -49,6 +49,9 @@ window.addEventListener('message', (event: MessageEvent) => {
         source?: string;
         type?: string;
         accessToken?: string;
+        refreshToken?: string | null;
+        expiresAt?: number | null;
+        userId?: string | null;
       }
     | undefined;
 
@@ -60,7 +63,12 @@ window.addEventListener('message', (event: MessageEvent) => {
     void chrome.runtime
       .sendMessage({
         type: 'SYNC_ACCOUNT_FROM_WEB_SESSION',
-        payload: { accessToken: payload.accessToken },
+        payload: {
+          accessToken: payload.accessToken,
+          refreshToken: payload.refreshToken ?? null,
+          expiresAt: payload.expiresAt ?? null,
+          userId: payload.userId ?? null,
+        },
       } satisfies MessageType)
       .catch((error) => {
         logger.error('Failed to sync account from landing page:', error);

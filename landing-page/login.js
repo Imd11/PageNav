@@ -130,7 +130,7 @@ async function syncExtensionSession(planLabel) {
           return false;
         }
 
-        return syncExtensionAccount(session.access_token);
+        return syncExtensionAccount(session);
       })
       .catch((error) => {
         extensionSyncPromise = null;

@@ -86,11 +86,26 @@ export interface AccountState {
   lastSyncedAt: string | null;
 }
 
+export interface AccountSessionState {
+  accessToken: string | null;
+  refreshToken: string | null;
+  expiresAt: number | null;
+  userId: string | null;
+  updatedAt: string | null;
+}
+
 export interface MembershipSnapshot {
   install: ExtensionInstallState;
   account: AccountState;
   isTrialActive: boolean;
   remainingTrialDays: number;
+}
+
+export interface WebSessionPayload {
+  accessToken: string;
+  refreshToken?: string | null;
+  expiresAt?: number | null;
+  userId?: string | null;
 }
 
 // 消息类型
@@ -109,7 +124,7 @@ export type MessageType =
   | { type: 'GET_MEMBERSHIP_STATE' }
   | { type: 'SET_ACCOUNT_STATE'; payload: Partial<AccountState> }
   | { type: 'CLEAR_ACCOUNT_STATE' }
-  | { type: 'SYNC_ACCOUNT_FROM_WEB_SESSION'; payload: { accessToken: string } };
+  | { type: 'SYNC_ACCOUNT_FROM_WEB_SESSION'; payload: WebSessionPayload };
 
 export interface MessageResponse<T = unknown> {
   success: boolean;

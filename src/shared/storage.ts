@@ -1,5 +1,6 @@
 import type {
   AccountState,
+  AccountSessionState,
   ExtensionInstallState,
   MembershipSnapshot,
   PageNavSettings,
@@ -21,6 +22,14 @@ const DEFAULT_ACCOUNT_STATE: AccountState = {
   linkedAt: null,
   currentPeriodEnd: null,
   lastSyncedAt: null,
+};
+
+const DEFAULT_ACCOUNT_SESSION_STATE: AccountSessionState = {
+  accessToken: null,
+  refreshToken: null,
+  expiresAt: null,
+  userId: null,
+  updatedAt: null,
 };
 
 /**
@@ -160,6 +169,20 @@ export class Storage {
     return DEFAULT_ACCOUNT_STATE;
   }
 
+  async getAccountSessionState(): Promise<AccountSessionState> {
+    try {
+      const result = await chrome.storage.local.get(STORAGE_KEYS.ACCOUNT_SESSION);
+      const raw = result[STORAGE_KEYS.ACCOUNT_SESSION] as Partial<AccountSessionState> | undefined;
+      if (raw) {
+        return { ...DEFAULT_ACCOUNT_SESSION_STATE, ...raw };
+      }
+    } catch (e) {
+      console.error('[PageNav] Failed to get account session state:', e);
+    }
+
+    return DEFAULT_ACCOUNT_SESSION_STATE;
+  }
+
   async setAccountState(state: Partial<AccountState>): Promise<AccountState> {
     const current = await this.getAccountState();
     const merged: AccountState = {
@@ -179,10 +202,32 @@ export class Storage {
     return merged;
   }
 
+  async setAccountSessionState(
+    state: Partial<AccountSessionState>
+  ): Promise<AccountSessionState> {
+    const current = await this.getAccountSessionState();
+    const merged: AccountSessionState = {
+      ...current,
+      ...state,
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.ACCOUNT_SESSION]: merged,
+      });
+    } catch (e) {
+      console.error('[PageNav] Failed to set account session state:', e);
+    }
+
+    return merged;
+  }
+
   async clearAccountState(): Promise<void> {
     try {
       await chrome.storage.local.set({
         [STORAGE_KEYS.ACCOUNT_STATE]: DEFAULT_ACCOUNT_STATE,
+        [STORAGE_KEYS.ACCOUNT_SESSION]: DEFAULT_ACCOUNT_SESSION_STATE,
       });
     } catch (e) {
       console.error('[PageNav] Failed to clear account state:', e);
