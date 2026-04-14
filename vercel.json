@@ -14,6 +14,11 @@
       "source": "/signup.html",
       "destination": "/signup",
       "permanent": true
+    },
+    {
+      "source": "/privacy-policy.html",
+      "destination": "/privacy-policy",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -28,6 +33,10 @@
     {
       "source": "/signup",
       "destination": "/signup.html"
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "/privacy-policy.html"
     }
   ]
 }
