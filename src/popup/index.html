@@ -224,10 +224,11 @@
       gap: 12px;
     }
 
-    .plan-summary {
-      display: flex;
+    .plan-body {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
-      gap: 10px;
+      gap: 10px 12px;
       min-width: 0;
     }
 
@@ -254,15 +255,15 @@
     }
 
     .status-plan-meta {
-      flex: 1;
       min-width: 0;
-      font-size: 11px;
+      font-size: 12px;
       line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       letter-spacing: -0.01em;
       color: var(--popup-muted);
+      text-align: left;
     }
 
     .toggle {
@@ -488,7 +489,7 @@
               <div class="status-label">Plan</div>
               <button type="button" class="plan-action" id="planActionButton">Upgrade to Pro</button>
             </div>
-            <div class="plan-summary">
+            <div class="plan-body">
               <div class="status-plan-name" id="planName">Free</div>
               <div class="status-plan-meta" id="planMeta"></div>
             </div>
