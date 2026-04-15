@@ -9,6 +9,10 @@ import { logger } from '../../shared/log';
  */
 export class ScrollTracker {
   private static readonly NAVIGATION_ACTIVE_MARGIN = 16;
+  private static readonly NAVIGATION_SETTLE_THRESHOLD = 6;
+  private static readonly NAVIGATION_CORRECTION_THRESHOLD = 18;
+  private static readonly NAVIGATION_STABLE_FRAMES = 2;
+  private static readonly NAVIGATION_MAX_CORRECTIONS = 2;
   private items: OutlineItem[] = [];
   private currentIndex = -1;
   private onHighlight?: (item: OutlineItem | null) => void;
@@ -24,6 +28,10 @@ export class ScrollTracker {
   private navigationLockAnchorId: string | null = null;
   private navigationLockMaxTimer: number | null = null;
   private navigationLockFrameId: number | null = null;
+  private navigationLastScrollTop: number | null = null;
+  private navigationLastTargetOffset: number | null = null;
+  private navigationStableFrames = 0;
+  private navigationCorrectionAttempts = 0;
   private selectedAnchorId: string | null = null;
   private inputListenerTargets: Array<HTMLElement | Window> = [];
 
@@ -35,12 +43,34 @@ export class ScrollTracker {
    * 初始化跟踪器
    */
   init(items: OutlineItem[], analysis?: Pick<OutlineAnalysisResult, 'scrollContainerType' | 'scrollContainerSelector'>): void {
+    const preservedSelectionAnchorId = this.selectedAnchorId;
+    const preservedNavigationLockAnchorId = this.navigationLockAnchorId;
+
     this.destroy();
     this.items = items;
     this.currentIndex = -1;
     this.scrollRoot = this.resolveScrollRoot(analysis);
 
     this.bindPositionTracking();
+
+    const preservedAnchorId =
+      (preservedNavigationLockAnchorId &&
+      this.items.some((item) => item.anchorId === preservedNavigationLockAnchorId)
+        ? preservedNavigationLockAnchorId
+        : null) ||
+      (preservedSelectionAnchorId &&
+      this.items.some((item) => item.anchorId === preservedSelectionAnchorId)
+        ? preservedSelectionAnchorId
+        : null);
+
+    if (preservedAnchorId) {
+      this.startNavigationSelection(preservedAnchorId);
+      if (preservedNavigationLockAnchorId === preservedAnchorId) {
+        this.lockNavigation(preservedAnchorId);
+      }
+      return;
+    }
+
     this.updateCurrentPosition();
   }
 
@@ -50,9 +80,6 @@ export class ScrollTracker {
   private bindPositionTracking(): void {
     this.scrollHandler = () => {
       if (this.navigationLockAnchorId) {
-        if (this.isNavigationTargetCurrent(this.navigationLockAnchorId)) {
-          this.releaseNavigationLock();
-        }
         return;
       }
       if (this.selectedAnchorId) {
@@ -132,12 +159,6 @@ export class ScrollTracker {
    * 滚动到指定锚点
    */
   scrollToAnchor(anchorId: string, smooth = true): void {
-    const element = this.getElementByAnchor(anchorId);
-    if (!element) {
-      logger.warn(`Element not found for anchor: ${anchorId}`);
-      return;
-    }
-
     // 计算滚动位置
     const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto';
     this.startNavigationSelection(anchorId);
@@ -146,36 +167,10 @@ export class ScrollTracker {
     } else {
       this.releaseNavigationLock();
     }
-    const runtimeScrollRoot = findScrollContainer(element);
-
-    if (runtimeScrollRoot && runtimeScrollRoot !== this.scrollRoot) {
-      this.scrollRoot = runtimeScrollRoot;
-      this.updateScrollListenerTargets();
+    if (!this.scrollAnchorIntoView(anchorId, behavior)) {
+      this.endNavigationSelection();
+      logger.warn(`Element not found for anchor: ${anchorId}`);
     }
-
-    if (this.scrollRoot) {
-      const elementRect = element.getBoundingClientRect();
-      const rootRect = this.scrollRoot.getBoundingClientRect();
-      const targetY =
-        this.scrollRoot.scrollTop +
-        (elementRect.top - rootRect.top) -
-        this.getNavigationScrollOffset();
-
-      this.scrollRoot.scrollTo({
-        top: Math.max(0, targetY),
-        behavior,
-      });
-      return;
-    }
-
-    const rect = element.getBoundingClientRect();
-    const scrollTop = window.scrollY || document.documentElement.scrollTop;
-    const targetY = rect.top + scrollTop - this.getNavigationScrollOffset();
-
-    window.scrollTo({
-      top: targetY,
-      behavior,
-    });
   }
 
   /**
@@ -220,6 +215,10 @@ export class ScrollTracker {
     this.pointerDownHandler = null;
     this.currentIndex = -1;
     this.navigationLockAnchorId = null;
+    this.navigationLastScrollTop = null;
+    this.navigationLastTargetOffset = null;
+    this.navigationStableFrames = 0;
+    this.navigationCorrectionAttempts = 0;
     this.selectedAnchorId = null;
   }
 
@@ -285,6 +284,10 @@ export class ScrollTracker {
 
   private lockNavigation(anchorId: string): void {
     this.navigationLockAnchorId = anchorId;
+    this.navigationLastScrollTop = null;
+    this.navigationLastTargetOffset = null;
+    this.navigationStableFrames = 0;
+    this.navigationCorrectionAttempts = 0;
 
     const targetItem = this.items.find((item) => item.anchorId === anchorId);
     if (targetItem) {
@@ -308,6 +311,10 @@ export class ScrollTracker {
     }
 
     this.navigationLockAnchorId = null;
+    this.navigationLastScrollTop = null;
+    this.navigationLastTargetOffset = null;
+    this.navigationStableFrames = 0;
+    this.navigationCorrectionAttempts = 0;
     this.clearNavigationLockTimers();
     if (!this.selectedAnchorId) {
       this.schedulePositionUpdate();
@@ -340,10 +347,45 @@ export class ScrollTracker {
         return;
       }
 
-      if (this.isNavigationTargetCurrent(this.navigationLockAnchorId)) {
+      const targetOffset = this.getNavigationTargetOffset(this.navigationLockAnchorId);
+      if (targetOffset === null) {
         this.releaseNavigationLock();
         return;
       }
+
+      const isTargetCurrent = this.isNavigationTargetCurrent(this.navigationLockAnchorId);
+      if (
+        Math.abs(targetOffset) <= ScrollTracker.NAVIGATION_SETTLE_THRESHOLD &&
+        isTargetCurrent
+      ) {
+        this.navigationStableFrames += 1;
+        if (this.navigationStableFrames >= ScrollTracker.NAVIGATION_STABLE_FRAMES) {
+          this.releaseNavigationLock();
+          return;
+        }
+      } else {
+        this.navigationStableFrames = 0;
+      }
+
+      const currentScrollTop = this.getCurrentScrollTop();
+      const isScrollSettled =
+        this.navigationLastScrollTop !== null &&
+        Math.abs(currentScrollTop - this.navigationLastScrollTop) < 0.5;
+      const isTargetSettled =
+        this.navigationLastTargetOffset !== null &&
+        Math.abs(targetOffset - this.navigationLastTargetOffset) < 0.5;
+      const needsCorrection =
+        Math.abs(targetOffset) > ScrollTracker.NAVIGATION_CORRECTION_THRESHOLD &&
+        this.navigationCorrectionAttempts < ScrollTracker.NAVIGATION_MAX_CORRECTIONS;
+
+      if (isScrollSettled && isTargetSettled && needsCorrection) {
+        this.navigationCorrectionAttempts += 1;
+        this.scrollAnchorIntoView(this.navigationLockAnchorId, 'auto');
+        this.navigationStableFrames = 0;
+      }
+
+      this.navigationLastScrollTop = this.getCurrentScrollTop();
+      this.navigationLastTargetOffset = this.getNavigationTargetOffset(this.navigationLockAnchorId);
 
       this.navigationLockFrameId = window.requestAnimationFrame(tick);
     };
@@ -373,6 +415,68 @@ export class ScrollTracker {
 
   private getNavigationScrollOffset(): number {
     return SCROLL_CONFIG.TOP_OFFSET + ScrollTracker.NAVIGATION_ACTIVE_MARGIN;
+  }
+
+  private getCurrentScrollTop(): number {
+    if (this.scrollRoot) {
+      return this.scrollRoot.scrollTop;
+    }
+
+    return window.scrollY || document.documentElement.scrollTop;
+  }
+
+  private getNavigationTargetOffset(anchorId: string): number | null {
+    const element = this.getElementByAnchor(anchorId);
+    if (!element) {
+      return null;
+    }
+
+    const elementRect = element.getBoundingClientRect();
+    if (this.scrollRoot) {
+      const rootRect = this.scrollRoot.getBoundingClientRect();
+      return elementRect.top - (rootRect.top + this.getNavigationScrollOffset());
+    }
+
+    return elementRect.top - this.getNavigationScrollOffset();
+  }
+
+  private scrollAnchorIntoView(anchorId: string, behavior: ScrollBehavior): boolean {
+    const element = this.getElementByAnchor(anchorId);
+    if (!element) {
+      return false;
+    }
+
+    const runtimeScrollRoot = findScrollContainer(element);
+    if (runtimeScrollRoot !== this.scrollRoot) {
+      this.scrollRoot = runtimeScrollRoot;
+      this.updateScrollListenerTargets();
+    }
+
+    if (this.scrollRoot) {
+      const elementRect = element.getBoundingClientRect();
+      const rootRect = this.scrollRoot.getBoundingClientRect();
+      const targetY =
+        this.scrollRoot.scrollTop +
+        (elementRect.top - rootRect.top) -
+        this.getNavigationScrollOffset();
+
+      this.scrollRoot.scrollTo({
+        top: Math.max(0, targetY),
+        behavior,
+      });
+      return true;
+    }
+
+    const rect = element.getBoundingClientRect();
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    const targetY = rect.top + scrollTop - this.getNavigationScrollOffset();
+
+    window.scrollTo({
+      top: targetY,
+      behavior,
+    });
+
+    return true;
   }
 
   private startNavigationSelection(anchorId: string): void {
