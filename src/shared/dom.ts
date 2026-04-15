@@ -136,6 +136,20 @@ export function generateSlug(text: string): string {
 }
 
 /**
+ * 生成稳定的短哈希，用于构造可复现的锚点 ID。
+ */
+export function hashString(value: string): string {
+  let hash = 2166136261;
+
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  return (hash >>> 0).toString(36);
+}
+
+/**
  * 转义 HTML 字符，避免将页面文本直接注入 innerHTML。
  */
 export function escapeHtml(text: string): string {

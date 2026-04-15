@@ -7,12 +7,16 @@ import {
 import {
   findScrollContainer,
   generateSlug,
+  hashString,
   isElementVisible,
   getElementText,
   getElementPath,
 } from '../../shared/dom';
 import { getMessage } from '../../shared/i18n';
 import { logger } from '../../shared/log';
+
+const GENERATED_ANCHOR_ATTR = 'data-pagenav-generated-anchor';
+const GENERATED_ANCHOR_PREFIX = 'pn-heading';
 
 /**
  * 页面结构分析器
@@ -418,7 +422,14 @@ export class OutlineAnalyzer {
    * 生成锚点ID
    */
   private generateAnchors(): void {
+    this.clearGeneratedAnchors();
+
     const usedIds = new Set<string>();
+    document.querySelectorAll('[id]').forEach((node) => {
+      if (node instanceof HTMLElement && node.id) {
+        usedIds.add(node.id);
+      }
+    });
 
     this.headings.forEach((item) => {
       // 尝试使用已有的 id
@@ -431,27 +442,41 @@ export class OutlineAnalyzer {
         return;
       }
 
-      // 生成新的 slug
-      let slug = generateSlug(item.text);
-      if (!slug) {
-        slug = `heading-${item.index}`;
-      }
+      const baseSlug = generateSlug(item.text) || 'heading';
+      const stableHash = hashString(
+        [item.text, item.level, item.elementPath || '', item.id].join('::')
+      );
+      const idBase = `${GENERATED_ANCHOR_PREFIX}-${baseSlug}-${stableHash}`;
 
-      // 确保唯一性
-      let finalId = slug;
+      // 确保在整个文档里唯一，不和旧节点或原生 id 冲突
+      let finalId = idBase;
       let counter = 1;
       while (usedIds.has(finalId)) {
-        finalId = `${slug}-${counter}`;
+        finalId = `${idBase}-${counter}`;
         counter++;
       }
 
       item.anchorId = finalId;
       usedIds.add(finalId);
 
-      // 为元素添加 id
-      if (element && !element.id) {
+      // 为元素添加可清理的临时 id
+      if (element instanceof HTMLElement && !element.id) {
         element.id = finalId;
+        element.setAttribute(GENERATED_ANCHOR_ATTR, 'true');
       }
+    });
+  }
+
+  private clearGeneratedAnchors(): void {
+    document.querySelectorAll(`[${GENERATED_ANCHOR_ATTR}="true"]`).forEach((node) => {
+      if (!(node instanceof HTMLElement)) {
+        return;
+      }
+
+      if (node.id.startsWith(GENERATED_ANCHOR_PREFIX)) {
+        node.removeAttribute('id');
+      }
+      node.removeAttribute(GENERATED_ANCHOR_ATTR);
     });
   }
 
