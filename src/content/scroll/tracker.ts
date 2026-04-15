@@ -12,6 +12,7 @@ export class ScrollTracker {
   private static readonly NAVIGATION_SETTLE_THRESHOLD = 6;
   private static readonly NAVIGATION_CORRECTION_THRESHOLD = 18;
   private static readonly NAVIGATION_STABLE_FRAMES = 2;
+  private static readonly NAVIGATION_MOVEMENT_THRESHOLD = 1;
   private static readonly NAVIGATION_MIN_LOCK_MS = 2200;
   private static readonly NAVIGATION_MAX_LOCK_MS = 6500;
   private static readonly NAVIGATION_LOCK_MS_PER_PIXEL = 0.75;
@@ -36,6 +37,8 @@ export class ScrollTracker {
   private navigationStableFrames = 0;
   private navigationCorrectionAttempts = 0;
   private navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
+  private navigationUsesSmooth = false;
+  private navigationObservedMovement = false;
   private selectedAnchorId: string | null = null;
   private inputListenerTargets: Array<HTMLElement | Window> = [];
 
@@ -70,7 +73,7 @@ export class ScrollTracker {
     if (preservedAnchorId) {
       this.startNavigationSelection(preservedAnchorId);
       if (preservedNavigationLockAnchorId === preservedAnchorId) {
-        this.lockNavigation(preservedAnchorId);
+        this.lockNavigation(preservedAnchorId, this.getNavigationDistance(preservedAnchorId), true);
       }
       return;
     }
@@ -172,7 +175,7 @@ export class ScrollTracker {
       return;
     }
     if (smooth) {
-      this.lockNavigation(anchorId, this.getNavigationDistance(anchorId));
+      this.lockNavigation(anchorId, this.getNavigationDistance(anchorId), true);
     } else {
       this.releaseNavigationLock();
     }
@@ -225,6 +228,8 @@ export class ScrollTracker {
     this.navigationStableFrames = 0;
     this.navigationCorrectionAttempts = 0;
     this.navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
+    this.navigationUsesSmooth = false;
+    this.navigationObservedMovement = false;
     this.selectedAnchorId = null;
   }
 
@@ -288,13 +293,15 @@ export class ScrollTracker {
     });
   }
 
-  private lockNavigation(anchorId: string, navigationDistance = 0): void {
+  private lockNavigation(anchorId: string, navigationDistance = 0, usesSmooth = false): void {
     this.navigationLockAnchorId = anchorId;
     this.navigationLastScrollTop = null;
     this.navigationLastTargetOffset = null;
     this.navigationStableFrames = 0;
     this.navigationCorrectionAttempts = 0;
     this.navigationMaxCorrections = this.getMaxCorrectionAttempts(navigationDistance);
+    this.navigationUsesSmooth = usesSmooth;
+    this.navigationObservedMovement = false;
 
     const targetItem = this.items.find((item) => item.anchorId === anchorId);
     if (targetItem) {
@@ -321,6 +328,8 @@ export class ScrollTracker {
     this.navigationStableFrames = 0;
     this.navigationCorrectionAttempts = 0;
     this.navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
+    this.navigationUsesSmooth = false;
+    this.navigationObservedMovement = false;
     this.clearNavigationLockTimers();
     if (!this.selectedAnchorId) {
       this.schedulePositionUpdate();
@@ -346,6 +355,7 @@ export class ScrollTracker {
       const needsCorrection =
         targetOffset !== null &&
         Math.abs(targetOffset) > ScrollTracker.NAVIGATION_CORRECTION_THRESHOLD &&
+        this.canAutoCorrectNavigation() &&
         this.navigationCorrectionAttempts < this.navigationMaxCorrections;
 
       if (needsCorrection) {
@@ -407,6 +417,13 @@ export class ScrollTracker {
       }
 
       const currentScrollTop = this.getCurrentScrollTop();
+      if (
+        this.navigationLastScrollTop !== null &&
+        Math.abs(currentScrollTop - this.navigationLastScrollTop) >=
+          ScrollTracker.NAVIGATION_MOVEMENT_THRESHOLD
+      ) {
+        this.navigationObservedMovement = true;
+      }
       const isScrollSettled =
         this.navigationLastScrollTop !== null &&
         Math.abs(currentScrollTop - this.navigationLastScrollTop) < 0.5;
@@ -415,6 +432,7 @@ export class ScrollTracker {
         Math.abs(targetOffset - this.navigationLastTargetOffset) < 0.5;
       const needsCorrection =
         Math.abs(targetOffset) > ScrollTracker.NAVIGATION_CORRECTION_THRESHOLD &&
+        this.canAutoCorrectNavigation() &&
         this.navigationCorrectionAttempts < this.navigationMaxCorrections;
 
       if (isScrollSettled && isTargetSettled && needsCorrection) {
@@ -484,6 +502,10 @@ export class ScrollTracker {
     }
 
     return ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
+  }
+
+  private canAutoCorrectNavigation(): boolean {
+    return !this.navigationUsesSmooth || this.navigationObservedMovement;
   }
 
   private getCurrentScrollTop(): number {
