@@ -1060,61 +1060,15 @@
       padding-top: 2rem;
     }
 
-    .demo-wrapper {
-      position: relative;
-      max-width: 64rem;
-      margin: 0 auto;
-    }
-
-    .demo-wrapper::before {
-      content: none;
-    }
-
-    .demo-scene {
-      position: relative;
-      padding: 0;
-    }
-
-    .demo-browser {
-      position: relative;
-      z-index: 2;
-      overflow: hidden;
-      border: 1px solid rgba(112, 89, 67, 0.2);
-      border-radius: 1.65rem;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(250, 243, 234, 0.94));
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.82),
-        0 28px 56px rgba(69, 48, 30, 0.16);
-    }
-
-    .demo-browser-top {
-      padding: 1rem 1.15rem;
-    }
-
-    .demo-pill {
-      width: 11.5rem;
-      max-width: 36%;
-    }
-
-    .demo-browser-body {
-      display: block;
-      padding: 0;
-      background:
-        radial-gradient(circle at top, rgba(255, 252, 248, 0.26), transparent 35%),
-        linear-gradient(180deg, rgba(33, 24, 18, 0.08), rgba(23, 16, 12, 0.2));
-    }
-
     .demo-video {
       display: block;
       width: 100%;
+      margin-top: 3rem;
       aspect-ratio: 16 / 9;
-      background: linear-gradient(180deg, rgba(34, 25, 18, 0.92), rgba(25, 18, 13, 0.98));
       object-fit: cover;
     }
 
     .demo-content {
-      position: relative;
-      z-index: 2;
       display: flex;
       justify-content: center;
       padding: 1rem 0 0;
@@ -1938,37 +1892,21 @@
           30 秒了解 PageNav 的核心体验
         </p>
       </div>
-      <div class="demo-wrapper animate">
-        <div class="demo-scene">
-          <div class="demo-browser">
-            <div class="demo-browser-top">
-              <div class="demo-dots">
-                <div class="demo-dot"></div>
-                <div class="demo-dot"></div>
-                <div class="demo-dot"></div>
-              </div>
-              <div class="demo-pill"></div>
-            </div>
-            <div class="demo-browser-body">
-              <video
-                class="demo-video"
-                controls
-                autoplay
-                muted
-                loop
-                playsinline
-                preload="auto"
-                poster="/assets/demo-poster.jpg"
-              >
-                <source src="/assets/demo.mp4" type="video/mp4">
-                Your browser does not support the demo video.
-              </video>
-            </div>
-          </div>
-        </div>
-        <div class="demo-content">
-          <p class="demo-text" data-i18n="demoText">23 秒看完核心演示</p>
-        </div>
+      <video
+        class="demo-video animate"
+        controls
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="auto"
+        poster="/assets/demo-poster.jpg"
+      >
+        <source src="/assets/demo.mp4" type="video/mp4">
+        Your browser does not support the demo video.
+      </video>
+      <div class="demo-content">
+        <p class="demo-text" data-i18n="demoText">23 秒看完核心演示</p>
       </div>
     </div>
   </section>
