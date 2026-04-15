@@ -14,15 +14,14 @@
 
 已完成：
 
-- 暂无
+1. Fazier（已提交，待 5 月 1 日发布）
 
 进行中：
 
-1. Fazier
+2. Startup Fame
 
 待继续：
 
-2. Startup Fame
 3. ToolFame
 4. Dofollow.Tools
 5. DANG.ai
@@ -38,10 +37,10 @@
 
 当前状态：
 
-- 进行中
+- 已提交
 - 已添加 badge / backlink
-- 已重构为独立 footer badge strip，接近 `redpulser` 的展示方式
-- 待线上部署后提交验证
+- 已改为官方 badge embed
+- 当前显示为排期发布：`5 月 1 日`
 
 已确认平台规则：
 
@@ -52,17 +51,16 @@
 
 待执行动作：
 
-- 确认提交入口页的当前字段
-- 准备产品文案、分类、价格类型
-- 完成提交流程
-- 记录最终提交状态和审核结果
+- 等待排期发布
+- 发布后补记录最终上线页与结果
 
 已完成动作：
 
 - 已拿到 Fazier 官方 badge / backlink HTML
 - 已将 Fazier badge 添加到官网首页 footer
 - 已将 Fazier badge 从 footer 文案区拆出，改为独立 badge 区块，便于识别与验证
-- 等待线上部署完成后回 Fazier 走免费 `Basic` 路径验证
+- 已完成免费 `Basic` 路径提交流程
+- 当前显示发布时间为 `5 月 1 日`
 
 补充说明：
 
@@ -81,7 +79,23 @@
 
 当前状态：
 
-- 未开始
+- 进行中
+
+已确认平台规则：
+
+- 免费 `Verified` 路径可用
+- 免费路径要求在首页添加 Startup Fame verification badge
+- 免费路径说明为 `Reviewed & published within 7 days`
+- 付费 `Highlight`：`$19/month`
+- 付费 `Spotlight`：`$119/month`
+- 付费路径可以跳过验证并更快曝光，但当前不建议先走
+
+待执行动作：
+
+- 创建账号并进入提交流程
+- 准备基础文案、分类与价格类型
+- 获取并添加 Startup Fame badge / backlink
+- 完成免费 `Verified` 提交
 
 ### 3. ToolFame
 
