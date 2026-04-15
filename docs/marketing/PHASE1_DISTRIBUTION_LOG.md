@@ -161,7 +161,17 @@
 
 当前状态：
 
-- 未开始
+- 进行中
+
+待执行动作：
+
+- 完成 ShowMeBest.ai 免费提交流程
+- 确认是否需要邮件验证或后续审核
+
+已完成动作：
+
+- 已拿到 ShowMeBest.ai 官方 badge / backlink HTML
+- 已将 ShowMeBest.ai badge 添加到官网 footer badge 跑马灯
 
 ### 7. Turbo0
 
