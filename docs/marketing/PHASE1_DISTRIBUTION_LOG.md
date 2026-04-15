@@ -19,14 +19,14 @@
 进行中：
 
 2. Startup Fame
+5. DANG.ai
+6. ShowMeBest.ai（已提交，等待审核）
+7. Turbo0
 
 待继续：
 
 3. ToolFame
 4. Dofollow.Tools（暂时跳过）
-5. DANG.ai
-6. ShowMeBest.ai
-7. Turbo0
 8. PeerPush
 9. SaaSHub
 10. 观猎
@@ -161,12 +161,12 @@
 
 当前状态：
 
-- 进行中
+- 已提交
+- 等待审核
 
 待执行动作：
 
-- 完成 ShowMeBest.ai 免费提交流程
-- 确认是否需要邮件验证或后续审核
+- 等待审核结果或上线页
 
 已完成动作：
 
@@ -177,7 +177,24 @@
 
 当前状态：
 
-- 未开始
+- 进行中
+
+已确认平台规则：
+
+- 当前 `Submit` 入口需要先登录账号
+- 免费路径为 `Free`，价格为 `$0`
+- 免费路径要求在官网保留 Turbo0 backlink
+- 免费路径说明为 `Reviewed and listed within 2 week`
+- 付费 `Basic` 为一次性 `$16.9`
+- 付费 `Basic` 可免 backlink，并说明为立即收录
+- 付费 `Pro` 为一次性 `$69.9`
+
+待执行动作：
+
+- 创建账号并进入提交流程
+- 确认提交字段、分类与简介要求
+- 如果免费路径要求 badge / backlink，获取官方代码并挂到官网
+- 完成 Turbo0 免费提交
 
 ### 8. PeerPush
 
