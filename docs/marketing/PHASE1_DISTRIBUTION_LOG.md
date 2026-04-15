@@ -40,6 +40,7 @@
 
 - 进行中
 - 已添加 badge / backlink
+- 已重构为独立 footer badge strip，接近 `redpulser` 的展示方式
 - 待线上部署后提交验证
 
 已确认平台规则：
@@ -60,6 +61,7 @@
 
 - 已拿到 Fazier 官方 badge / backlink HTML
 - 已将 Fazier badge 添加到官网首页 footer
+- 已将 Fazier badge 从 footer 文案区拆出，改为独立 badge 区块，便于识别与验证
 - 等待线上部署完成后回 Fazier 走免费 `Basic` 路径验证
 
 补充说明：
