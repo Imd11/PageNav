@@ -107,7 +107,21 @@
 
 当前状态：
 
-- 未开始
+- 进行中
+
+已确认平台路径：
+
+- 当前已拿到 ToolFame 官方 badge / backlink HTML
+- 免费路径可通过挂 badge 获取基础收录
+
+待执行动作：
+
+- 完成 ToolFame 提交流程
+- 确认最终审核状态或上线页
+
+已完成动作：
+
+- 已将 ToolFame badge 添加到官网 footer badge 区
 
 ### 4. Dofollow.Tools
 
