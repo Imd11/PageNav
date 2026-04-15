@@ -1544,6 +1544,7 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 0.7rem;
+      width: 100%;
     }
 
     .footer-badge-intro {
@@ -1554,18 +1555,37 @@
       font-weight: 700;
     }
 
-    .footer-badge-row {
+    .footer-badge-marquee {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      margin-top: 0.1rem;
+      mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+    }
+
+    .footer-badge-track {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 0.9rem;
+      width: max-content;
+      animation: footer-badge-scroll 19s linear infinite;
+    }
+
+    .footer-badge-marquee:hover .footer-badge-track {
+      animation-play-state: paused;
+    }
+
+    .footer-badge-copy {
+      display: flex;
+      align-items: center;
+      gap: 1.55rem;
+      padding-right: 1.55rem;
     }
 
     .footer-badge {
       display: inline-flex;
       align-items: center;
-      width: fit-content;
-      padding: 0.25rem 0;
+      flex-shrink: 0;
       text-decoration: none;
       transition: transform 0.24s ease, opacity 0.24s ease;
     }
@@ -1580,6 +1600,17 @@
       height: 54px;
       width: auto;
       max-width: none;
+      opacity: 0.92;
+    }
+
+    @keyframes footer-badge-scroll {
+      0% {
+        transform: translateX(0);
+      }
+
+      100% {
+        transform: translateX(-50%);
+      }
     }
 
     .animate {
@@ -1636,12 +1667,6 @@
 
       .footer-copy {
         text-align: right;
-      }
-
-      .footer-badge-strip {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
       }
 
       .feature-card {
@@ -1758,6 +1783,15 @@
       .footer-shell {
         padding-top: 0.9rem;
       }
+
+      .footer-badge-marquee {
+        mask-image: none;
+        -webkit-mask-image: none;
+      }
+
+      .footer-badge-track {
+        animation-duration: 24s;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1769,6 +1803,10 @@
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+      }
+
+      .footer-badge-track {
+        animation: footer-badge-scroll 24s linear infinite !important;
       }
     }
   </style>
@@ -2133,47 +2171,121 @@
         <div class="footer-badges" aria-label="Directory badges">
           <div class="footer-badge-strip">
             <div class="footer-badge-intro">Directory launch</div>
-            <div class="footer-badge-row">
-              <a
-                href="https://fazier.com/launches/pagenav.aixien.com"
-                target="_blank"
-                rel="noreferrer"
-                class="footer-badge"
-                aria-label="Featured on Fazier"
-              >
-                <img
-                  src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&theme=light"
-                  width="250"
-                  alt="Fazier badge"
-                />
-              </a>
-              <a
-                href="https://startupfa.me/s/pagenav?utm_source=pagenav.aixien.com"
-                target="_blank"
-                rel="noreferrer"
-                class="footer-badge"
-                aria-label="PageNav - Featured on Startup Fame"
-              >
-                <img
-                  src="https://startupfa.me/badges/featured-badge.webp"
-                  width="171"
-                  height="54"
-                  alt="PageNav - Featured on Startup Fame"
-                />
-              </a>
-              <a
-                href="https://toolfame.com/item/pagenav"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="footer-badge"
-                aria-label="Featured on ToolFame"
-              >
-                <img
-                  src="https://toolfame.com/badge-light.svg"
-                  height="54"
-                  alt="Featured on toolfame.com"
-                />
-              </a>
+            <div class="footer-badge-marquee" aria-label="Featured badges">
+              <div class="footer-badge-track">
+                <div class="footer-badge-copy">
+                  <a
+                    href="https://fazier.com/launches/pagenav.aixien.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    class="footer-badge"
+                    aria-label="Featured on Fazier"
+                  >
+                    <img
+                      src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&theme=light"
+                      width="250"
+                      alt="Fazier badge"
+                    />
+                  </a>
+                  <a
+                    href="https://startupfa.me/s/pagenav?utm_source=pagenav.aixien.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    class="footer-badge"
+                    aria-label="PageNav - Featured on Startup Fame"
+                  >
+                    <img
+                      src="https://startupfa.me/badges/featured-badge.webp"
+                      width="171"
+                      height="54"
+                      alt="PageNav - Featured on Startup Fame"
+                    />
+                  </a>
+                  <a
+                    href="https://toolfame.com/item/pagenav"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="footer-badge"
+                    aria-label="Featured on ToolFame"
+                  >
+                    <img
+                      src="https://toolfame.com/badge-light.svg"
+                      height="54"
+                      alt="Featured on toolfame.com"
+                    />
+                  </a>
+                  <a
+                    href="https://dang.ai/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="footer-badge"
+                    aria-label="Featured on DANG.ai"
+                  >
+                    <img
+                      src="https://cdn.prod.website-files.com/63d8afd87da01fb58ea3fbcb/6487e2868c6c8f93b4828827_dang-badge.png"
+                      width="150"
+                      height="54"
+                      alt="Dang.ai"
+                    />
+                  </a>
+                </div>
+                <div class="footer-badge-copy" aria-hidden="true">
+                  <a
+                    href="https://fazier.com/launches/pagenav.aixien.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    class="footer-badge"
+                    tabindex="-1"
+                  >
+                    <img
+                      src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&theme=light"
+                      width="250"
+                      alt="Fazier badge"
+                    />
+                  </a>
+                  <a
+                    href="https://startupfa.me/s/pagenav?utm_source=pagenav.aixien.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    class="footer-badge"
+                    tabindex="-1"
+                  >
+                    <img
+                      src="https://startupfa.me/badges/featured-badge.webp"
+                      width="171"
+                      height="54"
+                      alt="PageNav - Featured on Startup Fame"
+                    />
+                  </a>
+                  <a
+                    href="https://toolfame.com/item/pagenav"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="footer-badge"
+                    tabindex="-1"
+                  >
+                    <img
+                      src="https://toolfame.com/badge-light.svg"
+                      height="54"
+                      alt="Featured on toolfame.com"
+                    />
+                  </a>
+                  <a
+                    href="https://dang.ai/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="footer-badge"
+                    tabindex="-1"
+                  >
+                    <img
+                      src="https://cdn.prod.website-files.com/63d8afd87da01fb58ea3fbcb/6487e2868c6c8f93b4828827_dang-badge.png"
+                      width="150"
+                      height="54"
+                      alt="Dang.ai"
+                    />
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>

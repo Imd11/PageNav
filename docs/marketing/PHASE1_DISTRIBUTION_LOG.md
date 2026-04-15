@@ -23,7 +23,7 @@
 待继续：
 
 3. ToolFame
-4. Dofollow.Tools
+4. Dofollow.Tools（暂时跳过）
 5. DANG.ai
 6. ShowMeBest.ai
 7. Turbo0
@@ -127,13 +127,35 @@
 
 当前状态：
 
-- 未开始
+- 暂时跳过
+
+补充说明：
+
+- 当前先不投入这一站
+- 已知存在付费等待与免费等待两条路径，暂不继续深入
 
 ### 5. DANG.ai
 
 当前状态：
 
-- 未开始
+- 进行中
+
+已确认平台路径：
+
+- 当前官网首页可直接 `Suggest a tool`
+- 当前表单可见字段包括：`Your Name`、`Email`、`URL`
+- 当前表单会询问：`Do you represent this company?`
+- 提交后页面提示会通过邮件发送后续步骤
+
+待执行动作：
+
+- 完成 DANG.ai 提交流程
+- 确认邮件中的后续步骤或上线结果
+
+已完成动作：
+
+- 已拿到 DANG.ai 官方 badge / backlink HTML
+- 已将 DANG.ai badge 添加到官网 footer badge 跑马灯
 
 ### 6. ShowMeBest.ai
 
