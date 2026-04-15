@@ -39,7 +39,8 @@
 当前状态：
 
 - 进行中
-- 待提交
+- 已添加 badge / backlink
+- 待线上部署后提交验证
 
 已确认平台规则：
 
@@ -52,9 +53,14 @@
 
 - 确认提交入口页的当前字段
 - 准备产品文案、分类、价格类型
-- 在官网添加 Fazier badge / backlink
 - 完成提交流程
 - 记录最终提交状态和审核结果
+
+已完成动作：
+
+- 已拿到 Fazier 官方 badge / backlink HTML
+- 已将 Fazier badge 添加到官网首页 footer
+- 等待线上部署完成后回 Fazier 走免费 `Basic` 路径验证
 
 补充说明：
 
