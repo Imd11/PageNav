@@ -12,7 +12,10 @@ export class ScrollTracker {
   private static readonly NAVIGATION_SETTLE_THRESHOLD = 6;
   private static readonly NAVIGATION_CORRECTION_THRESHOLD = 18;
   private static readonly NAVIGATION_STABLE_FRAMES = 2;
-  private static readonly NAVIGATION_MAX_CORRECTIONS = 2;
+  private static readonly NAVIGATION_MIN_LOCK_MS = 2200;
+  private static readonly NAVIGATION_MAX_LOCK_MS = 6500;
+  private static readonly NAVIGATION_LOCK_MS_PER_PIXEL = 0.75;
+  private static readonly NAVIGATION_BASE_MAX_CORRECTIONS = 2;
   private items: OutlineItem[] = [];
   private currentIndex = -1;
   private onHighlight?: (item: OutlineItem | null) => void;
@@ -32,6 +35,7 @@ export class ScrollTracker {
   private navigationLastTargetOffset: number | null = null;
   private navigationStableFrames = 0;
   private navigationCorrectionAttempts = 0;
+  private navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
   private selectedAnchorId: string | null = null;
   private inputListenerTargets: Array<HTMLElement | Window> = [];
 
@@ -162,14 +166,15 @@ export class ScrollTracker {
     // 计算滚动位置
     const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto';
     this.startNavigationSelection(anchorId);
-    if (smooth) {
-      this.lockNavigation(anchorId);
-    } else {
-      this.releaseNavigationLock();
-    }
     if (!this.scrollAnchorIntoView(anchorId, behavior)) {
       this.endNavigationSelection();
       logger.warn(`Element not found for anchor: ${anchorId}`);
+      return;
+    }
+    if (smooth) {
+      this.lockNavigation(anchorId, this.getNavigationDistance(anchorId));
+    } else {
+      this.releaseNavigationLock();
     }
   }
 
@@ -219,6 +224,7 @@ export class ScrollTracker {
     this.navigationLastTargetOffset = null;
     this.navigationStableFrames = 0;
     this.navigationCorrectionAttempts = 0;
+    this.navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
     this.selectedAnchorId = null;
   }
 
@@ -282,12 +288,13 @@ export class ScrollTracker {
     });
   }
 
-  private lockNavigation(anchorId: string): void {
+  private lockNavigation(anchorId: string, navigationDistance = 0): void {
     this.navigationLockAnchorId = anchorId;
     this.navigationLastScrollTop = null;
     this.navigationLastTargetOffset = null;
     this.navigationStableFrames = 0;
     this.navigationCorrectionAttempts = 0;
+    this.navigationMaxCorrections = this.getMaxCorrectionAttempts(navigationDistance);
 
     const targetItem = this.items.find((item) => item.anchorId === anchorId);
     if (targetItem) {
@@ -296,9 +303,7 @@ export class ScrollTracker {
 
     this.clearNavigationLockTimers();
     this.watchNavigationTarget();
-    this.navigationLockMaxTimer = window.setTimeout(() => {
-      this.releaseNavigationLock();
-    }, 2200);
+    this.scheduleNavigationLockTimeout(this.getNavigationLockDuration(navigationDistance));
   }
 
   private releaseNavigationLock(): void {
@@ -315,10 +320,44 @@ export class ScrollTracker {
     this.navigationLastTargetOffset = null;
     this.navigationStableFrames = 0;
     this.navigationCorrectionAttempts = 0;
+    this.navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
     this.clearNavigationLockTimers();
     if (!this.selectedAnchorId) {
       this.schedulePositionUpdate();
     }
+  }
+
+  private scheduleNavigationLockTimeout(delayMs: number): void {
+    if (!this.navigationLockAnchorId) {
+      return;
+    }
+
+    if (this.navigationLockMaxTimer !== null) {
+      window.clearTimeout(this.navigationLockMaxTimer);
+    }
+
+    this.navigationLockMaxTimer = window.setTimeout(() => {
+      if (!this.navigationLockAnchorId) {
+        this.releaseNavigationLock();
+        return;
+      }
+
+      const targetOffset = this.getNavigationTargetOffset(this.navigationLockAnchorId);
+      const needsCorrection =
+        targetOffset !== null &&
+        Math.abs(targetOffset) > ScrollTracker.NAVIGATION_CORRECTION_THRESHOLD &&
+        this.navigationCorrectionAttempts < this.navigationMaxCorrections;
+
+      if (needsCorrection) {
+        this.navigationCorrectionAttempts += 1;
+        this.scrollAnchorIntoView(this.navigationLockAnchorId, 'auto');
+        this.navigationStableFrames = 0;
+        this.scheduleNavigationLockTimeout(1200);
+        return;
+      }
+
+      this.releaseNavigationLock();
+    }, delayMs);
   }
 
   private clearNavigationLockTimers(): void {
@@ -376,7 +415,7 @@ export class ScrollTracker {
         Math.abs(targetOffset - this.navigationLastTargetOffset) < 0.5;
       const needsCorrection =
         Math.abs(targetOffset) > ScrollTracker.NAVIGATION_CORRECTION_THRESHOLD &&
-        this.navigationCorrectionAttempts < ScrollTracker.NAVIGATION_MAX_CORRECTIONS;
+        this.navigationCorrectionAttempts < this.navigationMaxCorrections;
 
       if (isScrollSettled && isTargetSettled && needsCorrection) {
         this.navigationCorrectionAttempts += 1;
@@ -415,6 +454,36 @@ export class ScrollTracker {
 
   private getNavigationScrollOffset(): number {
     return SCROLL_CONFIG.TOP_OFFSET + ScrollTracker.NAVIGATION_ACTIVE_MARGIN;
+  }
+
+  private getNavigationDistance(anchorId: string): number {
+    const targetOffset = this.getNavigationTargetOffset(anchorId);
+    return targetOffset === null ? 0 : Math.abs(targetOffset);
+  }
+
+  private getNavigationLockDuration(navigationDistance: number): number {
+    const adaptiveDuration =
+      ScrollTracker.NAVIGATION_MIN_LOCK_MS +
+      navigationDistance * ScrollTracker.NAVIGATION_LOCK_MS_PER_PIXEL;
+
+    return Math.max(
+      ScrollTracker.NAVIGATION_MIN_LOCK_MS,
+      Math.min(ScrollTracker.NAVIGATION_MAX_LOCK_MS, adaptiveDuration)
+    );
+  }
+
+  private getMaxCorrectionAttempts(navigationDistance: number): number {
+    if (navigationDistance >= 5000) {
+      return 5;
+    }
+    if (navigationDistance >= 2500) {
+      return 4;
+    }
+    if (navigationDistance >= 1200) {
+      return 3;
+    }
+
+    return ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
   }
 
   private getCurrentScrollTop(): number {
