@@ -71,7 +71,7 @@ async function handleMessage(message: MessageType): Promise<MessageResponse> {
     }
 
     case 'GET_MEMBERSHIP_STATE': {
-      await refreshMembershipFromStoredSession();
+      await refreshMembershipFromStoredSession('popup');
       const snapshot = await storage.getMembershipSnapshot();
       return { success: true, data: snapshot };
     }
@@ -196,7 +196,78 @@ async function syncAccountSessionFromWebSession(
   });
 }
 
-async function refreshMembershipFromStoredSession(): Promise<void> {
+type MembershipRefreshContext = 'popup' | 'youtube' | 'default';
+
+function getMembershipRefreshIntervalMs(context: MembershipRefreshContext): number {
+  switch (context) {
+    case 'youtube':
+      return ACCOUNT_SYNC_CONFIG.YOUTUBE_REFRESH_INTERVAL_MS;
+    case 'popup':
+      return ACCOUNT_SYNC_CONFIG.POPUP_REFRESH_INTERVAL_MS;
+    default:
+      return ACCOUNT_SYNC_CONFIG.POPUP_REFRESH_INTERVAL_MS;
+  }
+}
+
+function isMembershipCacheHardExpired(account: AccountState, now = Date.now()): boolean {
+  if (!account.lastSyncedAt) {
+    return true;
+  }
+
+  const lastSyncedAt = new Date(account.lastSyncedAt).getTime();
+  if (!Number.isFinite(lastSyncedAt)) {
+    return true;
+  }
+
+  return now - lastSyncedAt >= ACCOUNT_SYNC_CONFIG.MEMBERSHIP_MAX_STALE_MS;
+}
+
+function isKnownPeriodEnded(account: AccountState, now = Date.now()): boolean {
+  if (account.plan !== 'pro' || !account.currentPeriodEnd) {
+    return false;
+  }
+
+  const currentPeriodEnd = new Date(account.currentPeriodEnd).getTime();
+  if (!Number.isFinite(currentPeriodEnd)) {
+    return false;
+  }
+
+  return now > currentPeriodEnd + ACCOUNT_SYNC_CONFIG.PERIOD_END_GRACE_MS;
+}
+
+function hasTrustedProAccess(account: AccountState, now = Date.now()): boolean {
+  return account.plan === 'pro' && !isKnownPeriodEnded(account, now);
+}
+
+function shouldRefreshMembership(
+  account: AccountState,
+  session: AccountSessionState,
+  context: MembershipRefreshContext
+): boolean {
+  if (!session.accessToken || !session.userId) {
+    return false;
+  }
+
+  if (!account.lastSyncedAt || account.userId !== session.userId) {
+    return true;
+  }
+
+  const now = Date.now();
+  const lastSyncedAt = new Date(account.lastSyncedAt).getTime();
+  if (!Number.isFinite(lastSyncedAt)) {
+    return true;
+  }
+
+  if (isMembershipCacheHardExpired(account, now)) {
+    return true;
+  }
+
+  return now - lastSyncedAt >= getMembershipRefreshIntervalMs(context);
+}
+
+async function refreshMembershipFromStoredSession(
+  context: MembershipRefreshContext = 'default'
+): Promise<void> {
   const [account, session] = await Promise.all([
     storage.getAccountState(),
     storage.getAccountSessionState(),
@@ -206,13 +277,7 @@ async function refreshMembershipFromStoredSession(): Promise<void> {
     return;
   }
 
-  const shouldRefresh =
-    !account.lastSyncedAt ||
-    Date.now() - new Date(account.lastSyncedAt).getTime() >=
-      ACCOUNT_SYNC_CONFIG.MEMBERSHIP_REFRESH_INTERVAL_MS ||
-    account.userId !== session.userId;
-
-  if (!shouldRefresh) {
+  if (!shouldRefreshMembership(account, session, context)) {
     return;
   }
 
@@ -385,10 +450,10 @@ async function fetchYouTubeTranscript(
 }
 
 async function assertYouTubeAccess(): Promise<void> {
-  await refreshMembershipFromStoredSession();
+  await refreshMembershipFromStoredSession('youtube');
   const snapshot = await storage.getMembershipSnapshot();
 
-  if (snapshot.account.plan === 'pro') {
+  if (hasTrustedProAccess(snapshot.account)) {
     return;
   }
 

@@ -1,5 +1,5 @@
-import type { MembershipSnapshot, PageNavTheme } from '../shared/types';
-import { DEFAULT_SETTINGS, PAGE_URLS, THEME_OPTIONS } from '../shared/constants';
+import type { AccountState, MembershipSnapshot, PageNavTheme } from '../shared/types';
+import { ACCOUNT_SYNC_CONFIG, DEFAULT_SETTINGS, PAGE_URLS, THEME_OPTIONS } from '../shared/constants';
 import { getMessage, localizeDocument } from '../shared/i18n';
 
 type PopupPlanState = {
@@ -132,10 +132,27 @@ function renderPlanCard(): void {
   planActionButtonEl.textContent = currentPlanState.actionLabel;
 }
 
+function isKnownPeriodEnded(account: AccountState, now = Date.now()): boolean {
+  if (account.plan !== 'pro' || !account.currentPeriodEnd) {
+    return false;
+  }
+
+  const currentPeriodEnd = new Date(account.currentPeriodEnd).getTime();
+  if (!Number.isFinite(currentPeriodEnd)) {
+    return false;
+  }
+
+  return now > currentPeriodEnd + ACCOUNT_SYNC_CONFIG.PERIOD_END_GRACE_MS;
+}
+
+function hasTrustedProAccess(account: AccountState): boolean {
+  return account.plan === 'pro' && !isKnownPeriodEnded(account);
+}
+
 function resolvePlanState(snapshot: MembershipSnapshot): PopupPlanState {
   const trialMeta = getTrialMeta(snapshot);
 
-  if (snapshot.account.plan === 'pro') {
+  if (hasTrustedProAccess(snapshot.account)) {
     return {
       name: getMessage('popupPlanPro', undefined, 'Pro'),
       meta: '',
