@@ -21,13 +21,13 @@
 2. Startup Fame
 5. DANG.ai
 6. ShowMeBest.ai（已提交，等待审核）
-7. Turbo0
+7. Turbo0（已提交，等待审核）
+8. PeerPush
 
 待继续：
 
 3. ToolFame
 4. Dofollow.Tools（暂时跳过）
-8. PeerPush
 9. SaaSHub
 10. 观猎
 
@@ -177,19 +177,18 @@
 
 当前状态：
 
-- 进行中
-- 已准备提交文案
-- 已挂 Turbo0 badge
+- 已提交
+- 等待审核
 
 待执行动作：
 
-- 完成 Turbo0 免费提交
+- 等待审核结果
 
 ### 8. PeerPush
 
 当前状态：
 
-- 未开始
+- 进行中
 
 ### 9. SaaSHub
 
