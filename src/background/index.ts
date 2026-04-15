@@ -178,6 +178,8 @@ async function syncAccountSessionFromWebSession(
     ),
   ]);
 
+  const isPro = entitlement?.plan === 'pro';
+
   return storage.setAccountState({
     userId: user.id,
     email: profile?.email || user.email || null,
@@ -188,7 +190,7 @@ async function syncAccountSessionFromWebSession(
       user.email ||
       null,
     plan: entitlement?.plan || 'free',
-    youtubeAccess: entitlement?.youtube_access ?? false,
+    youtubeAccess: isPro ? true : (entitlement?.youtube_access ?? false),
     linkedAt: new Date().toISOString(),
     currentPeriodEnd: entitlement?.current_period_end || null,
   });
@@ -235,12 +237,14 @@ async function refreshMembershipFromStoredSession(): Promise<void> {
       ),
     ]);
 
+    const isPro = entitlement?.plan === 'pro';
+
     await storage.setAccountState({
       userId: activeSession.userId,
       email: profile?.email ?? account.email,
       displayName: profile?.full_name ?? account.displayName,
       plan: entitlement?.plan ?? 'free',
-      youtubeAccess: entitlement?.youtube_access ?? false,
+      youtubeAccess: isPro ? true : (entitlement?.youtube_access ?? false),
       currentPeriodEnd: entitlement?.current_period_end ?? null,
       linkedAt: account.linkedAt ?? new Date().toISOString(),
     });
@@ -381,9 +385,10 @@ async function fetchYouTubeTranscript(
 }
 
 async function assertYouTubeAccess(): Promise<void> {
+  await refreshMembershipFromStoredSession();
   const snapshot = await storage.getMembershipSnapshot();
 
-  if (snapshot.account.plan === 'pro' && snapshot.account.youtubeAccess) {
+  if (snapshot.account.plan === 'pro') {
     return;
   }
 

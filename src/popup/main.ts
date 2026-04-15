@@ -135,7 +135,7 @@ function renderPlanCard(): void {
 function resolvePlanState(snapshot: MembershipSnapshot): PopupPlanState {
   const trialMeta = getTrialMeta(snapshot);
 
-  if (snapshot.account.plan === 'pro' && snapshot.account.youtubeAccess) {
+  if (snapshot.account.plan === 'pro') {
     return {
       name: getMessage('popupPlanPro', undefined, 'Pro'),
       meta: '',
