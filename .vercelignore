@@ -5,6 +5,7 @@ dist
 *.zip
 *.mp4
 *.png
+!demo.mp4
 debug-youtube-*.md
 docs
 privacy-site
