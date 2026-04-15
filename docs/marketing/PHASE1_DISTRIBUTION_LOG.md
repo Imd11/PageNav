@@ -97,6 +97,12 @@
 - 获取并添加 Startup Fame badge / backlink
 - 完成免费 `Verified` 提交
 
+已完成动作：
+
+- 已准备 Startup Fame 提交文案
+- 已拿到 Startup Fame 官方 badge / backlink HTML
+- 已将 Startup Fame badge 添加到官网 footer badge 区
+
 ### 3. ToolFame
 
 当前状态：
