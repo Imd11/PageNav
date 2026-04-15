@@ -47,6 +47,10 @@ export class ScrollTracker {
   private inputListenerTargets: Array<HTMLElement | Window> = [];
   private onNavigationStateChange?: (isNavigating: boolean) => void;
   private isNavigationActive = false;
+  private scrollAnchoringRestoreTargets: Array<{
+    element: HTMLElement;
+    overflowAnchor: string;
+  }> = [];
 
   constructor(
     onHighlight?: (item: OutlineItem | null) => void,
@@ -194,7 +198,7 @@ export class ScrollTracker {
       this.lockNavigation(anchorId, navigationDistance, {
         phase: useApproachPhase ? 'approach' : 'final',
         approachOffset,
-        finalBehavior: behavior,
+        finalBehavior: useApproachPhase ? 'auto' : behavior,
       });
     } else {
       this.releaseNavigationLock();
@@ -253,6 +257,7 @@ export class ScrollTracker {
     this.navigationApproachStableFrames = 0;
     this.navigationFinalBehavior = 'auto';
     this.selectedAnchorId = null;
+    this.restoreScrollAnchoring();
     this.setNavigationState(false);
   }
 
@@ -341,6 +346,7 @@ export class ScrollTracker {
       this.setCurrentItem(targetItem);
     }
 
+    this.disableScrollAnchoring();
     this.setNavigationState(true);
     this.clearNavigationLockTimers();
     this.watchNavigationTarget();
@@ -367,6 +373,7 @@ export class ScrollTracker {
     this.navigationApproachStableFrames = 0;
     this.navigationFinalBehavior = 'auto';
     this.clearNavigationLockTimers();
+    this.restoreScrollAnchoring();
     this.setNavigationState(false);
     if (!this.selectedAnchorId) {
       this.schedulePositionUpdate();
@@ -569,6 +576,32 @@ export class ScrollTracker {
 
     this.isNavigationActive = isNavigating;
     this.onNavigationStateChange?.(isNavigating);
+  }
+
+  private disableScrollAnchoring(): void {
+    this.restoreScrollAnchoring();
+
+    const targets: HTMLElement[] = this.scrollRoot
+      ? [this.scrollRoot]
+      : [document.documentElement, document.body].filter(
+          (node): node is HTMLElement => node instanceof HTMLElement
+        );
+
+    this.scrollAnchoringRestoreTargets = targets.map((element) => ({
+      element,
+      overflowAnchor: element.style.overflowAnchor,
+    }));
+
+    targets.forEach((element) => {
+      element.style.overflowAnchor = 'none';
+    });
+  }
+
+  private restoreScrollAnchoring(): void {
+    this.scrollAnchoringRestoreTargets.forEach(({ element, overflowAnchor }) => {
+      element.style.overflowAnchor = overflowAnchor;
+    });
+    this.scrollAnchoringRestoreTargets = [];
   }
 
   private getNavigationDistance(anchorId: string): number {
