@@ -12,9 +12,6 @@ export class ScrollTracker {
   private static readonly NAVIGATION_SETTLE_THRESHOLD = 6;
   private static readonly NAVIGATION_CORRECTION_THRESHOLD = 18;
   private static readonly NAVIGATION_STABLE_FRAMES = 2;
-  private static readonly NAVIGATION_APPROACH_DISTANCE = 1400;
-  private static readonly NAVIGATION_APPROACH_SETTLE_THRESHOLD = 48;
-  private static readonly NAVIGATION_APPROACH_STABLE_FRAMES = 3;
   private static readonly NAVIGATION_MIN_LOCK_MS = 2200;
   private static readonly NAVIGATION_MAX_LOCK_MS = 6500;
   private static readonly NAVIGATION_LOCK_MS_PER_PIXEL = 0.75;
@@ -39,18 +36,10 @@ export class ScrollTracker {
   private navigationStableFrames = 0;
   private navigationCorrectionAttempts = 0;
   private navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
-  private navigationPhase: 'idle' | 'approach' | 'final' = 'idle';
-  private navigationApproachOffset = 0;
-  private navigationApproachStableFrames = 0;
-  private navigationFinalBehavior: ScrollBehavior = 'auto';
   private selectedAnchorId: string | null = null;
   private inputListenerTargets: Array<HTMLElement | Window> = [];
   private onNavigationStateChange?: (isNavigating: boolean) => void;
   private isNavigationActive = false;
-  private scrollAnchoringRestoreTargets: Array<{
-    element: HTMLElement;
-    overflowAnchor: string;
-  }> = [];
 
   constructor(
     onHighlight?: (item: OutlineItem | null) => void,
@@ -183,23 +172,13 @@ export class ScrollTracker {
     // 计算滚动位置
     const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto';
     this.startNavigationSelection(anchorId);
-    const navigationDistance = this.getNavigationDistance(anchorId);
-    const useApproachPhase = smooth && this.shouldUseApproachPhase(navigationDistance);
-    const approachOffset = useApproachPhase ? this.getNavigationApproachOffset() : 0;
-    const initialBehavior: ScrollBehavior = useApproachPhase ? 'auto' : behavior;
-    const initialTargetOffset = useApproachPhase ? approachOffset : 0;
-
-    if (!this.scrollAnchorIntoView(anchorId, initialBehavior, initialTargetOffset)) {
+    if (!this.scrollAnchorIntoView(anchorId, behavior)) {
       this.endNavigationSelection();
       logger.warn(`Element not found for anchor: ${anchorId}`);
       return;
     }
     if (smooth) {
-      this.lockNavigation(anchorId, navigationDistance, {
-        phase: useApproachPhase ? 'approach' : 'final',
-        approachOffset,
-        finalBehavior: useApproachPhase ? 'auto' : behavior,
-      });
+      this.lockNavigation(anchorId, this.getNavigationDistance(anchorId));
     } else {
       this.releaseNavigationLock();
     }
@@ -252,12 +231,7 @@ export class ScrollTracker {
     this.navigationStableFrames = 0;
     this.navigationCorrectionAttempts = 0;
     this.navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
-    this.navigationPhase = 'idle';
-    this.navigationApproachOffset = 0;
-    this.navigationApproachStableFrames = 0;
-    this.navigationFinalBehavior = 'auto';
     this.selectedAnchorId = null;
-    this.restoreScrollAnchoring();
     this.setNavigationState(false);
   }
 
@@ -321,32 +295,19 @@ export class ScrollTracker {
     });
   }
 
-  private lockNavigation(
-    anchorId: string,
-    navigationDistance = 0,
-    options: {
-      phase?: 'approach' | 'final';
-      approachOffset?: number;
-      finalBehavior?: ScrollBehavior;
-    } = {}
-  ): void {
+  private lockNavigation(anchorId: string, navigationDistance = 0): void {
     this.navigationLockAnchorId = anchorId;
     this.navigationLastScrollTop = null;
     this.navigationLastTargetOffset = null;
     this.navigationStableFrames = 0;
     this.navigationCorrectionAttempts = 0;
     this.navigationMaxCorrections = this.getMaxCorrectionAttempts(navigationDistance);
-    this.navigationPhase = options.phase || 'final';
-    this.navigationApproachOffset = options.approachOffset || 0;
-    this.navigationApproachStableFrames = 0;
-    this.navigationFinalBehavior = options.finalBehavior || 'auto';
 
     const targetItem = this.items.find((item) => item.anchorId === anchorId);
     if (targetItem) {
       this.setCurrentItem(targetItem);
     }
 
-    this.disableScrollAnchoring();
     this.setNavigationState(true);
     this.clearNavigationLockTimers();
     this.watchNavigationTarget();
@@ -368,12 +329,7 @@ export class ScrollTracker {
     this.navigationStableFrames = 0;
     this.navigationCorrectionAttempts = 0;
     this.navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
-    this.navigationPhase = 'idle';
-    this.navigationApproachOffset = 0;
-    this.navigationApproachStableFrames = 0;
-    this.navigationFinalBehavior = 'auto';
     this.clearNavigationLockTimers();
-    this.restoreScrollAnchoring();
     this.setNavigationState(false);
     if (!this.selectedAnchorId) {
       this.schedulePositionUpdate();
@@ -445,12 +401,6 @@ export class ScrollTracker {
         return;
       }
 
-      if (this.navigationPhase === 'approach') {
-        this.handleApproachPhase(this.navigationLockAnchorId, targetOffset);
-        this.navigationLockFrameId = window.requestAnimationFrame(tick);
-        return;
-      }
-
       const isTargetCurrent = this.isNavigationTargetCurrent(this.navigationLockAnchorId);
       if (
         Math.abs(targetOffset) <= ScrollTracker.NAVIGATION_SETTLE_THRESHOLD &&
@@ -491,60 +441,6 @@ export class ScrollTracker {
     this.navigationLockFrameId = window.requestAnimationFrame(tick);
   }
 
-  private handleApproachPhase(anchorId: string, targetOffset: number): void {
-    const approachError = Math.abs(targetOffset - this.navigationApproachOffset);
-    const currentScrollTop = this.getCurrentScrollTop();
-    const isScrollSettled =
-      this.navigationLastScrollTop !== null &&
-      Math.abs(currentScrollTop - this.navigationLastScrollTop) < 0.5;
-    const isTargetSettled =
-      this.navigationLastTargetOffset !== null &&
-      Math.abs(targetOffset - this.navigationLastTargetOffset) < 0.5;
-
-    if (
-      approachError <= ScrollTracker.NAVIGATION_APPROACH_SETTLE_THRESHOLD &&
-      isScrollSettled &&
-      isTargetSettled
-    ) {
-      this.navigationApproachStableFrames += 1;
-      if (
-        this.navigationApproachStableFrames >=
-        ScrollTracker.NAVIGATION_APPROACH_STABLE_FRAMES
-      ) {
-        this.transitionToFinalPhase(anchorId);
-        return;
-      }
-    } else {
-      this.navigationApproachStableFrames = 0;
-    }
-
-    const needsCorrection =
-      approachError > ScrollTracker.NAVIGATION_APPROACH_SETTLE_THRESHOLD &&
-      isScrollSettled &&
-      isTargetSettled &&
-      this.navigationCorrectionAttempts < this.navigationMaxCorrections;
-
-    if (needsCorrection) {
-      this.navigationCorrectionAttempts += 1;
-      this.scrollAnchorIntoView(anchorId, 'auto', this.navigationApproachOffset);
-      this.navigationApproachStableFrames = 0;
-    }
-
-    this.navigationLastScrollTop = currentScrollTop;
-    this.navigationLastTargetOffset = targetOffset;
-  }
-
-  private transitionToFinalPhase(anchorId: string): void {
-    this.navigationPhase = 'final';
-    this.navigationApproachStableFrames = 0;
-    this.navigationLastScrollTop = null;
-    this.navigationLastTargetOffset = null;
-    this.navigationStableFrames = 0;
-    this.navigationCorrectionAttempts = 0;
-    this.scrollAnchorIntoView(anchorId, this.navigationFinalBehavior);
-    this.scheduleNavigationLockTimeout(1800);
-  }
-
   private getVisibleBounds(): { top: number; bottom: number } {
     if (this.scrollRoot) {
       const rootRect = this.scrollRoot.getBoundingClientRect();
@@ -578,47 +474,9 @@ export class ScrollTracker {
     this.onNavigationStateChange?.(isNavigating);
   }
 
-  private disableScrollAnchoring(): void {
-    this.restoreScrollAnchoring();
-
-    const targets: HTMLElement[] = this.scrollRoot
-      ? [this.scrollRoot]
-      : [document.documentElement, document.body].filter(
-          (node): node is HTMLElement => node instanceof HTMLElement
-        );
-
-    this.scrollAnchoringRestoreTargets = targets.map((element) => ({
-      element,
-      overflowAnchor: element.style.overflowAnchor,
-    }));
-
-    targets.forEach((element) => {
-      element.style.overflowAnchor = 'none';
-    });
-  }
-
-  private restoreScrollAnchoring(): void {
-    this.scrollAnchoringRestoreTargets.forEach(({ element, overflowAnchor }) => {
-      element.style.overflowAnchor = overflowAnchor;
-    });
-    this.scrollAnchoringRestoreTargets = [];
-  }
-
   private getNavigationDistance(anchorId: string): number {
     const targetOffset = this.getNavigationTargetOffset(anchorId);
     return targetOffset === null ? 0 : Math.abs(targetOffset);
-  }
-
-  private shouldUseApproachPhase(navigationDistance: number): boolean {
-    return navigationDistance >= ScrollTracker.NAVIGATION_APPROACH_DISTANCE;
-  }
-
-  private getNavigationApproachOffset(): number {
-    const bounds = this.getVisibleBounds();
-    const viewportHeight = Math.max(0, bounds.bottom - bounds.top);
-    return Math.round(
-      Math.min(720, Math.max(360, viewportHeight * 0.58))
-    );
   }
 
   private getNavigationLockDuration(navigationDistance: number): number {
@@ -669,11 +527,7 @@ export class ScrollTracker {
     return elementRect.top - this.getNavigationScrollOffset();
   }
 
-  private scrollAnchorIntoView(
-    anchorId: string,
-    behavior: ScrollBehavior,
-    targetOffset = 0
-  ): boolean {
+  private scrollAnchorIntoView(anchorId: string, behavior: ScrollBehavior): boolean {
     const element = this.getElementByAnchor(anchorId);
     if (!element) {
       return false;
@@ -691,7 +545,7 @@ export class ScrollTracker {
       const targetY =
         this.scrollRoot.scrollTop +
         (elementRect.top - rootRect.top) -
-        (this.getNavigationScrollOffset() + targetOffset);
+        this.getNavigationScrollOffset();
 
       this.scrollRoot.scrollTo({
         top: Math.max(0, targetY),
@@ -702,10 +556,7 @@ export class ScrollTracker {
 
     const rect = element.getBoundingClientRect();
     const scrollTop = window.scrollY || document.documentElement.scrollTop;
-    const targetY =
-      rect.top +
-      scrollTop -
-      (this.getNavigationScrollOffset() + targetOffset);
+    const targetY = rect.top + scrollTop - this.getNavigationScrollOffset();
 
     window.scrollTo({
       top: targetY,
