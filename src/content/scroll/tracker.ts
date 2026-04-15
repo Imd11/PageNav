@@ -38,15 +38,9 @@ export class ScrollTracker {
   private navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
   private selectedAnchorId: string | null = null;
   private inputListenerTargets: Array<HTMLElement | Window> = [];
-  private onNavigationStateChange?: (isNavigating: boolean) => void;
-  private isNavigationActive = false;
 
-  constructor(
-    onHighlight?: (item: OutlineItem | null) => void,
-    onNavigationStateChange?: (isNavigating: boolean) => void
-  ) {
+  constructor(onHighlight?: (item: OutlineItem | null) => void) {
     this.onHighlight = onHighlight;
-    this.onNavigationStateChange = onNavigationStateChange;
   }
 
   /**
@@ -232,7 +226,6 @@ export class ScrollTracker {
     this.navigationCorrectionAttempts = 0;
     this.navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
     this.selectedAnchorId = null;
-    this.setNavigationState(false);
   }
 
   /**
@@ -308,7 +301,6 @@ export class ScrollTracker {
       this.setCurrentItem(targetItem);
     }
 
-    this.setNavigationState(true);
     this.clearNavigationLockTimers();
     this.watchNavigationTarget();
     this.scheduleNavigationLockTimeout(this.getNavigationLockDuration(navigationDistance));
@@ -330,7 +322,6 @@ export class ScrollTracker {
     this.navigationCorrectionAttempts = 0;
     this.navigationMaxCorrections = ScrollTracker.NAVIGATION_BASE_MAX_CORRECTIONS;
     this.clearNavigationLockTimers();
-    this.setNavigationState(false);
     if (!this.selectedAnchorId) {
       this.schedulePositionUpdate();
     }
@@ -463,15 +454,6 @@ export class ScrollTracker {
 
   private getNavigationScrollOffset(): number {
     return SCROLL_CONFIG.TOP_OFFSET + ScrollTracker.NAVIGATION_ACTIVE_MARGIN;
-  }
-
-  private setNavigationState(isNavigating: boolean): void {
-    if (this.isNavigationActive === isNavigating) {
-      return;
-    }
-
-    this.isNavigationActive = isNavigating;
-    this.onNavigationStateChange?.(isNavigating);
   }
 
   private getNavigationDistance(anchorId: string): number {

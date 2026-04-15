@@ -269,8 +269,6 @@ export class PageNavRuntime {
   private lastRenderedOutlineSignature: string | null = null;
   private lastOutlineTrackerSignature: string | null = null;
   private lastTranscriptTrackerSignature: string | null = null;
-  private isOutlineNavigationFrozen = false;
-  private pendingOutlineReconcile = false;
 
   constructor() {
     this.ui = new UIShell();
@@ -278,16 +276,6 @@ export class PageNavRuntime {
     this.tracker = new ScrollTracker((item) => {
       if (item) {
         this.ui.setActiveItem(item.anchorId);
-      }
-    }, (isNavigating) => {
-      this.isOutlineNavigationFrozen = isNavigating;
-      if (isNavigating) {
-        return;
-      }
-
-      if (this.pendingOutlineReconcile) {
-        this.pendingOutlineReconcile = false;
-        this.startStabilityScan('navigation-settled');
       }
     });
     this.transcriptTracker = new TranscriptTracker((item) => {
@@ -462,11 +450,6 @@ export class PageNavRuntime {
       const result = this.resolveCurrentAnalysis();
       this.currentItems = result.items;
       this.currentMode = result.mode || 'outline';
-
-      if (this.isOutlineNavigationFrozen && this.currentMode === 'outline') {
-        this.pendingOutlineReconcile = true;
-        return;
-      }
 
       const minimumItemCount = this.currentMode === 'transcript' ? 1 : this.settings.minHeadings;
       if (result.items.length < minimumItemCount) {
