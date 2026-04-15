@@ -22,6 +22,8 @@ const filesToCopy = [
   ['supabase-config.js', 'supabase-config.js'],
   ['privacy-policy.html', 'privacy-policy.html'],
   ['assets/login-visual.jpg', 'assets/login-visual.jpg'],
+  ['assets/demo-poster.jpg', 'assets/demo-poster.jpg'],
+  ['../demo.mp4', 'assets/demo.mp4'],
 ];
 
 mkdirSync(publicDir, { recursive: true });

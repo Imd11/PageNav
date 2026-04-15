@@ -9,6 +9,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/icon16.png">
   <link rel="icon" type="image/svg+xml" href="/assets/icon16.svg">
   <link rel="apple-touch-icon" href="/assets/icon128.png">
+  <link rel="preload" as="image" href="/assets/demo-poster.jpg" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
@@ -1110,67 +1111,27 @@
     }
 
     .demo-browser-body {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 18rem;
-      gap: 1rem;
-      align-items: stretch;
-      padding: 1.1rem;
-    }
-
-    .demo-article {
-      min-height: 28rem;
-      padding: 1.5rem;
-    }
-
-    .demo-outline {
-      display: flex;
-      flex-direction: column;
-      min-height: 28rem;
-      padding: 1rem;
-    }
-
-    .demo-play {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      z-index: 4;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 5.1rem;
-      height: 5.1rem;
-      border: 1px solid rgba(255, 255, 255, 0.56);
-      border-radius: 50%;
+      display: block;
+      padding: 0;
       background:
-        linear-gradient(180deg, rgba(61, 49, 39, 0.96), rgba(38, 30, 24, 0.94));
-      color: #fff8f1;
-      cursor: pointer;
-      transform: translate(-50%, -50%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        0 20px 42px rgba(47, 33, 23, 0.28);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
+        radial-gradient(circle at top, rgba(255, 252, 248, 0.26), transparent 35%),
+        linear-gradient(180deg, rgba(33, 24, 18, 0.08), rgba(23, 16, 12, 0.2));
     }
 
-    .demo-play:hover {
-      transform: translate(-50%, -50%) scale(1.03);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.18),
-        0 26px 50px rgba(47, 33, 23, 0.32);
-    }
-
-    .demo-play svg {
-      width: 1.1rem;
-      height: 1.1rem;
-      margin-left: 0.16rem;
+    .demo-video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(180deg, rgba(34, 25, 18, 0.92), rgba(25, 18, 13, 0.98));
+      object-fit: cover;
     }
 
     .demo-content {
-      position: absolute;
-      left: 50%;
-      bottom: 1.6rem;
-      z-index: 4;
-      transform: translateX(-50%);
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      padding: 0 1.5rem 1.5rem;
     }
 
     .demo-text {
@@ -1948,42 +1909,24 @@
               <div class="demo-pill"></div>
             </div>
             <div class="demo-browser-body">
-              <div class="demo-article">
-                <div class="article-block"></div>
-                <div class="article-line long"></div>
-                <div class="article-line medium"></div>
-                <div class="article-line long"></div>
-                <div class="article-line short"></div>
-                <div class="article-line long"></div>
-                <div class="article-line medium"></div>
-                <div class="article-block"></div>
-                <div class="article-line long"></div>
-                <div class="article-line short"></div>
-              </div>
-              <div class="demo-outline">
-                <div class="demo-outline-top">
-                  <div class="demo-outline-pill"></div>
-                  <div class="demo-outline-pill"></div>
-                </div>
-                <div class="demo-outline-track">
-                  <div class="outline-row active"><div class="outline-line long"></div></div>
-                  <div class="outline-row indent"><div class="outline-line medium"></div></div>
-                  <div class="outline-row indent"><div class="outline-line short"></div></div>
-                  <div class="outline-row"><div class="outline-line long"></div></div>
-                  <div class="outline-row indent"><div class="outline-line medium"></div></div>
-                  <div class="outline-row"><div class="outline-line short"></div></div>
-                </div>
-              </div>
+              <video
+                class="demo-video"
+                controls
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="auto"
+                poster="/assets/demo-poster.jpg"
+              >
+                <source src="/assets/demo.mp4" type="video/mp4">
+                Your browser does not support the demo video.
+              </video>
             </div>
           </div>
         </div>
-        <button class="demo-play" type="button" onclick="alert(document.querySelector('[data-i18n=&quot;demoText&quot;]').textContent)">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <polygon points="5 3 19 12 5 21 5 3"/>
-          </svg>
-        </button>
         <div class="demo-content">
-          <p class="demo-text" data-i18n="demoText">演示视频即将上线</p>
+          <p class="demo-text" data-i18n="demoText">23 秒看完核心演示</p>
         </div>
       </div>
     </div>
@@ -2224,7 +2167,7 @@
         heroCta: "Add to Chrome", heroDemo: "See Demo",
         demoEyebrow: "Demo", demoTitle1: "See It ", demoTitle2: "Work",
         demoDesc: "Learn PageNav's core experience in 30 seconds",
-        demoText: "Demo video coming soon",
+        demoText: "23-second product demo",
         featEyebrow: "Features", featTitle1: "Why ", featTitle2: "PageNav",
         featDesc: "Lightweight, non-intrusive, works out of the box",
         feat1Title: "Smart Heading Scan",
@@ -2294,7 +2237,7 @@
         heroCta: "添加到 Chrome", heroDemo: "查看演示",
         demoEyebrow: "演示", demoTitle1: "看看它如何", demoTitle2: "工作",
         demoDesc: "30 秒了解 PageNav 的核心体验",
-        demoText: "演示视频即将上线",
+        demoText: "23 秒看完核心演示",
         featEyebrow: "功能特点", featTitle1: "为什么选择", featTitle2: "PageNav",
         featDesc: "轻量、无侵入，开箱即用",
         feat1Title: "智能标题扫描",
@@ -2364,7 +2307,7 @@
         heroCta: "新增至 Chrome", heroDemo: "查看演示",
         demoEyebrow: "演示", demoTitle1: "看看它如何", demoTitle2: "工作",
         demoDesc: "30 秒了解 PageNav 的核心體驗",
-        demoText: "演示影片即將上線",
+        demoText: "23 秒看完核心演示",
         featEyebrow: "功能特點", featTitle1: "為什麼選擇", featTitle2: "PageNav",
         featDesc: "輕量、無侵入，開箱即用",
         feat1Title: "智慧標題掃描",
@@ -2434,7 +2377,7 @@
         heroCta: "Chrome に追加", heroDemo: "デモを見る",
         demoEyebrow: "デモ", demoTitle1: "どのように", demoTitle2: "動作するか",
         demoDesc: "PageNav のコア体験を30秒で理解",
-        demoText: "デモ動画近日公開",
+        demoText: "23秒でコアデモを見る",
         featEyebrow: "機能", featTitle1: "なぜ", featTitle2: "PageNav",
         featDesc: "軽量、非侵入型、箱から出してすぐ可用",
         feat1Title: "スマート見出しスキャン",
@@ -2466,7 +2409,7 @@
         heroCta: "Chrome에 추가", heroDemo: "데모 보기",
         demoEyebrow: "데모", demoTitle1: "어떻게", demoTitle2: "작동하는지",
         demoDesc: "PageNav의 핵심 경험을 30초에 이해",
-        demoText: "데모 영상 제공 예정",
+        demoText: "23초 핵심 데모",
         featEyebrow: "기능", featTitle1: "왜", featTitle2: "PageNav",
         featDesc: "경량, 비침입적, 박스에서 꺼내자마자 사용 가능",
         feat1Title: "스마트 제목 스캔",
@@ -2498,7 +2441,7 @@
         heroCta: "Zu Chrome hinzufügen", heroDemo: "Demo ansehen",
         demoEyebrow: "Demo", demoTitle1: "Sieh es in ", demoTitle2: "Aktion",
         demoDesc: "Lerne PageNavs Kernfunktion in 30 Sekunden",
-        demoText: "Demo-Video kommt bald",
+        demoText: "23-Sekunden-Produktdemo",
         featEyebrow: "Funktionen", featTitle1: "Warum ", featTitle2: "PageNav",
         featDesc: "Leicht, nicht-invasiv, fertig aus der Box",
         feat1Title: "Intelligente Überschriften-Scan",
@@ -2530,7 +2473,7 @@
         heroCta: "Añadir a Chrome", heroDemo: "Ver demo",
         demoEyebrow: "Demo", demoTitle1: "Mira cómo ", demoTitle2: "funciona",
         demoDesc: "Aprende la experiencia central de PageNav en 30 segundos",
-        demoText: "Video demo próximamente",
+        demoText: "Demo del producto en 23 segundos",
         featEyebrow: "Características", featTitle1: "Por qué ", featTitle2: "PageNav",
         featDesc: "Ligero, no intrusivo, funciona nada más instalarlo",
         feat1Title: "Escaneo inteligente de títulos",
@@ -2562,7 +2505,7 @@
         heroCta: "Ajouter à Chrome", heroDemo: "Voir la démo",
         demoEyebrow: "Démo", demoTitle1: "Voir comment ça ", demoTitle2: "fonctionne",
         demoDesc: "Découvrez l'expérience core de PageNav en 30 secondes",
-        demoText: "Vidéo démo bientôt disponible",
+        demoText: "Démo produit en 23 secondes",
         featEyebrow: "Fonctionnalités", featTitle1: "Pourquoi ", featTitle2: "PageNav",
         featDesc: "Léger, non intrusif, prêt à l'emploi",
         feat1Title: "Analyse intelligente des titres",
@@ -2594,7 +2537,7 @@
         heroCta: "Aggiungi a Chrome", heroDemo: "Guarda demo",
         demoEyebrow: "Demo", demoTitle1: "Guarda come ", demoTitle2: "funziona",
         demoDesc: "Scopri l'esperienza core di PageNav in 30 secondi",
-        demoText: "Video demo presto disponibile",
+        demoText: "Demo prodotto di 23 secondi",
         featEyebrow: "Funzionalità", featTitle1: "Perché ", featTitle2: "PageNav",
         featDesc: "Leggero, non intrusivo, pronto all'uso",
         feat1Title: "Scansione intelligente dei titoli",
@@ -2626,7 +2569,7 @@
         heroCta: "Chrome में जोड़ें", heroDemo: "डेमो देखें",
         demoEyebrow: "डेमो", demoTitle1: "यह कैसे ", demoTitle2: "काम करता है",
         demoDesc: "30 सेकंड में PageNav का मुख्य अनुभव जानें",
-        demoText: "डेमो वीडियो जल्द आ रहा है",
+        demoText: "23 सेकंड का प्रोडक्ट डेमो",
         featEyebrow: "विशेषताएं", featTitle1: "क्यों ", featTitle2: "PageNav",
         featDesc: "हल्का, गैर-हस्तक्षेपकारी, बॉक्स से बाहर काम करता है",
         feat1Title: "स्मार्ट हेडिंग स्कैन",
