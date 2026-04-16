@@ -826,11 +826,36 @@ export class OutlineAnalyzer {
 
     merged.sort((left, right) => this.compareOutlineItemsByDomOrder(left, right));
 
-    return merged.map((item, index) => ({
+    const collapsed = this.collapseAdjacentGeminiRoleHeadings(merged);
+
+    return collapsed.map((item, index) => ({
       ...item,
       id: `heading-${index}`,
       index,
     }));
+  }
+
+  private collapseAdjacentGeminiRoleHeadings(items: OutlineItem[]): OutlineItem[] {
+    const collapsed: OutlineItem[] = [];
+
+    items.forEach((item) => {
+      const role = this.matchGeminiDisplayRole(item.text);
+      const previous = collapsed[collapsed.length - 1];
+      const previousRole = previous ? this.matchGeminiDisplayRole(previous.text) : null;
+
+      // Custom Gem pages can surface more than one short assistant/user label
+      // for the same turn. Once items are in DOM order, only keep the later
+      // adjacent role marker so the outline points at the actual conversation
+      // turn instead of an earlier metadata label.
+      if (role && previous && previousRole === role) {
+        collapsed[collapsed.length - 1] = { ...item };
+        return;
+      }
+
+      collapsed.push({ ...item });
+    });
+
+    return collapsed;
   }
 
   private matchGeminiDisplayRole(
