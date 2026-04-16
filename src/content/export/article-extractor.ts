@@ -12,8 +12,16 @@ type SerializedSubstackRuntimeArticle = {
   bodyHtml: string;
 };
 
+type SerializedGrokConversation = {
+  title?: string;
+  excerpt?: string | null;
+  bodyHtml: string;
+  language?: string | null;
+};
+
 type ChatGptRole = "user" | "assistant";
 type GeminiConversationRole = "user" | "assistant";
+type GrokConversationRole = "user" | "assistant";
 const CHATGPT_MARKDOWN_ROLE_LABELS: Record<ChatGptRole, string> = {
   user: "You said",
   assistant: "ChatGPT said"
@@ -21,6 +29,10 @@ const CHATGPT_MARKDOWN_ROLE_LABELS: Record<ChatGptRole, string> = {
 const GEMINI_MARKDOWN_ROLE_LABELS: Record<GeminiConversationRole, string> = {
   user: "You said",
   assistant: "Gemini said"
+};
+const GROK_MARKDOWN_ROLE_LABELS: Record<GrokConversationRole, string> = {
+  user: "You said",
+  assistant: "Grok said"
 };
 
 const turndown = new TurndownService({
@@ -626,6 +638,22 @@ function isGeminiConversationUrl(url: string): boolean {
   }
 }
 
+function isGrokHost(hostname: string): boolean {
+  return hostname === "grok.com" || hostname === "www.grok.com";
+}
+
+function isGrokConversationUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return isGrokHost(parsed.hostname) && (
+      parsed.pathname.startsWith("/c/") ||
+      parsed.pathname.startsWith("/share/")
+    );
+  } catch {
+    return false;
+  }
+}
+
 function normalizeChatGptBlockText(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
@@ -1127,6 +1155,370 @@ async function buildGeminiConversationFromCurrentPage(url: string): Promise<Arti
     url,
     title: titleFromDocument || fallbackTitle,
     byline: "Gemini",
+    excerpt: excerptSource ? excerptSource.slice(0, 220) : undefined,
+    contentHtml: tempContainer.innerHTML,
+    textContent,
+    images: dedupeImages(images),
+    language: document.documentElement.lang || navigator.language || undefined,
+    fetchedAt: Date.now()
+  };
+}
+
+function buildGrokConversationFromSerializedPayload(
+  documentRef: Document,
+  sourceUrl: string,
+  payload: SerializedGrokConversation
+): Omit<ArticleData, "fetchedAt"> | null {
+  const tempContainer = documentRef.createElement("div");
+  tempContainer.innerHTML = payload.bodyHtml;
+  tempContainer.querySelectorAll("script, style, noscript").forEach((node) => node.remove());
+
+  const images = sanitizeContent(tempContainer as HTMLElement, sourceUrl);
+  const textContent = tempContainer.textContent?.trim() ?? "";
+  if (!hasMeaningfulArticleContent(tempContainer, textContent)) {
+    return null;
+  }
+
+  return {
+    url: sourceUrl,
+    title: payload.title?.trim() || documentRef.title || "Grok Conversation",
+    byline: "Grok",
+    excerpt: payload.excerpt ?? undefined,
+    contentHtml: tempContainer.innerHTML,
+    textContent,
+    images: dedupeImages(images),
+    language: payload.language || documentRef.documentElement.lang || undefined
+  };
+}
+
+type GrokDomTurn = {
+  role: GrokConversationRole;
+  text: string;
+  order: number;
+  top: number;
+  element: HTMLElement;
+  score: number;
+};
+
+function normalizeGrokBlockText(text: string): string {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .replace(/\u00A0/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+}
+
+function isGrokUiNoiseText(text: string): boolean {
+  if (!text) {
+    return true;
+  }
+
+  return [
+    /^分享$/i,
+    /^share$/i,
+    /^编辑$/i,
+    /^edit$/i,
+    /^复制$/i,
+    /^copy$/i,
+    /^重试$/i,
+    /^retry$/i,
+    /^重新生成$/i,
+    /^regenerate$/i,
+    /^搜索$/i,
+    /^search$/i,
+    /^语音$/i,
+    /^voice$/i,
+    /^expert$/i,
+    /^deepsearch$/i,
+    /^grok$/i
+  ].some((pattern) => pattern.test(text));
+}
+
+function isGrokAuxiliaryTurnText(text: string): boolean {
+  const normalized = normalizeGrokBlockText(text);
+  if (!normalized) {
+    return true;
+  }
+
+  return [
+    /^思考了\s*\d+(?:\.\d+)?\s*(?:ms|s|m|h|秒|分钟|分|小时)?$/i,
+    /^thought\s+for\s+\d+(?:\.\d+)?\s*(?:ms|s|m|h|seconds?|minutes?|hours?)$/i,
+    /^searching(?:\s+the\s+web)?$/i,
+    /^搜索中$/i,
+    /^\d+\s+sources?$/i,
+    /^sources?$/i
+  ].some((pattern) => pattern.test(normalized));
+}
+
+function isLikelyGrokSourcesBlock(element: HTMLElement, rawText?: string): boolean {
+  const text = rawText ? normalizeGrokBlockText(rawText) : normalizeGrokBlockText(element.innerText || element.textContent || "");
+  if (!text) {
+    return false;
+  }
+
+  if (/^\d+\s+sources?$/i.test(text)) {
+    return true;
+  }
+
+  const imageCount = element.querySelectorAll("img").length;
+  const linkCount = element.querySelectorAll("a").length;
+  return imageCount >= 2 && linkCount <= imageCount + 2 && text.length <= 120 && /sources?/i.test(text);
+}
+
+function appendPlainTextBlocks(container: HTMLElement, text: string): void {
+  const blocks = text
+    .replace(/\r\n?/g, "\n")
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+
+  for (const block of blocks) {
+    const lines = block
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) {
+      continue;
+    }
+
+    if (lines.every((line) => /^[-*]\s+/.test(line))) {
+      const list = document.createElement("ul");
+      for (const line of lines) {
+        const li = document.createElement("li");
+        li.textContent = line.replace(/^[-*]\s+/, "");
+        list.appendChild(li);
+      }
+      container.appendChild(list);
+      continue;
+    }
+
+    if (lines.every((line) => /^\d+\.\s+/.test(line))) {
+      const list = document.createElement("ol");
+      for (const line of lines) {
+        const li = document.createElement("li");
+        li.textContent = line.replace(/^\d+\.\s+/, "");
+        list.appendChild(li);
+      }
+      container.appendChild(list);
+      continue;
+    }
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = lines.join(" ");
+    container.appendChild(paragraph);
+  }
+}
+
+function extractGrokDomTurns(scope: ParentNode = document.querySelector("main") ?? document.body): GrokDomTurn[] {
+  const viewportWidth = Math.max(window.innerWidth, document.documentElement.clientWidth || 0);
+  const rawCandidates = Array.from(scope.querySelectorAll<HTMLElement>("article, section, div"));
+
+  const candidates = rawCandidates
+    .map((element, index) => {
+      if (element.closest("nav, aside, footer, form, button")) {
+        return null;
+      }
+
+      const rect = element.getBoundingClientRect();
+      if (rect.width < 120 || rect.height < 18) {
+        return null;
+      }
+
+      const text = normalizeGrokBlockText(element.innerText || element.textContent || "");
+      if (!text || isGrokUiNoiseText(text) || isGrokAuxiliaryTurnText(text) || isLikelyGrokSourcesBlock(element, text)) {
+        return null;
+      }
+
+      const structuredCount = element.querySelectorAll("p, pre, ul, ol, li, table, blockquote, img").length;
+      const isUserLike = rect.left > viewportWidth * 0.45 && rect.width < viewportWidth * 0.5 && text.length <= 1200;
+      const isAssistantLike = rect.left < viewportWidth * 0.65 && (structuredCount > 0 || rect.width > viewportWidth * 0.25);
+      const role: GrokConversationRole | null = isUserLike ? "user" : isAssistantLike ? "assistant" : null;
+
+      if (!role) {
+        return null;
+      }
+
+      return {
+        element,
+        role,
+        text,
+        top: rect.top + window.scrollY,
+        order: index,
+        score: text.length + structuredCount * 180
+      };
+    })
+    .filter((candidate): candidate is GrokDomTurn => !!candidate);
+
+  const minimalCandidates = candidates.filter((candidate) => {
+    return !candidates.some((other) => {
+      if (other === candidate) {
+        return false;
+      }
+
+      if (!candidate.element.contains(other.element)) {
+        return false;
+      }
+
+      if (other.role !== candidate.role && other.text.length >= 8) {
+        return true;
+      }
+
+      if (other.role !== candidate.role) {
+        return false;
+      }
+
+      return other.text.length >= candidate.text.length * 0.65 && other.score >= candidate.score * 0.75;
+    });
+  });
+
+  const ordered = minimalCandidates
+    .sort((left, right) =>
+      left.top !== right.top ? left.top - right.top : left.text.length !== right.text.length ? left.text.length - right.text.length : left.order - right.order
+    )
+    .filter((candidate, index, list) => {
+      return list.findIndex((other) => other.role === candidate.role && other.text === candidate.text) === index;
+    });
+
+  const merged: GrokDomTurn[] = [];
+  for (const candidate of ordered) {
+    if (
+      merged.some((turn) =>
+        turn.role === candidate.role &&
+        (turn.element.contains(candidate.element) || candidate.element.contains(turn.element))
+      )
+    ) {
+      continue;
+    }
+
+    const last = merged[merged.length - 1];
+    if (last && last.role === candidate.role && candidate.top - last.top < 120) {
+      continue;
+    }
+
+    merged.push(candidate);
+  }
+
+  return merged;
+}
+
+async function waitForGrokDomTurns(): Promise<GrokDomTurn[]> {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < 8000) {
+    const turns = extractGrokDomTurns();
+    if (turns.some((turn) => turn.role === "user") && turns.some((turn) => turn.role === "assistant")) {
+      return turns;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+
+  return extractGrokDomTurns();
+}
+
+function sanitizeGrokTurnClone(source: HTMLElement): HTMLElement {
+  const clone = source.cloneNode(true) as HTMLElement;
+  clone
+    .querySelectorAll("button, textarea, input, select, form, nav, aside, footer, canvas, svg, audio, video")
+    .forEach((node) => node.remove());
+
+  clone
+    .querySelectorAll<HTMLImageElement>('img[src*="google.com/s2/favicons"], img[src*="www.google.com/s2/favicons"]')
+    .forEach((node) => node.remove());
+
+  clone.querySelectorAll<HTMLElement>("[contenteditable]").forEach((node) => {
+    node.removeAttribute("contenteditable");
+  });
+
+  const allNodes = [clone, ...Array.from(clone.querySelectorAll<HTMLElement>("*"))];
+  for (const node of allNodes.reverse()) {
+    if (node.closest("pre, code, table")) {
+      continue;
+    }
+
+    const text = normalizeGrokBlockText(node.innerText || node.textContent || "");
+    if (!text) {
+      continue;
+    }
+
+    if ((text.length <= 40 && isGrokUiNoiseText(text) && !node.querySelector("img")) || isGrokAuxiliaryTurnText(text) || isLikelyGrokSourcesBlock(node, text)) {
+      node.remove();
+    }
+  }
+
+  clone.querySelectorAll<HTMLElement>("div, section, article, span, p, li").forEach((node) => {
+    const text = normalizeGrokBlockText(node.innerText || node.textContent || "");
+    if ((!text || isGrokAuxiliaryTurnText(text) || isLikelyGrokSourcesBlock(node, text)) && !node.querySelector("img, pre, code, table, ul, ol, blockquote")) {
+      node.remove();
+    }
+  });
+
+  return clone;
+}
+
+async function buildGrokConversationFromCurrentPage(url: string): Promise<ArticleData | null> {
+  const turns = await waitForGrokDomTurns();
+  if (turns.length === 0) {
+    return null;
+  }
+
+  const article = document.createElement("article");
+  let firstUserText = "";
+  let firstAssistantText = "";
+
+  for (const turn of turns) {
+    const clone = sanitizeGrokTurnClone(turn.element);
+    const text = normalizeGrokBlockText(clone.innerText || clone.textContent || "");
+    const hasImage = !!clone.querySelector("img");
+
+    if (!text && !hasImage) {
+      continue;
+    }
+
+    if (!firstUserText && turn.role === "user") {
+      firstUserText = turn.text;
+    }
+    if (!firstAssistantText && turn.role === "assistant") {
+      firstAssistantText = turn.text;
+    }
+
+    const section = document.createElement("section");
+    section.setAttribute("data-grok-role", turn.role);
+
+    const heading = document.createElement("h1");
+    heading.textContent = GROK_MARKDOWN_ROLE_LABELS[turn.role];
+    section.appendChild(heading);
+
+    if (clone.childNodes.length > 0) {
+      section.append(...Array.from(clone.childNodes));
+    } else {
+      appendPlainTextBlocks(section, turn.text);
+    }
+
+    article.appendChild(section);
+  }
+
+  if (!article.childNodes.length) {
+    return null;
+  }
+
+  const titleFromDocument = (document.title || "").replace(/\s*[-|]\s*(?:Grok|xAI)\s*$/i, "").trim();
+  const fallbackTitle = firstUserText ? firstUserText.slice(0, 80) : "Grok Conversation";
+  const excerptSource = firstAssistantText || firstUserText;
+
+  const tempContainer = document.createElement("div");
+  tempContainer.innerHTML = article.innerHTML;
+  tempContainer.querySelectorAll("script, style, noscript").forEach((node) => node.remove());
+
+  const images = sanitizeContent(tempContainer as HTMLElement, url);
+  const textContent = tempContainer.textContent?.trim() ?? "";
+  if (!hasMeaningfulArticleContent(tempContainer, textContent)) {
+    return null;
+  }
+
+  return {
+    url,
+    title: titleFromDocument || fallbackTitle,
+    byline: "Grok",
     excerpt: excerptSource ? excerptSource.slice(0, 220) : undefined,
     contentHtml: tempContainer.innerHTML,
     textContent,
@@ -1657,6 +2049,331 @@ async function fetchArticleFromTab(tabId: number, url: string): Promise<ArticleD
       }
     }
 
+    if (isGrokConversationUrl(url)) {
+      const grokResults = await chrome.scripting.executeScript({
+        target: { tabId },
+        args: [GROK_MARKDOWN_ROLE_LABELS.user, GROK_MARKDOWN_ROLE_LABELS.assistant, "Grok Conversation"],
+        func: async (userRoleLabel: string, assistantRoleLabel: string, fallbackConversationTitle: string) => {
+          type ConversationRole = "user" | "assistant";
+          type GrokTurn = {
+            role: ConversationRole;
+            text: string;
+            order: number;
+            top: number;
+            element: HTMLElement;
+            score: number;
+          };
+
+          const normalizeText = (value: string | null | undefined) =>
+            (value ?? "").replace(/\r\n?/g, "\n").replace(/\u00A0/g, " ").replace(/[ \t]+/g, " ").trim();
+
+          const isUiNoiseText = (text: string) => {
+            if (!text) {
+              return true;
+            }
+
+            return [
+              /^分享$/i,
+              /^share$/i,
+              /^编辑$/i,
+              /^edit$/i,
+              /^复制$/i,
+              /^copy$/i,
+              /^重试$/i,
+              /^retry$/i,
+              /^重新生成$/i,
+              /^regenerate$/i,
+              /^搜索$/i,
+              /^search$/i,
+              /^语音$/i,
+              /^voice$/i,
+              /^expert$/i,
+              /^deepsearch$/i,
+              /^grok$/i
+            ].some((pattern) => pattern.test(text));
+          };
+
+          const isAuxiliaryTurnText = (text: string) => {
+            const normalized = normalizeText(text);
+            if (!normalized) {
+              return true;
+            }
+
+            return [
+              /^思考了\s*\d+(?:\.\d+)?\s*(?:ms|s|m|h|秒|分钟|分|小时)?$/i,
+              /^thought\s+for\s+\d+(?:\.\d+)?\s*(?:ms|s|m|h|seconds?|minutes?|hours?)$/i,
+              /^searching(?:\s+the\s+web)?$/i,
+              /^搜索中$/i,
+              /^\d+\s+sources?$/i,
+              /^sources?$/i
+            ].some((pattern) => pattern.test(normalized));
+          };
+
+          const isLikelySourcesBlock = (element: HTMLElement, rawText?: string) => {
+            const text = rawText ? normalizeText(rawText) : normalizeText(element.innerText || element.textContent);
+            if (!text) {
+              return false;
+            }
+
+            if (/^\d+\s+sources?$/i.test(text)) {
+              return true;
+            }
+
+            const imageCount = element.querySelectorAll("img").length;
+            const linkCount = element.querySelectorAll("a").length;
+            return imageCount >= 2 && linkCount <= imageCount + 2 && text.length <= 120 && /sources?/i.test(text);
+          };
+
+          const extractDomTurns = (): GrokTurn[] => {
+            const scope = document.querySelector("main") ?? document.body;
+            const viewportWidth = Math.max(window.innerWidth, document.documentElement.clientWidth || 0);
+            const rawCandidates = Array.from(scope.querySelectorAll<HTMLElement>("article, section, div"));
+
+            const candidates = rawCandidates
+              .map((element, index) => {
+                if (element.closest("nav, aside, footer, form, button")) {
+                  return null;
+                }
+
+                const rect = element.getBoundingClientRect();
+                if (rect.width < 120 || rect.height < 18) {
+                  return null;
+                }
+
+                const text = normalizeText(element.innerText || element.textContent);
+                if (!text || isUiNoiseText(text) || isAuxiliaryTurnText(text) || isLikelySourcesBlock(element, text)) {
+                  return null;
+                }
+
+                const structuredCount = element.querySelectorAll("p, pre, ul, ol, li, table, blockquote, img").length;
+                const isUserLike = rect.left > viewportWidth * 0.45 && rect.width < viewportWidth * 0.5 && text.length <= 1200;
+                const isAssistantLike = rect.left < viewportWidth * 0.65 && (structuredCount > 0 || rect.width > viewportWidth * 0.25);
+                const role: ConversationRole | null = isUserLike ? "user" : isAssistantLike ? "assistant" : null;
+
+                if (!role) {
+                  return null;
+                }
+
+                return {
+                  element,
+                  role,
+                  text,
+                  top: rect.top + window.scrollY,
+                  order: index,
+                  score: text.length + structuredCount * 180
+                };
+              })
+              .filter((candidate): candidate is GrokTurn => !!candidate);
+
+            const minimalCandidates = candidates.filter((candidate) => {
+              return !candidates.some((other) => {
+                if (other === candidate) {
+                  return false;
+                }
+
+                if (!candidate.element.contains(other.element)) {
+                  return false;
+                }
+
+                if (other.role !== candidate.role && other.text.length >= 8) {
+                  return true;
+                }
+
+                if (other.role !== candidate.role) {
+                  return false;
+                }
+
+                return other.text.length >= candidate.text.length * 0.65 && other.score >= candidate.score * 0.75;
+              });
+            });
+
+            const ordered = minimalCandidates
+              .sort((left, right) =>
+                left.top !== right.top ? left.top - right.top : left.text.length !== right.text.length ? left.text.length - right.text.length : left.order - right.order
+              )
+              .filter((candidate, index, list) => list.findIndex((other) => other.role === candidate.role && other.text === candidate.text) === index);
+
+            const merged: GrokTurn[] = [];
+            for (const candidate of ordered) {
+              if (
+                merged.some((turn) =>
+                  turn.role === candidate.role &&
+                  (turn.element.contains(candidate.element) || candidate.element.contains(turn.element))
+                )
+              ) {
+                continue;
+              }
+
+              const last = merged[merged.length - 1];
+              if (last && last.role === candidate.role && candidate.top - last.top < 120) {
+                continue;
+              }
+
+              merged.push(candidate);
+            }
+
+            return merged;
+          };
+
+          const sanitizeTurnClone = (source: HTMLElement) => {
+            const clone = source.cloneNode(true) as HTMLElement;
+            clone
+              .querySelectorAll("button, textarea, input, select, form, nav, aside, footer, canvas, svg, audio, video")
+              .forEach((node) => node.remove());
+
+            clone.querySelectorAll<HTMLElement>("[contenteditable]").forEach((node) => {
+              node.removeAttribute("contenteditable");
+            });
+
+            const allNodes = [clone, ...Array.from(clone.querySelectorAll<HTMLElement>("*"))];
+            for (const node of allNodes.reverse()) {
+              if (node.closest("pre, code, table")) {
+                continue;
+              }
+
+              const text = normalizeText(node.innerText || node.textContent);
+              if (!text) {
+                continue;
+              }
+
+              if ((text.length <= 40 && isUiNoiseText(text) && !node.querySelector("img")) || isAuxiliaryTurnText(text) || isLikelySourcesBlock(node, text)) {
+                node.remove();
+              }
+            }
+
+            clone.querySelectorAll<HTMLElement>("div, section, article, span, p, li").forEach((node) => {
+              const text = normalizeText(node.innerText || node.textContent);
+              if ((!text || isAuxiliaryTurnText(text) || isLikelySourcesBlock(node, text)) && !node.querySelector("img, pre, code, table, ul, ol, blockquote")) {
+                node.remove();
+              }
+            });
+
+            return clone;
+          };
+
+          const appendPlainTextBlocks = (container: HTMLElement, text: string) => {
+            const blocks = text
+              .replace(/\r\n?/g, "\n")
+              .split(/\n{2,}/)
+              .map((block) => block.trim())
+              .filter(Boolean);
+
+            for (const block of blocks) {
+              const lines = block
+                .split("\n")
+                .map((line) => line.trim())
+                .filter(Boolean);
+
+              if (lines.length === 0) {
+                continue;
+              }
+
+              if (lines.every((line) => /^[-*]\s+/.test(line))) {
+                const list = document.createElement("ul");
+                for (const line of lines) {
+                  const li = document.createElement("li");
+                  li.textContent = line.replace(/^[-*]\s+/, "");
+                  list.appendChild(li);
+                }
+                container.appendChild(list);
+                continue;
+              }
+
+              if (lines.every((line) => /^\d+\.\s+/.test(line))) {
+                const list = document.createElement("ol");
+                for (const line of lines) {
+                  const li = document.createElement("li");
+                  li.textContent = line.replace(/^\d+\.\s+/, "");
+                  list.appendChild(li);
+                }
+                container.appendChild(list);
+                continue;
+              }
+
+              const paragraph = document.createElement("p");
+              paragraph.textContent = lines.join(" ");
+              container.appendChild(paragraph);
+            }
+          };
+
+          const startedAt = Date.now();
+          let turns: GrokTurn[] = [];
+          while (Date.now() - startedAt < 8000) {
+            turns = extractDomTurns();
+            if (turns.some((turn) => turn.role === "user") && turns.some((turn) => turn.role === "assistant")) {
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 250));
+          }
+
+          if (turns.length === 0) {
+            return null;
+          }
+
+          const article = document.createElement("article");
+          let firstUserText = "";
+          let firstAssistantText = "";
+
+          for (const turn of turns) {
+            const clone = sanitizeTurnClone(turn.element);
+            const text = normalizeText(clone.innerText || clone.textContent);
+            const hasImage = !!clone.querySelector("img");
+            if (!text && !hasImage) {
+              continue;
+            }
+
+            if (!firstUserText && turn.role === "user") {
+              firstUserText = turn.text;
+            }
+            if (!firstAssistantText && turn.role === "assistant") {
+              firstAssistantText = turn.text;
+            }
+
+            const section = document.createElement("section");
+            section.setAttribute("data-grok-role", turn.role);
+
+            const heading = document.createElement("h1");
+            heading.textContent = turn.role === "user" ? userRoleLabel : assistantRoleLabel;
+            section.appendChild(heading);
+
+            if (clone.childNodes.length > 0) {
+              section.append(...Array.from(clone.childNodes));
+            } else {
+              appendPlainTextBlocks(section, turn.text);
+            }
+
+            article.appendChild(section);
+          }
+
+          const titleFromDocument = (document.title || "")
+            .replace(/\s*[-|]\s*(?:Grok|xAI)\s*$/i, "")
+            .trim();
+          const fallbackTitle = firstUserText ? firstUserText.slice(0, 80) : fallbackConversationTitle;
+          const excerptSource = firstAssistantText || firstUserText;
+
+          return {
+            title: titleFromDocument || fallbackTitle,
+            excerpt: excerptSource ? excerptSource.slice(0, 220) : null,
+            bodyHtml: article.innerHTML,
+            language: document.documentElement.lang || navigator.language || null
+          };
+        }
+      });
+
+      const grokPayload = grokResults?.[0]?.result as SerializedGrokConversation | null | undefined;
+      if (grokPayload?.bodyHtml) {
+        const grokDoc = new DOMParser().parseFromString("<!DOCTYPE html><html><head></head><body></body></html>", "text/html");
+        const grokArticle = buildGrokConversationFromSerializedPayload(grokDoc, url, grokPayload);
+        if (grokArticle) {
+          console.log(`从 Grok 标签页提取正文：${grokArticle.images.length} 张图片，${grokArticle.textContent.length} 字符`);
+          return {
+            ...grokArticle,
+            fetchedAt: Date.now()
+          };
+        }
+      }
+    }
+
     // 在标签页中执行脚本，获取页面 HTML 和所有图片的完整信息
     const results = await chrome.scripting.executeScript({
       target: { tabId },
@@ -2080,6 +2797,13 @@ export async function fetchArticleFromCurrentPage(url = window.location.href): P
     }
   }
 
+  if (isGrokConversationUrl(url)) {
+    const grokArticle = await buildGrokConversationFromCurrentPage(url);
+    if (grokArticle) {
+      return grokArticle;
+    }
+  }
+
   // 对于微信公众号文章，通过原始 HTTP 请求获取未被 JS 修改的图片 URL
   const isWeChatArticle = (() => {
     try {
@@ -2352,6 +3076,7 @@ function isDynamicContentSite(url: string): boolean {
     'medium.com',
     'twitter.com',
     'x.com',
+    'grok.com',
     'linkedin.com',
     'indiehackers.com',
     'producthunt.com',
@@ -2388,7 +3113,7 @@ export async function fetchArticle(url: string): Promise<ArticleData> {
 
 请先在浏览器中打开该页面，等待内容完全加载后，再点击扩展图标进行提取。
 
-支持动态加载的网站：Substack, Medium, Twitter/X, LinkedIn, IndieHackers, ProductHunt, Reddit 等。`);
+支持动态加载的网站：Substack, Medium, Twitter/X, Grok, LinkedIn, IndieHackers, ProductHunt, Reddit 等。`);
     }
   }
 
