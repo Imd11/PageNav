@@ -13,6 +13,10 @@ type SerializedSubstackRuntimeArticle = {
 };
 
 type ChatGptRole = "user" | "assistant";
+const CHATGPT_MARKDOWN_ROLE_LABELS: Record<ChatGptRole, string> = {
+  user: "You said",
+  assistant: "ChatGPT said"
+};
 
 const turndown = new TurndownService({
   headingStyle: "atx",
@@ -754,8 +758,8 @@ function buildChatGptConversationFromCurrentPage(url: string): ArticleData | nul
     const section = document.createElement("section");
     section.setAttribute("data-chatgpt-role", role);
 
-    const heading = document.createElement("h2");
-    heading.textContent = role === "user" ? "User" : "Assistant";
+    const heading = document.createElement("h1");
+    heading.textContent = CHATGPT_MARKDOWN_ROLE_LABELS[role];
     section.appendChild(heading);
 
     if (clone.childNodes.length > 0) {
