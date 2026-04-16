@@ -73,6 +73,16 @@ export class OutlineAnalyzer {
     /^you said:?$/i,
     /^chatgpt said:?$/i,
   ];
+  private static readonly GEMINI_ROLE_LABELS = [
+    /^you said:?$/i,
+    /^gemini said:?$/i,
+    /^你说:?$/i,
+    /^gemini\s*说:?$/i,
+  ];
+  private static readonly GEMINI_ROLE_DISPLAY_LABELS = {
+    user: 'You said',
+    assistant: 'Gemini said',
+  } as const;
 
   /**
    * 分析页面结构
@@ -352,6 +362,15 @@ export class OutlineAnalyzer {
       });
     }
 
+    if (this.isGeminiConversationPage()) {
+      const geminiHeadings = this.extractGeminiHeadings();
+      candidates.push({
+        items: geminiHeadings,
+        source: 'heuristic',
+        adaptedBy: 'gemini',
+      });
+    }
+
     const chosen = this.selectBestHeadingCandidate(candidates);
     return {
       ...chosen,
@@ -419,6 +438,10 @@ export class OutlineAnalyzer {
       }
 
       if (this.shouldForceChatGptRoleLabelToTopLevel(item.text)) {
+        relativeLevel = 1;
+      }
+
+      if (this.shouldForceGeminiRoleLabelToTopLevel(item.text)) {
         relativeLevel = 1;
       }
 
@@ -549,6 +572,11 @@ export class OutlineAnalyzer {
     );
   }
 
+  private isGeminiConversationPage(): boolean {
+    return /(^|\.)gemini\.google\.com$/i.test(window.location.hostname)
+      && window.location.pathname.startsWith('/app/');
+  }
+
   private shouldForceChatGptRoleLabelToTopLevel(text: string): boolean {
     if (!this.isChatGptConversationPage()) {
       return false;
@@ -556,6 +584,15 @@ export class OutlineAnalyzer {
 
     const normalized = text.trim();
     return OutlineAnalyzer.CHATGPT_ROLE_LABELS.some((pattern) => pattern.test(normalized));
+  }
+
+  private shouldForceGeminiRoleLabelToTopLevel(text: string): boolean {
+    if (!this.isGeminiConversationPage()) {
+      return false;
+    }
+
+    const normalized = text.trim();
+    return OutlineAnalyzer.GEMINI_ROLE_LABELS.some((pattern) => pattern.test(normalized));
   }
 
   private isRedditThreadPage(): boolean {
@@ -684,6 +721,73 @@ export class OutlineAnalyzer {
     return items;
   }
 
+  private extractGeminiHeadings(): OutlineItem[] {
+    type GeminiMarkerRole = 'user' | 'assistant';
+    type GeminiMarker = {
+      element: HTMLElement;
+      role: GeminiMarkerRole;
+      text: string;
+    };
+
+    const normalizeText = (value: string | null | undefined): string =>
+      (value || '').replace(/\s+/g, ' ').trim();
+
+    const matchRole = (text: string): GeminiMarkerRole | null => {
+      if (/^you said:?$/i.test(text) || /^你说:?$/i.test(text)) {
+        return 'user';
+      }
+      if (/^gemini said:?$/i.test(text) || /^gemini\s*说:?$/i.test(text)) {
+        return 'assistant';
+      }
+      return null;
+    };
+
+    const scope = document.querySelector('main') || document.body;
+    const rawMarkers = Array.from(
+      scope.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, p, span, div, strong, section')
+    )
+      .map((element) => {
+        const text = normalizeText(element.textContent);
+        const role = matchRole(text);
+        if (!role) {
+          return null;
+        }
+        if (!isElementVisible(element) || element.closest('nav, aside, footer')) {
+          return null;
+        }
+        return { element, role, text };
+      })
+      .filter((marker): marker is GeminiMarker => !!marker);
+
+    const deduped = rawMarkers.filter((candidate) => {
+      return !rawMarkers.some(
+        (other) =>
+          other !== candidate &&
+          other.role === candidate.role &&
+          candidate.element.contains(other.element) &&
+          other.text === candidate.text
+      );
+    });
+
+    deduped.sort((left, right) => {
+      if (left.element === right.element) {
+        return 0;
+      }
+      return left.element.compareDocumentPosition(right.element) & Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1;
+    });
+
+    return deduped.map((marker, index) =>
+      this.createOutlineItem(
+        marker.element,
+        OutlineAnalyzer.GEMINI_ROLE_DISPLAY_LABELS[marker.role],
+        1,
+        index
+      )
+    );
+  }
+
   private selectBestHeadingCandidate(
     candidates: Array<{
       items: OutlineItem[];
@@ -728,6 +832,13 @@ export class OutlineAnalyzer {
       }
     }
 
+    if (this.isGeminiConversationPage()) {
+      const geminiCandidate = candidates.find((candidate) => candidate.adaptedBy === 'gemini');
+      if ((geminiCandidate?.items.length || 0) >= 2) {
+        return geminiCandidate!;
+      }
+    }
+
     return nonEmpty.sort((left, right) => this.scoreHeadingCandidate(right) - this.scoreHeadingCandidate(left))[0];
   }
 
@@ -743,6 +854,7 @@ export class OutlineAnalyzer {
     if (candidate.source === 'native-headings') score += 25;
     if (candidate.source === 'role-heading') score += 10;
     if (candidate.adaptedBy === 'reddit' && candidate.items.length >= 2) score += 35;
+    if (candidate.adaptedBy === 'gemini' && candidate.items.length >= 2) score += 35;
 
     return score;
   }
