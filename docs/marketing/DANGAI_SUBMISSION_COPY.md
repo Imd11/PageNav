@@ -126,28 +126,22 @@ Browser Extension
 
 ## Questions about Tool
 
-下拉题目如果不是完全一致，选最接近的再填下面答案。
-
 ### Question 1
 
-优先选择最接近这个意思的问题：
-
 ```text
-What makes this tool unique?
+What does your tool do?
 ```
 
 ### Answer 1
 
 ```text
-PageNav focuses on a narrow but common problem: getting lost inside long content. It combines heading-based page navigation with YouTube transcript navigation in one lightweight browser extension, so users can move through articles, docs, and videos faster without breaking reading flow.
+PageNav helps users navigate long-form content faster. It creates a floating outline for text-heavy pages, highlights the current section while reading, and turns YouTube transcripts into clickable timestamp navigation so users can jump directly to the part they need.
 ```
 
 ### Question 2
 
-优先选择最接近这个意思的问题：
-
 ```text
-Who is this tool for?
+Who is the target audience of your tool?
 ```
 
 ### Answer 2
@@ -158,14 +152,12 @@ PageNav is for students, researchers, developers, documentation readers, and any
 
 ### Question 3
 
-优先选择最接近这个意思的问题：
-
 ```text
-Why should someone choose this tool?
+Can a user use your tool for free?
 ```
 
 ### Answer 3
 
 ```text
-Choose PageNav if you want a lightweight navigation layer instead of another heavy workspace tool. It helps you see structure quickly, jump to the exact section you need, and handle both text-heavy pages and YouTube transcript navigation in one product.
+Yes. PageNav has a free plan for normal text-heavy pages, including heading-based navigation and current-section highlighting. Paid plans unlock YouTube transcript navigation and additional Pro usage scenarios.
 ```
