@@ -22,14 +22,14 @@
 5. DANG.ai
 6. ShowMeBest.ai（已提交，等待审核）
 7. Turbo0（已提交，等待审核）
-8. PeerPush
+8. PeerPush（已提交，已入队等待发布）
+9. SaaSHub（已提交，等待审核）
+10. 观猎（已提交，等待审核）
 
 待继续：
 
 3. ToolFame
 4. Dofollow.Tools（暂时跳过）
-9. SaaSHub
-10. 观猎
 
 ## 平台进度记录
 
@@ -203,5 +203,5 @@
 
 当前状态：
 
-- 进行中
-- 已准备提交文案
+- 已提交
+- 等待审核
