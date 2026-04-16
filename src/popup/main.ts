@@ -1,6 +1,12 @@
-import type { AccountState, MembershipSnapshot, PageNavTheme } from '../shared/types';
+import type {
+  AccountState,
+  AccountSessionState,
+  MembershipSnapshot,
+  PageNavTheme,
+} from '../shared/types';
 import { ACCOUNT_SYNC_CONFIG, DEFAULT_SETTINGS, PAGE_URLS, THEME_OPTIONS } from '../shared/constants';
 import { getMessage, localizeDocument } from '../shared/i18n';
+import { storage } from '../shared/storage';
 
 type PopupPlanState = {
   name: string;
@@ -14,10 +20,10 @@ let isGloballyEnabled = true;
 let currentDomain = '';
 let currentTheme: PageNavTheme = DEFAULT_SETTINGS.theme;
 let currentPlanState: PopupPlanState = {
-  name: getMessage('popupPlanFree', undefined, 'Free'),
+  name: getMessage('popupPlanLoading', undefined, 'Checking...'),
   meta: '',
-  actionLabel: getMessage('popupPlanUpgrade', undefined, 'Upgrade to Pro'),
-  actionUrl: `${PAGE_URLS.HOME}#price`,
+  actionLabel: '',
+  actionUrl: '',
 };
 
 const toggleEl = document.getElementById('toggle') as HTMLDivElement;
@@ -45,12 +51,13 @@ async function init(): Promise<void> {
     }
   }
 
-  await loadSettings();
+  await Promise.all([loadSettings(), loadCachedMembershipState()]);
   await loadSiteSettings();
-  await loadMembershipState();
   renderPlanCard();
   renderThemeSelection();
   bindEvents();
+  await loadMembershipState();
+  renderPlanCard();
 }
 
 async function loadSettings(): Promise<void> {
@@ -123,13 +130,35 @@ async function loadMembershipState(): Promise<void> {
   }
 }
 
+async function loadCachedMembershipState(): Promise<void> {
+  try {
+    const [snapshot, session] = await Promise.all([
+      storage.getMembershipSnapshot(),
+      storage.getAccountSessionState(),
+    ]);
+
+    if (!shouldUseCachedMembershipState(snapshot, session)) {
+      return;
+    }
+
+    currentPlanState = resolvePlanState(snapshot);
+  } catch (e) {
+    console.error('Failed to load cached membership state:', e);
+  }
+}
+
 function renderPlanCard(): void {
   planNameEl.textContent = currentPlanState.name;
-  planNameEl.dataset.plan = currentPlanState.name.toLowerCase();
+  const normalizedPlanName = currentPlanState.name.toLowerCase();
+  planNameEl.dataset.plan =
+    normalizedPlanName === 'pro' || normalizedPlanName === 'free' ? normalizedPlanName : 'loading';
   planMetaEl.textContent = currentPlanState.meta;
   planMetaEl.hidden = !currentPlanState.meta;
   planTrialEl.hidden = !currentPlanState.meta;
-  planActionButtonEl.textContent = currentPlanState.actionLabel;
+  planActionButtonEl.hidden = !currentPlanState.actionLabel || !currentPlanState.actionUrl;
+  if (!planActionButtonEl.hidden) {
+    planActionButtonEl.textContent = currentPlanState.actionLabel;
+  }
 }
 
 function isKnownPeriodEnded(account: AccountState, now = Date.now()): boolean {
@@ -145,8 +174,51 @@ function isKnownPeriodEnded(account: AccountState, now = Date.now()): boolean {
   return now > currentPeriodEnd + ACCOUNT_SYNC_CONFIG.PERIOD_END_GRACE_MS;
 }
 
-function hasTrustedProAccess(account: AccountState): boolean {
-  return account.plan === 'pro' && !isKnownPeriodEnded(account);
+function hasTrustedProAccess(account: AccountState, now = Date.now()): boolean {
+  return account.plan === 'pro' && !isKnownPeriodEnded(account, now);
+}
+
+function shouldUseCachedMembershipState(
+  snapshot: MembershipSnapshot,
+  session: AccountSessionState,
+  now = Date.now()
+): boolean {
+  const { account } = snapshot;
+  if (!account.lastSyncedAt) {
+    return false;
+  }
+
+  const lastSyncedAt = new Date(account.lastSyncedAt).getTime();
+  if (!Number.isFinite(lastSyncedAt)) {
+    return false;
+  }
+
+  if (now - lastSyncedAt > ACCOUNT_SYNC_CONFIG.MEMBERSHIP_MAX_STALE_MS) {
+    return false;
+  }
+
+  if ((account.userId ?? null) !== (session.userId ?? null)) {
+    return false;
+  }
+
+  if (account.plan !== 'pro') {
+    return true;
+  }
+
+  if (!hasTrustedProAccess(account, now)) {
+    return false;
+  }
+
+  if (!account.currentPeriodEnd) {
+    return true;
+  }
+
+  const currentPeriodEnd = new Date(account.currentPeriodEnd).getTime();
+  if (!Number.isFinite(currentPeriodEnd)) {
+    return true;
+  }
+
+  return currentPeriodEnd - now > ACCOUNT_SYNC_CONFIG.PERIOD_END_GRACE_MS;
 }
 
 function resolvePlanState(snapshot: MembershipSnapshot): PopupPlanState {
@@ -266,6 +338,9 @@ function bindEvents(): void {
   });
 
   planActionButtonEl.addEventListener('click', () => {
+    if (!currentPlanState.actionUrl) {
+      return;
+    }
     void chrome.tabs.create({ url: currentPlanState.actionUrl });
     window.close();
   });

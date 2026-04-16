@@ -260,6 +260,11 @@
       border-color: var(--popup-strong);
     }
 
+    .status-plan-name[data-plan='loading'] {
+      color: var(--popup-muted);
+      background: transparent;
+    }
+
     .status-plan-meta {
       min-width: 0;
       font-size: 12px;
@@ -494,8 +499,8 @@
             <div class="plan-main">
               <div class="status-label">Plan</div>
               <div class="plan-status">
-                <div class="status-plan-name" id="planName">Free</div>
-                <button type="button" class="plan-action" id="planActionButton">Upgrade to Pro</button>
+                <div class="status-plan-name" id="planName" data-plan="loading">Checking...</div>
+                <button type="button" class="plan-action" id="planActionButton" hidden></button>
               </div>
             </div>
             <div class="plan-trial" id="planTrial">
