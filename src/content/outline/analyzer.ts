@@ -78,6 +78,9 @@ export class OutlineAnalyzer {
     this.analysisSource = 'native-headings';
     this.adaptedBy = undefined;
     this.diagnostics = [];
+    // Remove PageNav-generated ids before extracting headings so element paths
+    // and hashes are based on the page structure, not a previous scan.
+    this.clearGeneratedAnchors();
 
     // 1. 识别主内容区域
     this.container = this.findContentContainer();
@@ -422,8 +425,6 @@ export class OutlineAnalyzer {
    * 生成锚点ID
    */
   private generateAnchors(): void {
-    this.clearGeneratedAnchors();
-
     const usedIds = new Set<string>();
     document.querySelectorAll('[id]').forEach((node) => {
       if (node instanceof HTMLElement && node.id) {
@@ -444,7 +445,7 @@ export class OutlineAnalyzer {
 
       const baseSlug = generateSlug(item.text) || 'heading';
       const stableHash = hashString(
-        [item.text, item.level, item.elementPath || '', item.id].join('::')
+        [item.text, item.level, item.elementPath || ''].join('::')
       );
       const idBase = `${GENERATED_ANCHOR_PREFIX}-${baseSlug}-${stableHash}`;
 

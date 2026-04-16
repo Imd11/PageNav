@@ -40,6 +40,13 @@ export class ScrollTracker {
   private navigationUsesSmooth = false;
   private navigationObservedMovement = false;
   private selectedAnchorId: string | null = null;
+  private selectedItemKey:
+    | {
+        text: string;
+        level: number;
+        elementPath?: string;
+      }
+    | null = null;
   private inputListenerTargets: Array<HTMLElement | Window> = [];
 
   constructor(onHighlight?: (item: OutlineItem | null) => void) {
@@ -52,11 +59,13 @@ export class ScrollTracker {
   init(items: OutlineItem[], analysis?: Pick<OutlineAnalysisResult, 'scrollContainerType' | 'scrollContainerSelector'>): void {
     const preservedSelectionAnchorId = this.selectedAnchorId;
     const preservedNavigationLockAnchorId = this.navigationLockAnchorId;
+    const preservedSelectedItemKey = this.selectedItemKey;
 
     this.destroy();
     this.items = items;
     this.currentIndex = -1;
     this.scrollRoot = this.resolveScrollRoot(analysis);
+    this.selectedItemKey = preservedSelectedItemKey;
 
     this.bindPositionTracking();
 
@@ -75,6 +84,12 @@ export class ScrollTracker {
       if (preservedNavigationLockAnchorId === preservedAnchorId) {
         this.lockNavigation(preservedAnchorId, this.getNavigationDistance(preservedAnchorId), true);
       }
+      return;
+    }
+
+    const preservedSelectionItem = this.findSelectedItemByKey();
+    if (preservedSelectionItem) {
+      this.startNavigationSelection(preservedSelectionItem.anchorId);
       return;
     }
 
@@ -231,6 +246,7 @@ export class ScrollTracker {
     this.navigationUsesSmooth = false;
     this.navigationObservedMovement = false;
     this.selectedAnchorId = null;
+    this.selectedItemKey = null;
   }
 
   /**
@@ -249,12 +265,16 @@ export class ScrollTracker {
     }
 
     if (this.selectedAnchorId) {
-      const selectedItem = this.items.find((item) => item.anchorId === this.selectedAnchorId);
+      const selectedItem =
+        this.items.find((item) => item.anchorId === this.selectedAnchorId) ||
+        this.findSelectedItemByKey();
       if (selectedItem) {
+        this.selectedAnchorId = selectedItem.anchorId;
         this.setCurrentItem(selectedItem);
         return;
       }
       this.selectedAnchorId = null;
+      this.selectedItemKey = null;
     }
 
     const currentItem = this.getCurrentItemAtPosition();
@@ -574,8 +594,16 @@ export class ScrollTracker {
     this.selectedAnchorId = anchorId;
     const targetItem = this.items.find((item) => item.anchorId === anchorId);
     if (targetItem) {
+      this.selectedItemKey = {
+        text: targetItem.text,
+        level: targetItem.level,
+        elementPath: targetItem.elementPath,
+      };
       this.setCurrentItem(targetItem);
+      return;
     }
+
+    this.selectedItemKey = null;
   }
 
   private endNavigationSelection(): void {
@@ -584,7 +612,32 @@ export class ScrollTracker {
     }
 
     this.selectedAnchorId = null;
+    this.selectedItemKey = null;
     this.releaseNavigationLock();
+  }
+
+  private findSelectedItemByKey(): OutlineItem | null {
+    if (!this.selectedItemKey) {
+      return null;
+    }
+
+    const exactMatch = this.items.find(
+      (item) =>
+        item.text === this.selectedItemKey?.text &&
+        item.level === this.selectedItemKey?.level &&
+        item.elementPath === this.selectedItemKey?.elementPath
+    );
+    if (exactMatch) {
+      return exactMatch;
+    }
+
+    return (
+      this.items.find(
+        (item) =>
+          item.text === this.selectedItemKey?.text &&
+          item.level === this.selectedItemKey?.level
+      ) || null
+    );
   }
 
   private getCurrentItemAtPosition(): OutlineItem | null {
