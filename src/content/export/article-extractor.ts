@@ -13,9 +13,14 @@ type SerializedSubstackRuntimeArticle = {
 };
 
 type ChatGptRole = "user" | "assistant";
+type GeminiConversationRole = "user" | "assistant";
 const CHATGPT_MARKDOWN_ROLE_LABELS: Record<ChatGptRole, string> = {
   user: "You said",
   assistant: "ChatGPT said"
+};
+const GEMINI_MARKDOWN_ROLE_LABELS: Record<GeminiConversationRole, string> = {
+  user: "You said",
+  assistant: "Gemini said"
 };
 
 const turndown = new TurndownService({
@@ -608,6 +613,19 @@ function isChatGptConversationUrl(url: string): boolean {
   }
 }
 
+function isGeminiHost(hostname: string): boolean {
+  return hostname === "gemini.google.com";
+}
+
+function isGeminiConversationUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return isGeminiHost(parsed.hostname) && parsed.pathname.startsWith("/app/");
+  } catch {
+    return false;
+  }
+}
+
 function normalizeChatGptBlockText(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
@@ -800,6 +818,320 @@ function buildChatGptConversationFromCurrentPage(url: string): ArticleData | nul
     textContent,
     images: dedupeImages(images),
     language: document.documentElement.lang || undefined,
+    fetchedAt: Date.now()
+  };
+}
+
+type GeminiRoleMarker = {
+  element: HTMLElement;
+  role: GeminiConversationRole;
+  text: string;
+};
+
+function normalizeGeminiBlockText(text: string): string {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .replace(/\u00A0/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isGeminiUserRoleText(text: string): boolean {
+  return /^你说$/i.test(text) || /^You said$/i.test(text);
+}
+
+function isGeminiAssistantRoleText(text: string): boolean {
+  return /^Gemini\s*说$/i.test(text) || /^Gemini said$/i.test(text);
+}
+
+function matchGeminiRole(text: string): GeminiConversationRole | null {
+  if (isGeminiUserRoleText(text)) {
+    return "user";
+  }
+  if (isGeminiAssistantRoleText(text)) {
+    return "assistant";
+  }
+  return null;
+}
+
+function isGeminiNoiseText(text: string): boolean {
+  const exactNoisePatterns = [
+    /^与 Gemini 对话$/i,
+    /^Chat with Gemini$/i,
+    /^Gemini$/i,
+    /^升级到 Google AI(?: Plus| Pro)?$/i,
+    /^Upgrade to Google AI(?: Plus| Pro)?$/i,
+    /^Google AI (?:Plus| Pro)$/i,
+    /^工具$/i,
+    /^Tools$/i,
+    /^Pro$/i
+  ];
+  const blockNoisePatterns = [
+    /Gemini 是一款 AI 工具/i,
+    /Gemini is an AI tool/i,
+    /你的隐私权与 Gemini/i,
+    /Your privacy & Gemini/i,
+    /opens in a new window/i
+  ];
+
+  return (
+    exactNoisePatterns.some((pattern) => pattern.test(text)) ||
+    blockNoisePatterns.some((pattern) => pattern.test(text))
+  );
+}
+
+function collectGeminiRoleMarkers(): GeminiRoleMarker[] {
+  const scope = document.querySelector("main") ?? document.body;
+  const rawMarkers = Array.from(
+    scope.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6, p, span, div, strong, section")
+  )
+    .map((element) => {
+      const text = normalizeGeminiBlockText(element.textContent || "");
+      const role = matchGeminiRole(text);
+      if (!role) {
+        return null;
+      }
+      if (element.closest("nav, aside, footer")) {
+        return null;
+      }
+      return { element, role, text };
+    })
+    .filter((marker): marker is GeminiRoleMarker => !!marker);
+
+  const deduped = rawMarkers.filter((candidate) => {
+    return !rawMarkers.some(
+      (other) =>
+        other !== candidate &&
+        other.role === candidate.role &&
+        candidate.element.contains(other.element) &&
+        other.text === candidate.text
+    );
+  });
+
+  deduped.sort((left, right) => {
+    if (left.element === right.element) {
+      return 0;
+    }
+    return left.element.compareDocumentPosition(right.element) & Node.DOCUMENT_POSITION_FOLLOWING
+      ? -1
+      : 1;
+  });
+
+  return deduped;
+}
+
+async function waitForGeminiRoleMarkers(): Promise<GeminiRoleMarker[]> {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < 8000) {
+    const markers = collectGeminiRoleMarkers();
+    if (markers.some((marker) => marker.role === "user") && markers.some((marker) => marker.role === "assistant")) {
+      return markers;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+
+  return collectGeminiRoleMarkers();
+}
+
+function geminiMarkerContainsOtherTurn(
+  container: HTMLElement,
+  currentMarker: GeminiRoleMarker,
+  markers: GeminiRoleMarker[]
+): boolean {
+  return markers.some((marker) => marker !== currentMarker && container.contains(marker.element));
+}
+
+function findGeminiTurnContainer(
+  marker: GeminiRoleMarker,
+  markers: GeminiRoleMarker[]
+): HTMLElement {
+  let candidate: HTMLElement | null = null;
+
+  for (
+    let current: HTMLElement | null = marker.element;
+    current && current !== document.body;
+    current = current.parentElement
+  ) {
+    const text = normalizeGeminiBlockText(current.innerText || current.textContent || "");
+    const hasStructuredContent = !!current.querySelector(
+      "p, pre, ul, ol, li, table, blockquote, img, h1, h2, h3, h4, h5, h6"
+    );
+    const containsOtherTurn = geminiMarkerContainsOtherTurn(current, marker, markers);
+
+    if (!containsOtherTurn && (text.length >= marker.text.length + 20 || hasStructuredContent)) {
+      candidate = current;
+      continue;
+    }
+
+    if (containsOtherTurn && candidate) {
+      break;
+    }
+  }
+
+  return candidate ?? marker.element.parentElement ?? marker.element;
+}
+
+function sanitizeGeminiTurnClone(source: HTMLElement): HTMLElement {
+  const clone = source.cloneNode(true) as HTMLElement;
+
+  clone
+    .querySelectorAll("button, textarea, input, select, form, nav, aside, footer, canvas, svg, audio, video")
+    .forEach((node) => node.remove());
+
+  clone.querySelectorAll<HTMLElement>("[contenteditable]").forEach((node) => {
+    node.removeAttribute("contenteditable");
+  });
+
+  clone.querySelectorAll<HTMLElement>("img").forEach((img) => {
+    const alt = normalizeGeminiBlockText(img.getAttribute("alt") || "");
+    const src = img.getAttribute("src") || "";
+    if (
+      /个人资料|头像|profile photo|profile picture|avatar/i.test(alt) ||
+      /googleusercontent\.com\/a\//i.test(src)
+    ) {
+      img.remove();
+    }
+  });
+
+  const allNodes = [clone, ...Array.from(clone.querySelectorAll<HTMLElement>("*"))];
+  for (const node of allNodes.reverse()) {
+    if (node.closest("pre, code")) {
+      continue;
+    }
+
+    const text = normalizeGeminiBlockText(node.innerText || node.textContent || "");
+    if (!text) {
+      continue;
+    }
+
+    const isRoleHeading = isGeminiUserRoleText(text) || isGeminiAssistantRoleText(text);
+    const isExactNoise = isGeminiNoiseText(text);
+    const isBlockNoise = text.length <= 260 && isGeminiNoiseText(text);
+
+    if (isRoleHeading || isExactNoise || isBlockNoise) {
+      node.remove();
+    }
+  }
+
+  clone.querySelectorAll<HTMLElement>("a").forEach((link) => {
+    if (isGeminiNoiseText(normalizeGeminiBlockText(link.textContent || "")) && !link.querySelector("img")) {
+      link.remove();
+    }
+  });
+
+  clone.querySelectorAll<HTMLElement>("div, section, article, span, p, li").forEach((node) => {
+    const text = normalizeGeminiBlockText(node.innerText || node.textContent || "");
+    if (!text && !node.querySelector("img, pre, code, table, ul, ol, blockquote")) {
+      node.remove();
+    }
+  });
+
+  const hasStructuredContent = !!clone.querySelector(
+    "p, pre, ul, ol, li, table, blockquote, h1, h2, h3, h4, h5, h6, img"
+  );
+
+  if (!hasStructuredContent) {
+    const text = normalizeGeminiBlockText(source.innerText || source.textContent || "");
+    clone.innerHTML = "";
+
+    const paragraphs = text
+      .split(/\n{2,}/)
+      .map((part) => part.trim())
+      .filter(
+        (part) =>
+          part &&
+          !isGeminiNoiseText(part) &&
+          !isGeminiUserRoleText(part) &&
+          !isGeminiAssistantRoleText(part)
+      );
+
+    for (const paragraphText of paragraphs) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = paragraphText;
+      clone.appendChild(paragraph);
+    }
+  }
+
+  return clone;
+}
+
+async function buildGeminiConversationFromCurrentPage(url: string): Promise<ArticleData | null> {
+  const markers = await waitForGeminiRoleMarkers();
+  if (markers.length === 0) {
+    return null;
+  }
+
+  const article = document.createElement("article");
+  const seenTurnContainers = new Set<HTMLElement>();
+  let firstUserText = "";
+  let firstAssistantText = "";
+
+  for (const marker of markers) {
+    const container = findGeminiTurnContainer(marker, markers);
+    if (seenTurnContainers.has(container)) {
+      continue;
+    }
+    seenTurnContainers.add(container);
+
+    const clone = sanitizeGeminiTurnClone(container);
+    const text = normalizeGeminiBlockText(clone.innerText || clone.textContent || "");
+    const hasImage = !!clone.querySelector("img");
+    if (!text && !hasImage) {
+      continue;
+    }
+
+    if (!firstUserText && marker.role === "user") {
+      firstUserText = text;
+    }
+    if (!firstAssistantText && marker.role === "assistant") {
+      firstAssistantText = text;
+    }
+
+    const section = document.createElement("section");
+    section.setAttribute("data-gemini-role", marker.role);
+
+    const heading = document.createElement("h1");
+    heading.textContent = GEMINI_MARKDOWN_ROLE_LABELS[marker.role];
+    section.appendChild(heading);
+
+    if (clone.childNodes.length > 0) {
+      section.append(...Array.from(clone.childNodes));
+    } else if (text) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = text;
+      section.appendChild(paragraph);
+    }
+
+    article.appendChild(section);
+  }
+
+  if (!article.childNodes.length) {
+    return null;
+  }
+
+  const titleFromDocument = (document.title || "").replace(/\s*[-|]\s*Gemini\s*$/i, "").trim();
+  const fallbackTitle = firstUserText ? firstUserText.slice(0, 80) : "Gemini Conversation";
+  const excerptSource = firstAssistantText || firstUserText;
+
+  const tempContainer = document.createElement("div");
+  tempContainer.innerHTML = article.innerHTML;
+  tempContainer.querySelectorAll("script, style, noscript").forEach((node) => node.remove());
+
+  const images = sanitizeContent(tempContainer as HTMLElement, url);
+  const textContent = tempContainer.textContent?.trim() ?? "";
+  if (!hasMeaningfulArticleContent(tempContainer, textContent)) {
+    return null;
+  }
+
+  return {
+    url,
+    title: titleFromDocument || fallbackTitle,
+    byline: "Gemini",
+    excerpt: excerptSource ? excerptSource.slice(0, 220) : undefined,
+    contentHtml: tempContainer.innerHTML,
+    textContent,
+    images: dedupeImages(images),
+    language: document.documentElement.lang || navigator.language || undefined,
     fetchedAt: Date.now()
   };
 }
@@ -1738,6 +2070,13 @@ export async function fetchArticleFromCurrentPage(url = window.location.href): P
     const chatArticle = buildChatGptConversationFromCurrentPage(url);
     if (chatArticle) {
       return chatArticle;
+    }
+  }
+
+  if (isGeminiConversationUrl(url)) {
+    const geminiArticle = await buildGeminiConversationFromCurrentPage(url);
+    if (geminiArticle) {
+      return geminiArticle;
     }
   }
 
