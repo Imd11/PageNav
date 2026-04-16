@@ -467,7 +467,7 @@ export class ScrollTracker {
 
   private getActivationLine(): number {
     const bounds = this.getVisibleBounds();
-    return Math.min(bounds.top + SCROLL_CONFIG.TOP_OFFSET, bounds.bottom - 24);
+    return Math.min(bounds.top + this.getNavigationScrollOffset(), bounds.bottom - 24);
   }
 
   private getNavigationScrollOffset(): number {
