@@ -362,19 +362,27 @@ export class OutlineAnalyzer {
       });
     }
 
-    if (this.isGeminiConversationPage()) {
-      const geminiHeadings = this.extractGeminiHeadings();
-      candidates.push({
-        items: geminiHeadings,
-        source: 'heuristic',
-        adaptedBy: 'gemini',
-      });
+    const chosen = this.selectBestHeadingCandidate(candidates);
+    const geminiHeadings = this.isGeminiConversationPage()
+      ? this.extractGeminiHeadings()
+      : [];
+    const items =
+      this.isGeminiConversationPage() && geminiHeadings.length > 0
+        ? this.mergeGeminiRoleHeadings(chosen.items, geminiHeadings)
+        : chosen.items;
+    const diagnostics = this.buildDiagnostics(candidates, chosen);
+    if (this.isGeminiConversationPage() && geminiHeadings.length > 0) {
+      diagnostics.push(`gemini-roles=${geminiHeadings.length}`);
     }
 
-    const chosen = this.selectBestHeadingCandidate(candidates);
     return {
       ...chosen,
-      diagnostics: this.buildDiagnostics(candidates, chosen),
+      items,
+      adaptedBy:
+        this.isGeminiConversationPage() && geminiHeadings.length > 0
+          ? 'gemini'
+          : chosen.adaptedBy,
+      diagnostics,
     };
   }
 
@@ -788,6 +796,84 @@ export class OutlineAnalyzer {
     );
   }
 
+  private mergeGeminiRoleHeadings(
+    baseItems: OutlineItem[],
+    geminiRoleItems: OutlineItem[]
+  ): OutlineItem[] {
+    const normalisedBaseItems = baseItems.map((item) => {
+      const role = this.matchGeminiDisplayRole(item.text);
+      if (!role) {
+        return { ...item };
+      }
+
+      return {
+        ...item,
+        text: OutlineAnalyzer.GEMINI_ROLE_DISPLAY_LABELS[role],
+        level: 1,
+      };
+    });
+
+    const merged: OutlineItem[] = [...normalisedBaseItems];
+
+    geminiRoleItems.forEach((roleItem) => {
+      const alreadyExists = normalisedBaseItems.some((item) => {
+        if (item.element && roleItem.element) {
+          return item.element === roleItem.element;
+        }
+        return !!item.elementPath && item.elementPath === roleItem.elementPath;
+      });
+
+      if (!alreadyExists) {
+        merged.push({ ...roleItem });
+      }
+    });
+
+    merged.sort((left, right) => this.compareOutlineItemsByDomOrder(left, right));
+
+    return merged.map((item, index) => ({
+      ...item,
+      id: `heading-${index}`,
+      index,
+    }));
+  }
+
+  private matchGeminiDisplayRole(
+    text: string
+  ): 'user' | 'assistant' | null {
+    const normalized = text.trim();
+    if (/^you said:?$/i.test(normalized) || /^你说:?$/i.test(normalized)) {
+      return 'user';
+    }
+    if (/^gemini said:?$/i.test(normalized) || /^gemini\s*说:?$/i.test(normalized)) {
+      return 'assistant';
+    }
+    return null;
+  }
+
+  private compareOutlineItemsByDomOrder(
+    left: OutlineItem,
+    right: OutlineItem
+  ): number {
+    const leftElement = left.element || this.getElementByPath(left.elementPath || '');
+    const rightElement = right.element || this.getElementByPath(right.elementPath || '');
+
+    if (leftElement && rightElement) {
+      if (leftElement === rightElement) {
+        return 0;
+      }
+
+      const relation = leftElement.compareDocumentPosition(rightElement);
+      if (relation & Node.DOCUMENT_POSITION_FOLLOWING) {
+        return -1;
+      }
+      if (relation & Node.DOCUMENT_POSITION_PRECEDING) {
+        return 1;
+      }
+    }
+
+    return left.index - right.index;
+  }
+
   private selectBestHeadingCandidate(
     candidates: Array<{
       items: OutlineItem[];
@@ -832,13 +918,6 @@ export class OutlineAnalyzer {
       }
     }
 
-    if (this.isGeminiConversationPage()) {
-      const geminiCandidate = candidates.find((candidate) => candidate.adaptedBy === 'gemini');
-      if ((geminiCandidate?.items.length || 0) >= 2) {
-        return geminiCandidate!;
-      }
-    }
-
     return nonEmpty.sort((left, right) => this.scoreHeadingCandidate(right) - this.scoreHeadingCandidate(left))[0];
   }
 
@@ -854,7 +933,6 @@ export class OutlineAnalyzer {
     if (candidate.source === 'native-headings') score += 25;
     if (candidate.source === 'role-heading') score += 10;
     if (candidate.adaptedBy === 'reddit' && candidate.items.length >= 2) score += 35;
-    if (candidate.adaptedBy === 'gemini' && candidate.items.length >= 2) score += 35;
 
     return score;
   }
