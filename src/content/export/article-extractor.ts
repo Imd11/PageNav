@@ -1265,6 +1265,72 @@ function isLikelyGrokSourcesBlock(element: HTMLElement, rawText?: string): boole
   return imageCount >= 2 && linkCount <= imageCount + 2 && text.length <= 120 && /sources?/i.test(text);
 }
 
+function countGrokUrls(text: string): number {
+  return (text.match(/https?:\/\/\S+/gi) ?? []).length;
+}
+
+function looksLikeGrokPromptText(text: string): boolean {
+  const normalized = normalizeGrokBlockText(text);
+  if (!normalized || isGrokUiNoiseText(normalized) || isGrokAuxiliaryTurnText(normalized)) {
+    return false;
+  }
+
+  const lineCount = normalized.split("\n").filter(Boolean).length;
+  const questionCount = (normalized.match(/[?？]/g) ?? []).length;
+  const urlCount = countGrokUrls(normalized);
+  const hasPromptStart =
+    /^(请你|请帮|帮我|写成|写一篇|根据|基于|估算|解释|分析|总结|翻译|改写|润色|列出|搜索|搜一下|查一下|为什么|怎么|如何|能否|可否|可以|所以|那|write\b|rewrite\b|summari[sz]e\b|translate\b|analy[sz]e\b|explain\b|estimate\b|help me\b|can you\b|could you\b|would you\b|why\b|what\b|how\b|please\b)/iu.test(
+      normalized
+    );
+  const hasPromptConstraint =
+    /(禁止使用|使用.*风格|技术博客|微信公众号|根据以下|基于以下|给我|帮我|写成|整理成|估算一下|解释一下|总结一下|改写成|translate|rewrite|summari[sz]e|explain|estimate)/iu.test(
+      normalized
+    );
+  const hasPromptEnding = /[?？]\s*$/.test(normalized);
+
+  return lineCount <= 12 && (hasPromptEnding || questionCount > 0 || hasPromptStart || (urlCount > 0 && hasPromptConstraint));
+}
+
+function looksLikeGrokAnswerText(text: string, structuredCount = 0): boolean {
+  const normalized = normalizeGrokBlockText(text);
+  if (!normalized || isGrokAuxiliaryTurnText(normalized)) {
+    return false;
+  }
+
+  const paragraphCount = normalized.split(/\n{2,}/).filter(Boolean).length;
+  const lineCount = normalized.split("\n").filter(Boolean).length;
+  const hasList = /(?:^|\n)\s*(?:[-*•]|\d+\.)\s+/m.test(normalized);
+  const hasTable = /\|.+\|/.test(normalized);
+
+  return structuredCount > 0 || hasList || hasTable || paragraphCount >= 2 || (lineCount >= 3 && normalized.length >= 220);
+}
+
+function normalizeGrokTurnSequence<T extends { role: GrokConversationRole; text: string }>(turns: T[]): T[] {
+  const adjusted = turns.map((turn) => ({ ...turn }));
+
+  for (const [index, turn] of adjusted.entries()) {
+    const promptLike = looksLikeGrokPromptText(turn.text);
+    const answerLike = looksLikeGrokAnswerText(turn.text);
+    if (!(turn.role === "assistant" && promptLike && !answerLike)) {
+      continue;
+    }
+
+    const previousUsers = adjusted.slice(0, index).filter((candidate) => candidate.role === "user").length;
+    const next = adjusted[index + 1];
+    if (index === 0 || previousUsers === 0 || (next && next.role === "assistant")) {
+      turn.role = "user";
+    }
+  }
+
+  return adjusted.filter(
+    (turn, index, list) => list.findIndex((candidate) => candidate.role === turn.role && candidate.text === turn.text) === index
+  );
+}
+
+function hasCompleteGrokConversation<T extends { role: GrokConversationRole }>(turns: T[]): boolean {
+  return turns.length >= 2 && new Set(turns.map((turn) => turn.role)).size === 2;
+}
+
 function appendPlainTextBlocks(container: HTMLElement, text: string): void {
   const blocks = text
     .replace(/\r\n?/g, "\n")
@@ -1311,8 +1377,10 @@ function appendPlainTextBlocks(container: HTMLElement, text: string): void {
 }
 
 function extractGrokDomTurns(scope: ParentNode = document.querySelector("main") ?? document.body): GrokDomTurn[] {
-  const viewportWidth = Math.max(window.innerWidth, document.documentElement.clientWidth || 0);
-  const rawCandidates = Array.from(scope.querySelectorAll<HTMLElement>("article, section, div"));
+  const scopeRoot = scope instanceof HTMLElement ? scope : document.body;
+  const scopeRect = scopeRoot.getBoundingClientRect();
+  const scopeWidth = Math.max(scopeRect.width, 1);
+  const rawCandidates = Array.from(scopeRoot.querySelectorAll<HTMLElement>("article, section, div"));
 
   const candidates = rawCandidates
     .map((element, index) => {
@@ -1331,9 +1399,42 @@ function extractGrokDomTurns(scope: ParentNode = document.querySelector("main") 
       }
 
       const structuredCount = element.querySelectorAll("p, pre, ul, ol, li, table, blockquote, img").length;
-      const isUserLike = rect.left > viewportWidth * 0.45 && rect.width < viewportWidth * 0.5 && text.length <= 1200;
-      const isAssistantLike = rect.left < viewportWidth * 0.65 && (structuredCount > 0 || rect.width > viewportWidth * 0.25);
-      const role: GrokConversationRole | null = isUserLike ? "user" : isAssistantLike ? "assistant" : null;
+      const promptLike = looksLikeGrokPromptText(text);
+      const answerLike = looksLikeGrokAnswerText(text, structuredCount);
+      const leftOffset = rect.left - scopeRect.left;
+      const rightOffset = scopeRect.right - rect.right;
+      const widthRatio = rect.width / scopeWidth;
+
+      let userScore = 0;
+      let assistantScore = 0;
+
+      if (promptLike) {
+        userScore += 5;
+      }
+      if (answerLike) {
+        assistantScore += 4;
+      }
+      if (rightOffset < leftOffset) {
+        userScore += 3;
+      }
+      if (leftOffset < rightOffset) {
+        assistantScore += 2;
+      }
+      if (widthRatio <= 0.78) {
+        userScore += 1;
+      }
+      if (widthRatio >= 0.36) {
+        assistantScore += 1;
+      }
+      if (structuredCount > 0) {
+        assistantScore += 2;
+      }
+      if (countGrokUrls(text) > 0 && promptLike) {
+        userScore += 1;
+      }
+
+      const role: GrokConversationRole | null =
+        userScore >= assistantScore + 2 ? "user" : assistantScore >= userScore + 2 ? "assistant" : null;
 
       if (!role) {
         return null;
@@ -1399,14 +1500,14 @@ function extractGrokDomTurns(scope: ParentNode = document.querySelector("main") 
     merged.push(candidate);
   }
 
-  return merged;
+  return normalizeGrokTurnSequence(merged);
 }
 
 async function waitForGrokDomTurns(): Promise<GrokDomTurn[]> {
   const startedAt = Date.now();
   while (Date.now() - startedAt < 8000) {
     const turns = extractGrokDomTurns();
-    if (turns.some((turn) => turn.role === "user") && turns.some((turn) => turn.role === "assistant")) {
+    if (hasCompleteGrokConversation(turns)) {
       return turns;
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -1456,8 +1557,8 @@ function sanitizeGrokTurnClone(source: HTMLElement): HTMLElement {
 }
 
 async function buildGrokConversationFromCurrentPage(url: string): Promise<ArticleData | null> {
-  const turns = await waitForGrokDomTurns();
-  if (turns.length === 0) {
+  const turns = normalizeGrokTurnSequence(await waitForGrokDomTurns());
+  if (turns.length === 0 || !hasCompleteGrokConversation(turns)) {
     return null;
   }
 
@@ -2124,9 +2225,80 @@ async function fetchArticleFromTab(tabId: number, url: string): Promise<ArticleD
             return imageCount >= 2 && linkCount <= imageCount + 2 && text.length <= 120 && /sources?/i.test(text);
           };
 
+          const countUrls = (text: string) => (text.match(/https?:\/\/\S+/gi) ?? []).length;
+
+          const looksLikePromptText = (text: string) => {
+            const normalized = normalizeText(text);
+            if (!normalized || isUiNoiseText(normalized) || isAuxiliaryTurnText(normalized)) {
+              return false;
+            }
+
+            const lineCount = normalized.split("\n").filter(Boolean).length;
+            const questionCount = (normalized.match(/[?？]/g) ?? []).length;
+            const urlCount = countUrls(normalized);
+            const hasPromptStart =
+              /^(请你|请帮|帮我|写成|写一篇|根据|基于|估算|解释|分析|总结|翻译|改写|润色|列出|搜索|搜一下|查一下|为什么|怎么|如何|能否|可否|可以|所以|那|write\b|rewrite\b|summari[sz]e\b|translate\b|analy[sz]e\b|explain\b|estimate\b|help me\b|can you\b|could you\b|would you\b|why\b|what\b|how\b|please\b)/iu.test(
+                normalized
+              );
+            const hasPromptConstraint =
+              /(禁止使用|使用.*风格|技术博客|微信公众号|根据以下|基于以下|给我|帮我|写成|整理成|估算一下|解释一下|总结一下|改写成|translate|rewrite|summari[sz]e|explain|estimate)/iu.test(
+                normalized
+              );
+            const hasPromptEnding = /[?？]\s*$/.test(normalized);
+
+            return lineCount <= 12 && (hasPromptEnding || questionCount > 0 || hasPromptStart || (urlCount > 0 && hasPromptConstraint));
+          };
+
+          const looksLikeAnswerText = (text: string, structuredCount = 0) => {
+            const normalized = normalizeText(text);
+            if (!normalized || isAuxiliaryTurnText(normalized)) {
+              return false;
+            }
+
+            const paragraphCount = normalized.split(/\n{2,}/).filter(Boolean).length;
+            const lineCount = normalized.split("\n").filter(Boolean).length;
+            const hasList = /(?:^|\n)\s*(?:[-*•]|\d+\.)\s+/m.test(normalized);
+            const hasTable = /\|.+\|/.test(normalized);
+
+            return (
+              structuredCount > 0 ||
+              hasList ||
+              hasTable ||
+              paragraphCount >= 2 ||
+              (lineCount >= 3 && normalized.length >= 220)
+            );
+          };
+
+          const normalizeTurnSequence = (turns: GrokTurn[]) => {
+            const adjusted = turns.map((turn) => ({ ...turn }));
+
+            for (const [index, turn] of adjusted.entries()) {
+              const promptLike = looksLikePromptText(turn.text);
+              const answerLike = looksLikeAnswerText(turn.text);
+              if (!(turn.role === "assistant" && promptLike && !answerLike)) {
+                continue;
+              }
+
+              const previousUsers = adjusted.slice(0, index).filter((candidate) => candidate.role === "user").length;
+              const next = adjusted[index + 1];
+              if (index === 0 || previousUsers === 0 || (next && next.role === "assistant")) {
+                turn.role = "user";
+              }
+            }
+
+            return adjusted.filter(
+              (turn, index, list) => list.findIndex((candidate) => candidate.role === turn.role && candidate.text === turn.text) === index
+            );
+          };
+
+          const hasCompleteConversation = (turns: GrokTurn[]) => {
+            return turns.length >= 2 && new Set(turns.map((turn) => turn.role)).size === 2;
+          };
+
           const extractDomTurns = (): GrokTurn[] => {
             const scope = document.querySelector("main") ?? document.body;
-            const viewportWidth = Math.max(window.innerWidth, document.documentElement.clientWidth || 0);
+            const scopeRect = scope.getBoundingClientRect();
+            const scopeWidth = Math.max(scopeRect.width, 1);
             const rawCandidates = Array.from(scope.querySelectorAll<HTMLElement>("article, section, div"));
 
             const candidates = rawCandidates
@@ -2146,9 +2318,42 @@ async function fetchArticleFromTab(tabId: number, url: string): Promise<ArticleD
                 }
 
                 const structuredCount = element.querySelectorAll("p, pre, ul, ol, li, table, blockquote, img").length;
-                const isUserLike = rect.left > viewportWidth * 0.45 && rect.width < viewportWidth * 0.5 && text.length <= 1200;
-                const isAssistantLike = rect.left < viewportWidth * 0.65 && (structuredCount > 0 || rect.width > viewportWidth * 0.25);
-                const role: ConversationRole | null = isUserLike ? "user" : isAssistantLike ? "assistant" : null;
+                const promptLike = looksLikePromptText(text);
+                const answerLike = looksLikeAnswerText(text, structuredCount);
+                const leftOffset = rect.left - scopeRect.left;
+                const rightOffset = scopeRect.right - rect.right;
+                const widthRatio = rect.width / scopeWidth;
+
+                let userScore = 0;
+                let assistantScore = 0;
+
+                if (promptLike) {
+                  userScore += 5;
+                }
+                if (answerLike) {
+                  assistantScore += 4;
+                }
+                if (rightOffset < leftOffset) {
+                  userScore += 3;
+                }
+                if (leftOffset < rightOffset) {
+                  assistantScore += 2;
+                }
+                if (widthRatio <= 0.78) {
+                  userScore += 1;
+                }
+                if (widthRatio >= 0.36) {
+                  assistantScore += 1;
+                }
+                if (structuredCount > 0) {
+                  assistantScore += 2;
+                }
+                if (countUrls(text) > 0 && promptLike) {
+                  userScore += 1;
+                }
+
+                const role: ConversationRole | null =
+                  userScore >= assistantScore + 2 ? "user" : assistantScore >= userScore + 2 ? "assistant" : null;
 
                 if (!role) {
                   return null;
@@ -2212,13 +2417,17 @@ async function fetchArticleFromTab(tabId: number, url: string): Promise<ArticleD
               merged.push(candidate);
             }
 
-            return merged;
+            return normalizeTurnSequence(merged);
           };
 
           const sanitizeTurnClone = (source: HTMLElement) => {
             const clone = source.cloneNode(true) as HTMLElement;
             clone
               .querySelectorAll("button, textarea, input, select, form, nav, aside, footer, canvas, svg, audio, video")
+              .forEach((node) => node.remove());
+
+            clone
+              .querySelectorAll<HTMLImageElement>('img[src*="google.com/s2/favicons"], img[src*="www.google.com/s2/favicons"]')
               .forEach((node) => node.remove());
 
             clone.querySelectorAll<HTMLElement>("[contenteditable]").forEach((node) => {
@@ -2300,13 +2509,15 @@ async function fetchArticleFromTab(tabId: number, url: string): Promise<ArticleD
           let turns: GrokTurn[] = [];
           while (Date.now() - startedAt < 8000) {
             turns = extractDomTurns();
-            if (turns.some((turn) => turn.role === "user") && turns.some((turn) => turn.role === "assistant")) {
+            if (hasCompleteConversation(turns)) {
               break;
             }
             await new Promise((resolve) => setTimeout(resolve, 250));
           }
 
-          if (turns.length === 0) {
+          turns = normalizeTurnSequence(turns);
+
+          if (turns.length === 0 || !hasCompleteConversation(turns)) {
             return null;
           }
 
