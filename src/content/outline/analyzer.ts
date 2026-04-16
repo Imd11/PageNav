@@ -73,12 +73,6 @@ export class OutlineAnalyzer {
     /^you said:?$/i,
     /^chatgpt said:?$/i,
   ];
-  private static readonly GEMINI_ROLE_LABELS = [
-    /^you said:?$/i,
-    /^gemini said:?$/i,
-    /^你说:?$/i,
-    /^gemini\s*说:?$/i,
-  ];
   private static readonly GEMINI_ROLE_DISPLAY_LABELS = {
     user: 'You said',
     assistant: 'Gemini said',
@@ -582,7 +576,10 @@ export class OutlineAnalyzer {
 
   private isGeminiConversationPage(): boolean {
     return /(^|\.)gemini\.google\.com$/i.test(window.location.hostname)
-      && window.location.pathname.startsWith('/app/');
+      && (
+        window.location.pathname.startsWith('/app/') ||
+        window.location.pathname.startsWith('/gem/')
+      );
   }
 
   private shouldForceChatGptRoleLabelToTopLevel(text: string): boolean {
@@ -599,8 +596,7 @@ export class OutlineAnalyzer {
       return false;
     }
 
-    const normalized = text.trim();
-    return OutlineAnalyzer.GEMINI_ROLE_LABELS.some((pattern) => pattern.test(normalized));
+    return this.matchGeminiDisplayRole(text) !== null;
   }
 
   private isRedditThreadPage(): boolean {
@@ -744,7 +740,7 @@ export class OutlineAnalyzer {
       if (/^you said:?$/i.test(text) || /^你说:?$/i.test(text)) {
         return 'user';
       }
-      if (/^gemini said:?$/i.test(text) || /^gemini\s*说:?$/i.test(text)) {
+      if (this.isGeminiAssistantRoleLabel(text)) {
         return 'assistant';
       }
       return null;
@@ -844,10 +840,46 @@ export class OutlineAnalyzer {
     if (/^you said:?$/i.test(normalized) || /^你说:?$/i.test(normalized)) {
       return 'user';
     }
-    if (/^gemini said:?$/i.test(normalized) || /^gemini\s*说:?$/i.test(normalized)) {
+    if (this.isGeminiAssistantRoleLabel(normalized)) {
       return 'assistant';
     }
     return null;
+  }
+
+  private isGeminiAssistantRoleLabel(text: string): boolean {
+    const normalized = text.trim().replace(/[：:]$/, '');
+
+    if (/^gemini said$/i.test(normalized) || /^gemini\s*说$/i.test(normalized)) {
+      return true;
+    }
+
+    // Support custom Gem labels such as "升维口令说" on /gem/* pages while
+    // avoiding broader false positives in normal content.
+    if (!window.location.pathname.startsWith('/gem/')) {
+      return false;
+    }
+
+    if (normalized.length === 0 || normalized.length > 24) {
+      return false;
+    }
+
+    if (/^你说$/i.test(normalized) || /^you said$/i.test(normalized)) {
+      return false;
+    }
+
+    if (/^(与 Gemini 对话|Chat with Gemini|对话)$/i.test(normalized)) {
+      return false;
+    }
+
+    if (/^[^\s]{1,20}说$/u.test(normalized)) {
+      return true;
+    }
+
+    if (/^[A-Za-z0-9 ._-]{1,24}\s+said$/i.test(normalized)) {
+      return true;
+    }
+
+    return false;
   }
 
   private compareOutlineItemsByDomOrder(
