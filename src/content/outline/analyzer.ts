@@ -69,6 +69,10 @@ export class OutlineAnalyzer {
     'article.markdown-body',
     '.markdown-body',
   ];
+  private static readonly CHATGPT_ROLE_LABELS = [
+    /^you said:?$/i,
+    /^chatgpt said:?$/i,
+  ];
 
   /**
    * 分析页面结构
@@ -414,6 +418,10 @@ export class OutlineAnalyzer {
         relativeLevel = MAX_OUTLINE_LEVEL;
       }
 
+      if (this.shouldForceChatGptRoleLabelToTopLevel(item.text)) {
+        relativeLevel = 1;
+      }
+
       return {
         ...item,
         level: relativeLevel,
@@ -527,6 +535,27 @@ export class OutlineAnalyzer {
 
   private isGitHubPage(): boolean {
     return /(^|\.)github\.com$/i.test(window.location.hostname);
+  }
+
+  private isChatGptConversationPage(): boolean {
+    if (!/(^|\.)chatgpt\.com$/i.test(window.location.hostname) &&
+        !/(^|\.)chat\.openai\.com$/i.test(window.location.hostname)) {
+      return false;
+    }
+
+    return (
+      window.location.pathname.startsWith('/c/') ||
+      window.location.pathname.startsWith('/share/')
+    );
+  }
+
+  private shouldForceChatGptRoleLabelToTopLevel(text: string): boolean {
+    if (!this.isChatGptConversationPage()) {
+      return false;
+    }
+
+    const normalized = text.trim();
+    return OutlineAnalyzer.CHATGPT_ROLE_LABELS.some((pattern) => pattern.test(normalized));
   }
 
   private isRedditThreadPage(): boolean {
