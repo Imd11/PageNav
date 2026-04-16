@@ -12,6 +12,8 @@ type SerializedSubstackRuntimeArticle = {
   bodyHtml: string;
 };
 
+type ChatGptRole = "user" | "assistant";
+
 const turndown = new TurndownService({
   headingStyle: "atx",
   codeBlockStyle: "fenced",
@@ -587,6 +589,215 @@ function shouldResolveCanonicalSourceUrl(currentUrl: string, canonicalUrl: strin
 
 function getPreferredArticleUrl(currentUrl: string, canonicalUrl: string | null): string {
   return shouldResolveCanonicalSourceUrl(currentUrl, canonicalUrl) ? canonicalUrl : currentUrl;
+}
+
+function isChatGptHost(hostname: string): boolean {
+  return hostname === "chatgpt.com" || hostname === "chat.openai.com";
+}
+
+function isChatGptConversationUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return isChatGptHost(parsed.hostname) && (parsed.pathname.startsWith("/c/") || parsed.pathname.startsWith("/share/"));
+  } catch {
+    return false;
+  }
+}
+
+function normalizeChatGptBlockText(text: string): string {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .replace(/\u00A0/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function isSameChatGptTurnDescendant(candidate: Element, turn: HTMLElement): boolean {
+  const closest = candidate.closest("[data-message-author-role]");
+  return !closest || closest === turn;
+}
+
+function scoreChatGptContentNode(candidate: HTMLElement): number {
+  const textLength = normalizeExtractedText(candidate.innerText || candidate.textContent || "").length;
+  const paragraphCount = candidate.querySelectorAll("p").length;
+  const codeCount = candidate.querySelectorAll("pre, code").length;
+  const listCount = candidate.querySelectorAll("li").length;
+  const imageCount = candidate.querySelectorAll("img").length;
+  return textLength + paragraphCount * 180 + codeCount * 220 + listCount * 90 + imageCount * 60;
+}
+
+function findChatGptTurnContent(turn: HTMLElement): HTMLElement {
+  const selectors = [
+    '[data-testid="conversation-turn-content"]',
+    '[data-message-id]',
+    '.markdown',
+    '[class*="markdown"]',
+    '.prose',
+    '[class*="prose"]',
+    'pre',
+    'p',
+    'ol',
+    'ul',
+    'table',
+    '[dir="auto"]'
+  ];
+
+  const candidates: HTMLElement[] = [];
+  for (const selector of selectors) {
+    const matches = turn.matches(selector) ? [turn] : [];
+    const descendants = Array.from(turn.querySelectorAll<HTMLElement>(selector)).filter((candidate) =>
+      isSameChatGptTurnDescendant(candidate, turn)
+    );
+
+    for (const match of [...matches, ...descendants]) {
+      if (!candidates.includes(match)) {
+        candidates.push(match);
+      }
+    }
+  }
+
+  candidates.sort((left, right) => scoreChatGptContentNode(right) - scoreChatGptContentNode(left));
+  return candidates[0] ?? turn;
+}
+
+function sanitizeChatGptTurnClone(source: HTMLElement): HTMLElement {
+  const clone = source.cloneNode(true) as HTMLElement;
+  clone
+    .querySelectorAll("button, textarea, input, select, form, nav, aside, footer, canvas, svg, audio, video")
+    .forEach((node) => node.remove());
+
+  clone.querySelectorAll<HTMLElement>("[contenteditable]").forEach((node) => {
+    node.removeAttribute("contenteditable");
+  });
+
+  clone.querySelectorAll<HTMLElement>("[aria-hidden='true']").forEach((node) => {
+    if (!node.querySelector("img") && normalizeExtractedText(node.textContent || "").length === 0) {
+      node.remove();
+    }
+  });
+
+  const hasStructuredContent = !!clone.querySelector(
+    "p, pre, ul, ol, li, table, blockquote, h1, h2, h3, h4, h5, h6, img"
+  );
+
+  if (!hasStructuredContent) {
+    const text = normalizeChatGptBlockText(source.innerText || source.textContent || "");
+    clone.innerHTML = "";
+
+    const paragraphs = text
+      .split(/\n{2,}/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    for (const paragraphText of paragraphs) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = paragraphText;
+      clone.appendChild(paragraph);
+    }
+  }
+
+  return clone;
+}
+
+function buildChatGptConversationFromCurrentPage(url: string): ArticleData | null {
+  const roots = collectRootsFromCurrentDocument();
+  const turns: HTMLElement[] = [];
+  const seen = new Set<HTMLElement>();
+
+  for (const root of roots) {
+    const matches = Array.from(root.querySelectorAll<HTMLElement>("[data-message-author-role]"));
+    for (const match of matches) {
+      const role = match.getAttribute("data-message-author-role");
+      if (role !== "user" && role !== "assistant") {
+        continue;
+      }
+
+      const parentRoleNode = match.parentElement?.closest("[data-message-author-role]");
+      if (parentRoleNode) {
+        continue;
+      }
+
+      if (!seen.has(match)) {
+        seen.add(match);
+        turns.push(match);
+      }
+    }
+  }
+
+  if (turns.length === 0) {
+    return null;
+  }
+
+  const article = document.createElement("article");
+  let firstUserText = "";
+  let firstAssistantText = "";
+
+  for (const turn of turns) {
+    const role = (turn.getAttribute("data-message-author-role") ?? "assistant") as ChatGptRole;
+    const source = findChatGptTurnContent(turn);
+    const clone = sanitizeChatGptTurnClone(source);
+    const text = normalizeChatGptBlockText(clone.innerText || clone.textContent || "");
+    const hasImage = !!clone.querySelector("img");
+
+    if (!text && !hasImage) {
+      continue;
+    }
+
+    if (!firstUserText && role === "user") {
+      firstUserText = text;
+    }
+    if (!firstAssistantText && role === "assistant") {
+      firstAssistantText = text;
+    }
+
+    const section = document.createElement("section");
+    section.setAttribute("data-chatgpt-role", role);
+
+    const heading = document.createElement("h2");
+    heading.textContent = role === "user" ? "User" : "Assistant";
+    section.appendChild(heading);
+
+    if (clone.childNodes.length > 0) {
+      section.append(...Array.from(clone.childNodes));
+    } else if (text) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = text;
+      section.appendChild(paragraph);
+    }
+
+    article.appendChild(section);
+  }
+
+  if (article.childNodes.length === 0) {
+    return null;
+  }
+
+  const titleFromDocument = (document.title || "").replace(/\s*[-|]\s*ChatGPT\s*$/i, "").trim();
+  const fallbackTitle = firstUserText ? firstUserText.slice(0, 80) : "ChatGPT Conversation";
+  const excerptSource = firstAssistantText || firstUserText;
+
+  const tempContainer = document.createElement("div");
+  tempContainer.innerHTML = article.innerHTML;
+  tempContainer.querySelectorAll("script, style, noscript").forEach((node) => node.remove());
+
+  const images = sanitizeContent(tempContainer as HTMLElement, url);
+  const textContent = tempContainer.textContent?.trim() ?? "";
+  if (!hasMeaningfulArticleContent(tempContainer, textContent)) {
+    return null;
+  }
+
+  return {
+    url,
+    title: titleFromDocument || fallbackTitle,
+    byline: "ChatGPT",
+    excerpt: excerptSource ? excerptSource.slice(0, 220) : undefined,
+    contentHtml: tempContainer.innerHTML,
+    textContent,
+    images: dedupeImages(images),
+    language: document.documentElement.lang || undefined,
+    fetchedAt: Date.now()
+  };
 }
 
 function scoreContentCandidate(element: Element): number {
@@ -1519,6 +1730,13 @@ async function fetchArticleFromTab(tabId: number, url: string): Promise<ArticleD
 }
 
 export async function fetchArticleFromCurrentPage(url = window.location.href): Promise<ArticleData> {
+  if (isChatGptConversationUrl(url)) {
+    const chatArticle = buildChatGptConversationFromCurrentPage(url);
+    if (chatArticle) {
+      return chatArticle;
+    }
+  }
+
   // 对于微信公众号文章，通过原始 HTTP 请求获取未被 JS 修改的图片 URL
   const isWeChatArticle = (() => {
     try {
