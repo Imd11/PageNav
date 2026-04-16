@@ -289,5 +289,11 @@
   },
   "changelog140Item2": {
     "message": "Se corrigieron el posicionamiento del esquema y el seguimiento de la sección activa"
+  },
+  "changelog141Item1": {
+    "message": "Mayor precisión en la exportación de conversaciones"
+  },
+  "changelog141Item2": {
+    "message": "Roles y estructura de títulos del esquema refinados"
   }
 }

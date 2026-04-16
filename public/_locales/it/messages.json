@@ -289,5 +289,11 @@
   },
   "changelog140Item2": {
     "message": "Corretto il posizionamento dell’indice e il tracciamento della sezione attiva"
+  },
+  "changelog141Item1": {
+    "message": "Migliorata la precisione dell'esportazione conversazioni"
+  },
+  "changelog141Item2": {
+    "message": "Ruoli e struttura dei titoli ottimizzati"
   }
 }

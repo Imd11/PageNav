@@ -289,5 +289,11 @@
   },
   "changelog140Item2": {
     "message": "Correction du positionnement du plan et du suivi de la section active"
+  },
+  "changelog141Item1": {
+    "message": "Précision d’export des conversations améliorée"
+  },
+  "changelog141Item2": {
+    "message": "Rôles et structure des titres du plan affinés"
   }
 }

@@ -301,5 +301,11 @@
   },
   "changelog140Item2": {
     "message": "修复目录定位与当前章节高亮跟踪问题"
+  },
+  "changelog141Item1": {
+    "message": "提升对话导出准确性"
+  },
+  "changelog141Item2": {
+    "message": "优化目录角色与标题结构"
   }
 }

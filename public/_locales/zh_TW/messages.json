@@ -277,5 +277,11 @@
   },
   "changelog140Item2": {
     "message": "修正目錄定位與目前章節高亮追蹤問題"
+  },
+  "changelog141Item1": {
+    "message": "提升對話匯出準確性"
+  },
+  "changelog141Item2": {
+    "message": "優化目錄角色與標題結構"
   }
 }

@@ -301,5 +301,11 @@
   },
   "changelog140Item2": {
     "message": "Fix outline positioning and active section tracking"
+  },
+  "changelog141Item1": {
+    "message": "Improved conversation export accuracy"
+  },
+  "changelog141Item2": {
+    "message": "Refined outline roles and heading structure"
   }
 }

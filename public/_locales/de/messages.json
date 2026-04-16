@@ -289,5 +289,11 @@
   },
   "changelog140Item2": {
     "message": "Probleme bei Gliederungspositionierung und Abschnittsverfolgung behoben"
+  },
+  "changelog141Item1": {
+    "message": "Verbesserte Genauigkeit beim Konversations-Export"
+  },
+  "changelog141Item2": {
+    "message": "Rollen und Überschriften im Inhaltsverzeichnis optimiert"
   }
 }

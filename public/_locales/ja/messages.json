@@ -277,5 +277,11 @@
   },
   "changelog140Item2": {
     "message": "アウトラインの位置決めとアクティブ項目の追跡を修正しました"
+  },
+  "changelog141Item1": {
+    "message": "会話エクスポートの精度を向上"
+  },
+  "changelog141Item2": {
+    "message": "アウトラインの役割と見出し構造を最適化"
   }
 }

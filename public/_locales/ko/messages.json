@@ -277,5 +277,11 @@
   },
   "changelog140Item2": {
     "message": "아웃라인 위치 지정과 활성 섹션 추적 문제를 수정했습니다"
+  },
+  "changelog141Item1": {
+    "message": "대화 내보내기 정확도 개선"
+  },
+  "changelog141Item2": {
+    "message": "목차 역할과 제목 구조 최적화"
   }
 }
