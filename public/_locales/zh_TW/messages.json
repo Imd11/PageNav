@@ -283,5 +283,11 @@
   },
   "changelog141Item2": {
     "message": "優化目錄角色與標題結構"
+  },
+  "changelog142Item1": {
+    "message": "修復網頁文件匯出後的目錄格式問題"
+  },
+  "changelog150Item1": {
+    "message": "支援將任意頁面內容直接傳送到 NotebookLM"
   }
 }

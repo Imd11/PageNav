@@ -295,5 +295,11 @@
   },
   "changelog141Item2": {
     "message": "Rollen und Überschriften im Inhaltsverzeichnis optimiert"
+  },
+  "changelog142Item1": {
+    "message": "Fehler im Gliederungsformat exportierter Webdokumente behoben"
+  },
+  "changelog150Item1": {
+    "message": "Unterstützung hinzugefügt, Inhalte von beliebigen Seiten direkt an NotebookLM zu senden"
   }
 }

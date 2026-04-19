@@ -307,5 +307,11 @@
   },
   "changelog141Item2": {
     "message": "Refined outline roles and heading structure"
+  },
+  "changelog142Item1": {
+    "message": "Fixed outline formatting in exported web documents"
+  },
+  "changelog150Item1": {
+    "message": "Added support for sending content from any page directly to NotebookLM"
   }
 }

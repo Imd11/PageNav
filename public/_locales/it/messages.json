@@ -295,5 +295,11 @@
   },
   "changelog141Item2": {
     "message": "Ruoli e struttura dei titoli ottimizzati"
+  },
+  "changelog142Item1": {
+    "message": "Corretto il formato dell'indice nei documenti web esportati"
+  },
+  "changelog150Item1": {
+    "message": "Aggiunto il supporto per inviare il contenuto di qualsiasi pagina direttamente a NotebookLM"
   }
 }

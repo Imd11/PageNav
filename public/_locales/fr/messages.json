@@ -295,5 +295,11 @@
   },
   "changelog141Item2": {
     "message": "Rôles et structure des titres du plan affinés"
+  },
+  "changelog142Item1": {
+    "message": "Correction du format du sommaire dans les documents web exportés"
+  },
+  "changelog150Item1": {
+    "message": "Ajout de la prise en charge de l’envoi direct du contenu de n’importe quelle page vers NotebookLM"
   }
 }

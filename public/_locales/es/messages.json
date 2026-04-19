@@ -295,5 +295,11 @@
   },
   "changelog141Item2": {
     "message": "Roles y estructura de títulos del esquema refinados"
+  },
+  "changelog142Item1": {
+    "message": "Corregido el formato del esquema en los documentos web exportados"
+  },
+  "changelog150Item1": {
+    "message": "Añadida compatibilidad para enviar el contenido de cualquier página directamente a NotebookLM"
   }
 }

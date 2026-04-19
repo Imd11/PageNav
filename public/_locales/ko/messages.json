@@ -283,5 +283,11 @@
   },
   "changelog141Item2": {
     "message": "목차 역할과 제목 구조 최적화"
+  },
+  "changelog142Item1": {
+    "message": "내보낸 웹 문서의 목차 형식 문제를 수정했습니다"
+  },
+  "changelog150Item1": {
+    "message": "어떤 페이지의 내용이든 NotebookLM으로 직접 보낼 수 있도록 지원합니다"
   }
 }

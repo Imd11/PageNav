@@ -307,5 +307,11 @@
   },
   "changelog141Item2": {
     "message": "优化目录角色与标题结构"
+  },
+  "changelog142Item1": {
+    "message": "修复网页文档导出后的目录格式问题"
+  },
+  "changelog150Item1": {
+    "message": "支持将任意页面内容直接发送到 NotebookLM"
   }
 }

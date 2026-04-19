@@ -283,5 +283,11 @@
   },
   "changelog141Item2": {
     "message": "アウトラインの役割と見出し構造を最適化"
+  },
+  "changelog142Item1": {
+    "message": "エクスポートしたWebドキュメントの目次フォーマットを修正"
+  },
+  "changelog150Item1": {
+    "message": "任意のページ内容を NotebookLM に直接送信できるように対応"
   }
 }
