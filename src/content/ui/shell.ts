@@ -1,4 +1,9 @@
-import type { OutlineItem, PageNavSettings, PageNavTheme } from '../../shared/types';
+import type {
+  NotebookLmNotebookSummary,
+  OutlineItem,
+  PageNavSettings,
+  PageNavTheme,
+} from '../../shared/types';
 import { PREFIX, TRIGGER_CONFIG } from '../../shared/constants';
 import { getMessage } from '../../shared/i18n';
 
@@ -7,6 +12,8 @@ type TranscriptLanguageOption = {
   label: string;
   shortLabel: string;
 };
+
+type NotebookLmMenuView = 'root' | 'choose';
 
 /**
  * UI Shell - Shadow DOM 容器管理
@@ -23,6 +30,10 @@ export class UIShell {
   private onToggle?: (expanded: boolean) => void;
   private outlineClickHandler?: (anchorId: string) => void;
   private downloadClickHandler?: () => void;
+  private notebookLmButtonClickHandler?: () => void;
+  private notebookLmCreateHandler?: () => void;
+  private notebookLmChooseHandler?: () => void;
+  private notebookLmNotebookSelectHandler?: (notebookId: string) => void;
   private transcriptLanguageChangeHandler?: (language: string) => void;
   private triggerMode: PageNavSettings['triggerMode'] = 'hover';
   private theme: PageNavTheme = 'paper';
@@ -30,6 +41,13 @@ export class UIShell {
   private transcriptLanguageOptions: TranscriptLanguageOption[] = [];
   private currentTranscriptLanguage: string | null = null;
   private isTranscriptLanguageMenuOpen = false;
+  private isNotebookLmMenuOpen = false;
+  private notebookLmMenuView: NotebookLmMenuView = 'root';
+  private notebookLmNotebooks: NotebookLmNotebookSummary[] = [];
+  private notebookLmSearchQuery = '';
+  private notebookLmError: string | null = null;
+  private isNotebookLmLoading = false;
+  private isNotebookLmSending = false;
   private isPointerInsidePanelContent = false;
   private pendingActiveRevealMode: 'nearest' | 'center' | null = null;
 
@@ -304,6 +322,11 @@ export class UIShell {
         display: inline-flex;
       }
 
+      .${PREFIX}-notebooklm-control {
+        position: relative;
+        display: inline-flex;
+      }
+
       .${PREFIX}-panel-language {
         width: auto;
         min-width: 42px;
@@ -312,6 +335,31 @@ export class UIShell {
         font-size: 11px;
         font-weight: 600;
         letter-spacing: 0.02em;
+      }
+
+      .${PREFIX}-panel-notebooklm {
+        width: auto;
+        min-width: 116px;
+        padding: 0 12px;
+        gap: 6px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--${PREFIX}-title);
+      }
+
+      .${PREFIX}-panel-notebooklm-label {
+        max-width: 86px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .${PREFIX}-panel-notebooklm svg {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 auto;
       }
 
       .${PREFIX}-language-menu.hidden {
@@ -345,6 +393,161 @@ export class UIShell {
         background: var(--${PREFIX}-panel-bg);
         box-shadow: var(--${PREFIX}-panel-shadow);
         backdrop-filter: blur(14px);
+      }
+
+      .${PREFIX}-notebooklm-menu.hidden {
+        display: none;
+      }
+
+      .${PREFIX}-notebooklm-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        width: min(280px, calc(100vw - 48px));
+        max-height: min(360px, calc(100vh - 140px));
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border-radius: 14px;
+        border: 1px solid var(--${PREFIX}-panel-border);
+        background: var(--${PREFIX}-panel-bg);
+        box-shadow: var(--${PREFIX}-panel-shadow);
+        backdrop-filter: blur(14px);
+        overflow: hidden;
+      }
+
+      .${PREFIX}-notebooklm-pane {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
+      }
+
+      .${PREFIX}-notebooklm-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .${PREFIX}-notebooklm-back {
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--${PREFIX}-muted);
+        cursor: pointer;
+        transition: background 150ms ease, color 150ms ease;
+      }
+
+      .${PREFIX}-notebooklm-back:hover {
+        background: var(--${PREFIX}-hover-bg);
+        color: var(--${PREFIX}-title);
+      }
+
+      .${PREFIX}-notebooklm-back svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .${PREFIX}-notebooklm-search {
+        width: 100%;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--${PREFIX}-panel-border);
+        background: rgba(255, 255, 255, 0.22);
+        color: var(--${PREFIX}-text);
+        font: inherit;
+        outline: none;
+      }
+
+      .${PREFIX}-notebooklm-search::placeholder {
+        color: var(--${PREFIX}-muted);
+      }
+
+      .${PREFIX}-notebooklm-search:focus {
+        border-color: var(--${PREFIX}-muted-soft);
+        box-shadow: 0 0 0 3px rgba(92, 116, 142, 0.12);
+      }
+
+      .${PREFIX}-notebooklm-actions,
+      .${PREFIX}-notebooklm-results {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .${PREFIX}-notebooklm-results {
+        max-height: 248px;
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+
+      .${PREFIX}-notebooklm-action,
+      .${PREFIX}-notebooklm-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--${PREFIX}-text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: background 150ms ease, color 150ms ease;
+      }
+
+      .${PREFIX}-notebooklm-action:hover,
+      .${PREFIX}-notebooklm-item:hover {
+        background: var(--${PREFIX}-hover-bg);
+        color: var(--${PREFIX}-title);
+      }
+
+      .${PREFIX}-notebooklm-action[disabled],
+      .${PREFIX}-notebooklm-item[disabled] {
+        opacity: 0.56;
+        cursor: default;
+      }
+
+      .${PREFIX}-notebooklm-item-icon {
+        width: 18px;
+        flex: 0 0 auto;
+        text-align: center;
+      }
+
+      .${PREFIX}-notebooklm-item-copy {
+        min-width: 0;
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .${PREFIX}-notebooklm-item-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .${PREFIX}-notebooklm-item-meta {
+        font-size: 11px;
+        color: var(--${PREFIX}-muted);
       }
 
       .${PREFIX}-language-option {
@@ -732,9 +935,13 @@ export class UIShell {
     panel.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
       const languageControl = target.closest(`.${PREFIX}-language-control`);
+      const notebookControl = target.closest(`.${PREFIX}-notebooklm-control`);
       if (this.isTranscriptLanguageMenuOpen && !languageControl) {
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
+      }
+      if (this.isNotebookLmMenuOpen && !notebookControl) {
+        this.closeNotebookLmMenu();
       }
 
       const pinButton = target.closest(`.${PREFIX}-panel-pin`);
@@ -743,6 +950,7 @@ export class UIShell {
         e.stopPropagation();
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
+        this.closeNotebookLmMenu();
         this.togglePin();
         return;
       }
@@ -764,12 +972,57 @@ export class UIShell {
         this.transcriptLanguageChangeHandler?.(languageValue);
         return;
       }
+      const notebookButton = target.closest(`.${PREFIX}-panel-notebooklm`);
+      if (notebookButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.isTranscriptLanguageMenuOpen = false;
+        this.updateTranscriptLanguageControl();
+        if (this.isNotebookLmMenuOpen) {
+          this.closeNotebookLmMenu();
+          return;
+        }
+        this.notebookLmButtonClickHandler?.();
+        return;
+      }
+      const notebookCreateButton = target.closest(`.${PREFIX}-notebooklm-action-create`);
+      if (notebookCreateButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.notebookLmCreateHandler?.();
+        return;
+      }
+      const notebookChooseButton = target.closest(`.${PREFIX}-notebooklm-action-choose`);
+      if (notebookChooseButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.notebookLmChooseHandler?.();
+        return;
+      }
+      const notebookBackButton = target.closest(`.${PREFIX}-notebooklm-back`);
+      if (notebookBackButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.notebookLmMenuView = 'root';
+        this.notebookLmSearchQuery = '';
+        this.updateNotebookLmControl();
+        return;
+      }
+      const notebookItem = target.closest(`.${PREFIX}-notebooklm-item`);
+      const notebookId = notebookItem?.getAttribute('data-notebook-id');
+      if (notebookId) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.notebookLmNotebookSelectHandler?.(notebookId);
+        return;
+      }
       const downloadButton = target.closest(`.${PREFIX}-panel-download`);
       if (downloadButton) {
         e.preventDefault();
         e.stopPropagation();
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
+        this.closeNotebookLmMenu();
         this.downloadClickHandler?.();
         return;
       }
@@ -778,8 +1031,19 @@ export class UIShell {
       if (anchorId) {
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
+        this.closeNotebookLmMenu();
         this.outlineClickHandler?.(anchorId);
       }
+    });
+
+    panel.addEventListener('input', (e) => {
+      const target = e.target as HTMLInputElement;
+      if (!target.classList.contains(`${PREFIX}-notebooklm-search`)) {
+        return;
+      }
+
+      this.notebookLmSearchQuery = target.value;
+      this.updateNotebookLmResults();
     });
   }
 
@@ -792,6 +1056,22 @@ export class UIShell {
 
   setDownloadClickHandler(handler: () => void): void {
     this.downloadClickHandler = handler;
+  }
+
+  setNotebookLmButtonClickHandler(handler: () => void): void {
+    this.notebookLmButtonClickHandler = handler;
+  }
+
+  setNotebookLmCreateHandler(handler: () => void): void {
+    this.notebookLmCreateHandler = handler;
+  }
+
+  setNotebookLmChooseHandler(handler: () => void): void {
+    this.notebookLmChooseHandler = handler;
+  }
+
+  setNotebookLmNotebookSelectHandler(handler: (notebookId: string) => void): void {
+    this.notebookLmNotebookSelectHandler = handler;
   }
 
   setTranscriptLanguageChangeHandler(handler: (language: string) => void): void {
@@ -808,6 +1088,50 @@ export class UIShell {
       this.isTranscriptLanguageMenuOpen = false;
     }
     this.updateTranscriptLanguageControl();
+  }
+
+  setNotebookLmMenuState(
+    state: Partial<{
+      error: string | null;
+      loading: boolean;
+      notebooks: NotebookLmNotebookSummary[];
+      open: boolean;
+      sending: boolean;
+      view: NotebookLmMenuView;
+    }>
+  ): void {
+    if (typeof state.open === 'boolean') {
+      this.isNotebookLmMenuOpen = state.open;
+      if (!state.open) {
+        this.notebookLmSearchQuery = '';
+      }
+    }
+    if (state.view) {
+      this.notebookLmMenuView = state.view;
+      if (state.view !== 'choose') {
+        this.notebookLmSearchQuery = '';
+      }
+    }
+    if (typeof state.loading === 'boolean') {
+      this.isNotebookLmLoading = state.loading;
+    }
+    if (typeof state.sending === 'boolean') {
+      this.isNotebookLmSending = state.sending;
+    }
+    if (Object.prototype.hasOwnProperty.call(state, 'notebooks')) {
+      this.notebookLmNotebooks = state.notebooks || [];
+    }
+    if (Object.prototype.hasOwnProperty.call(state, 'error')) {
+      this.notebookLmError = state.error ?? null;
+    }
+    this.updateNotebookLmControl();
+  }
+
+  closeNotebookLmMenu(): void {
+    this.isNotebookLmMenuOpen = false;
+    this.notebookLmMenuView = 'root';
+    this.notebookLmSearchQuery = '';
+    this.updateNotebookLmControl();
   }
 
   /**
@@ -1031,6 +1355,29 @@ export class UIShell {
     `;
   }
 
+  private getNotebookLmButtonLabel(): string {
+    return getMessage('contentSendToNotebookLm', undefined, 'Send to NotebookLM');
+  }
+
+  private getNotebookLmIconMarkup(): string {
+    return `
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M4.15 10.35c0-3 2.43-5.43 5.42-5.43 1.76 0 3.32.82 4.31 2.11"></path>
+        <path d="M3.95 14.52c1.48-1.98 3.39-2.97 5.72-2.97 2.3 0 4.19.96 5.66 2.88"></path>
+        <path d="M12.95 5.62h2.95v2.95"></path>
+      </svg>
+    `;
+  }
+
+  private getNotebookLmBackIconMarkup(): string {
+    return `
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="m11.75 4.75-5 5 5 5"></path>
+        <path d="M6.75 9.75h8.5"></path>
+      </svg>
+    `;
+  }
+
   private getPanelActionsMarkup(): string {
     const currentOption =
       this.transcriptLanguageOptions.find((option) => option.value === this.currentTranscriptLanguage) ||
@@ -1064,6 +1411,7 @@ export class UIShell {
     return `
       ${languageControlMarkup}
       <button class="${PREFIX}-panel-action ${PREFIX}-panel-pin" type="button"></button>
+      ${this.getNotebookLmControlMarkup()}
       <button class="${PREFIX}-panel-action ${PREFIX}-panel-download" type="button" aria-label="${this.escapeAttr(
         this.getDownloadButtonLabel()
       )}" title="${this.escapeAttr(this.getDownloadButtonLabel())}">
@@ -1090,6 +1438,131 @@ export class UIShell {
     if (menu) {
       menu.classList.toggle('hidden', !shouldShow || !this.isTranscriptLanguageMenuOpen);
     }
+  }
+
+  private updateNotebookLmControl(): void {
+    const actions = this.shadowRoot?.querySelector(`.${PREFIX}-panel-actions`);
+    if (!actions) {
+      return;
+    }
+
+    const control = actions.querySelector(`.${PREFIX}-notebooklm-control`);
+    if (!control) {
+      return;
+    }
+
+    control.outerHTML = this.getNotebookLmControlMarkup();
+  }
+
+  private updateNotebookLmResults(): void {
+    const results = this.shadowRoot?.querySelector(`.${PREFIX}-notebooklm-results`);
+    if (!(results instanceof HTMLElement)) {
+      return;
+    }
+
+    results.innerHTML = this.getNotebookLmResultsMarkup();
+  }
+
+  private getNotebookLmControlMarkup(): string {
+    const isExpanded = this.isNotebookLmMenuOpen;
+    const label = this.getNotebookLmButtonLabel();
+    return `
+      <div class="${PREFIX}-notebooklm-control">
+        <button class="${PREFIX}-panel-action ${PREFIX}-panel-notebooklm${
+          isExpanded ? ` ${PREFIX}-panel-action active` : ''
+        }" type="button" aria-haspopup="menu" aria-expanded="${isExpanded}" aria-label="${this.escapeAttr(
+          label
+        )}" title="${this.escapeAttr(label)}">
+          ${this.getNotebookLmIconMarkup()}
+          <span class="${PREFIX}-panel-notebooklm-label">NotebookLM</span>
+        </button>
+        <div class="${PREFIX}-notebooklm-menu${isExpanded ? '' : ' hidden'}" role="menu">
+          ${this.getNotebookLmMenuMarkup()}
+        </div>
+      </div>
+    `;
+  }
+
+  private getNotebookLmMenuMarkup(): string {
+    if (this.notebookLmMenuView === 'choose') {
+      const backLabel = getMessage('contentNotebookLmBack', undefined, 'Back');
+      return `
+        <div class="${PREFIX}-notebooklm-pane">
+          <div class="${PREFIX}-notebooklm-row">
+            <button class="${PREFIX}-notebooklm-back" type="button" aria-label="${this.escapeAttr(
+              backLabel
+            )}" title="${this.escapeAttr(backLabel)}">
+              ${this.getNotebookLmBackIconMarkup()}
+            </button>
+            <input class="${PREFIX}-notebooklm-search" type="text" value="${this.escapeAttr(
+              this.notebookLmSearchQuery
+            )}" placeholder="${this.escapeAttr(
+              getMessage('contentNotebookLmSearch', undefined, 'Search notebooks...')
+            )}" />
+          </div>
+          <div class="${PREFIX}-notebooklm-results">${this.getNotebookLmResultsMarkup()}</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="${PREFIX}-notebooklm-pane">
+        <div class="${PREFIX}-notebooklm-actions">
+          <button class="${PREFIX}-notebooklm-action ${PREFIX}-notebooklm-action-create" type="button" ${
+            this.isNotebookLmSending ? 'disabled' : ''
+          }>
+            ${this.escapeHtml(getMessage('contentNotebookLmCreate', undefined, 'Create New Notebook'))}
+          </button>
+          <button class="${PREFIX}-notebooklm-action ${PREFIX}-notebooklm-action-choose" type="button" ${
+            this.isNotebookLmSending ? 'disabled' : ''
+          }>
+            ${this.escapeHtml(getMessage('contentNotebookLmChoose', undefined, 'Choose Notebook'))}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  private getNotebookLmResultsMarkup(): string {
+    if (this.isNotebookLmLoading || this.notebookLmError) {
+      return '';
+    }
+
+    const notebooks = this.getFilteredNotebookLmNotebooks();
+    if (notebooks.length === 0) {
+      return `<div class="${PREFIX}-notebooklm-status">${this.escapeHtml(
+        getMessage('contentNotebookLmEmpty', undefined, 'No notebooks found.')
+      )}</div>`;
+    }
+
+    return notebooks
+      .map(
+        (notebook) => `
+          <button class="${PREFIX}-notebooklm-item" type="button" data-notebook-id="${this.escapeAttr(
+            notebook.id
+          )}" ${this.isNotebookLmSending ? 'disabled' : ''}>
+            <span class="${PREFIX}-notebooklm-item-icon">${this.escapeHtml(notebook.emoji || '📔')}</span>
+            <span class="${PREFIX}-notebooklm-item-copy">
+              <span class="${PREFIX}-notebooklm-item-title">${this.escapeHtml(notebook.name)}</span>
+              <span class="${PREFIX}-notebooklm-item-meta">${this.escapeHtml(
+                `${notebook.sources} source${notebook.sources === 1 ? '' : 's'}`
+              )}</span>
+            </span>
+          </button>
+        `
+      )
+      .join('');
+  }
+
+  private getFilteredNotebookLmNotebooks(): NotebookLmNotebookSummary[] {
+    const query = this.notebookLmSearchQuery.trim().toLowerCase();
+    if (!query) {
+      return this.notebookLmNotebooks;
+    }
+
+    return this.notebookLmNotebooks.filter((notebook) =>
+      notebook.name.toLowerCase().includes(query)
+    );
   }
 
   private getTranscriptLanguageButtonLabel(): string {

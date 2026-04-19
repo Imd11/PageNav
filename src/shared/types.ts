@@ -108,6 +108,27 @@ export interface WebSessionPayload {
   userId?: string | null;
 }
 
+export interface PreparedPageSource {
+  title: string;
+  markdown: string;
+  textContent: string;
+  fileName: string;
+  sourceUrl: string;
+  createdAt: number;
+  sourceType: 'article' | 'transcript';
+}
+
+export interface NotebookLmNotebookSummary {
+  id: string;
+  name: string;
+  sources: number;
+  emoji: string;
+}
+
+export type NotebookLmTarget =
+  | { mode: 'create'; notebookTitle?: string }
+  | { mode: 'existing'; notebookId: string };
+
 // 消息类型
 export type MessageType =
   | { type: 'GET_SETTINGS' }
@@ -124,7 +145,9 @@ export type MessageType =
   | { type: 'GET_MEMBERSHIP_STATE' }
   | { type: 'SET_ACCOUNT_STATE'; payload: Partial<AccountState> }
   | { type: 'CLEAR_ACCOUNT_STATE' }
-  | { type: 'SYNC_ACCOUNT_FROM_WEB_SESSION'; payload: WebSessionPayload };
+  | { type: 'SYNC_ACCOUNT_FROM_WEB_SESSION'; payload: WebSessionPayload }
+  | { type: 'GET_NOTEBOOKLM_NOTEBOOKS' }
+  | { type: 'SEND_TO_NOTEBOOKLM'; payload: { target: NotebookLmTarget; source: PreparedPageSource } };
 
 export interface MessageResponse<T = unknown> {
   success: boolean;

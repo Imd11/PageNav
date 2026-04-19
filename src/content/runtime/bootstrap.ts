@@ -1,8 +1,11 @@
 import type {
+  NotebookLmNotebookSummary,
+  NotebookLmTarget,
   PageNavSettings,
   OutlineItem,
   OutlineAnalysisResult,
   PageNavContentMode,
+  PreparedPageSource,
   SiteSettings,
 } from '../../shared/types';
 import { OBSERVER_CONFIG, PAGE_URLS, STABILITY_CONFIG } from '../../shared/constants';
@@ -264,11 +267,18 @@ export class PageNavRuntime {
   private loadHandler: (() => void) | null = null;
   private visibilityHandler: (() => void) | null = null;
   private isDownloading = false;
+  private isSendingToNotebookLm = false;
   private currentMode: PageNavContentMode = 'outline';
   private currentItems: OutlineItem[] = [];
   private lastRenderedOutlineSignature: string | null = null;
   private lastOutlineTrackerSignature: string | null = null;
   private lastTranscriptTrackerSignature: string | null = null;
+  private preparedPageSourcePromise: Promise<PreparedPageSource | null> | null = null;
+  private preparedPageSourceUrl: string | null = null;
+  private notebookLmNotebooks: NotebookLmNotebookSummary[] = [];
+  private isNotebookLmListLoading = false;
+  private hasLoadedNotebookLmList = false;
+  private notebookLmListError: string | null = null;
 
   constructor() {
     this.ui = new UIShell();
@@ -422,7 +432,20 @@ export class PageNavRuntime {
     this.ui.setDownloadClickHandler(() => {
       void this.downloadCurrentPageAsMarkdown();
     });
+    this.ui.setNotebookLmButtonClickHandler(() => {
+      void this.openNotebookLmMenu();
+    });
+    this.ui.setNotebookLmCreateHandler(() => {
+      void this.sendCurrentPageToNotebookLm({ mode: 'create' });
+    });
+    this.ui.setNotebookLmChooseHandler(() => {
+      void this.showNotebookLmNotebookList();
+    });
+    this.ui.setNotebookLmNotebookSelectHandler((notebookId) => {
+      void this.sendCurrentPageToNotebookLm({ mode: 'existing', notebookId });
+    });
     this.ui.setTranscriptLanguageChangeHandler((language) => {
+      this.clearPreparedPageSourceCache();
       this.youtubeTranscript.setPreferredLanguage(language);
     });
 
@@ -753,6 +776,7 @@ export class PageNavRuntime {
     }
 
     try {
+      this.clearPreparedPageSourceCache();
       logger.debug('Refreshing outline...');
       this.startStabilityScan('manual');
     } catch (error) {
@@ -804,34 +828,7 @@ export class PageNavRuntime {
       return false;
     }
 
-    let result: { markdown: string; fileName: string } | null = null;
-    if (this.currentMode === 'transcript') {
-      const transcriptItems = this.currentItems.filter(
-        (item) => item.timestampLabel || typeof item.startTime === 'number'
-      );
-      if (transcriptItems.length > 0) {
-        const title = this.youtubeTranscript.getPanelTitle();
-        result = {
-          markdown: buildTranscriptMarkdown(title, transcriptItems),
-          fileName: `${buildDocumentBaseName(slugify(title), new Date())}.md`,
-        };
-      }
-    } else {
-      const container = this.analyzer.getContainer();
-      void container;
-
-      try {
-        const article = await fetchArticleFromCurrentPage(window.location.href);
-        const baseName = buildDocumentBaseName(slugify(article.title), new Date(article.fetchedAt));
-        result = {
-          markdown: articleToMarkdown(article),
-          fileName: `${baseName}.md`,
-        };
-      } catch (error) {
-        logger.error('Failed to extract article for markdown download:', error);
-      }
-    }
-
+    const result = await this.preparePageSource();
     if (!result?.markdown) {
       this.ui.showToast(
         getMessage(
@@ -881,6 +878,218 @@ export class PageNavRuntime {
     }
   }
 
+  private async openNotebookLmMenu(): Promise<void> {
+    this.ui.setNotebookLmMenuState({
+      error: this.notebookLmListError,
+      loading: this.isNotebookLmListLoading,
+      notebooks: this.notebookLmNotebooks,
+      open: true,
+      sending: this.isSendingToNotebookLm,
+      view: 'root',
+    });
+
+    void this.preparePageSource();
+    void this.ensureNotebookLmNotebooksLoaded();
+  }
+
+  private async showNotebookLmNotebookList(): Promise<void> {
+    this.ui.setNotebookLmMenuState({
+      error: this.notebookLmListError,
+      loading: this.isNotebookLmListLoading,
+      notebooks: this.notebookLmNotebooks,
+      open: true,
+      sending: this.isSendingToNotebookLm,
+      view: 'choose',
+    });
+
+    void this.ensureNotebookLmNotebooksLoaded();
+  }
+
+  private async ensureNotebookLmNotebooksLoaded(force = false): Promise<void> {
+    if (this.isNotebookLmListLoading) {
+      return;
+    }
+
+    if (!force && this.hasLoadedNotebookLmList) {
+      this.ui.setNotebookLmMenuState({
+        error: this.notebookLmListError,
+        loading: false,
+        notebooks: this.notebookLmNotebooks,
+      });
+      return;
+    }
+
+    this.isNotebookLmListLoading = true;
+    this.notebookLmListError = null;
+    this.ui.setNotebookLmMenuState({
+      error: null,
+      loading: true,
+      notebooks: this.notebookLmNotebooks,
+    });
+
+    try {
+      const response = await safeRuntimeSendMessage<{
+        success?: boolean;
+        error?: string;
+        data?: { notebooks?: NotebookLmNotebookSummary[] };
+      }>({
+        type: 'GET_NOTEBOOKLM_NOTEBOOKS',
+      });
+
+      if (!response?.success) {
+        throw new Error(response?.error || 'Failed to load NotebookLM notebooks.');
+      }
+
+      this.notebookLmNotebooks = response.data?.notebooks || [];
+      this.hasLoadedNotebookLmList = true;
+      this.notebookLmListError = null;
+      this.ui.setNotebookLmMenuState({
+        error: null,
+        loading: false,
+        notebooks: this.notebookLmNotebooks,
+      });
+    } catch (error) {
+      logger.error('Failed to load NotebookLM notebooks:', error);
+      this.notebookLmListError =
+        error instanceof Error ? error.message : 'Failed to load NotebookLM notebooks.';
+      this.ui.setNotebookLmMenuState({
+        error: this.notebookLmListError,
+        loading: false,
+        notebooks: [],
+      });
+    } finally {
+      this.isNotebookLmListLoading = false;
+    }
+  }
+
+  private async sendCurrentPageToNotebookLm(target: NotebookLmTarget): Promise<void> {
+    if (this.isSendingToNotebookLm) {
+      return;
+    }
+
+    this.isSendingToNotebookLm = true;
+    this.ui.setNotebookLmMenuState({
+      sending: true,
+    });
+
+    try {
+      const source = await this.preparePageSource();
+      if (!source) {
+        throw new Error(
+          getMessage(
+            'contentDownloadUnavailable',
+            undefined,
+            'No readable content found on this page.'
+          )
+        );
+      }
+
+      let resolvedTarget = target;
+      if (target.mode === 'create') {
+        resolvedTarget = {
+          mode: 'create',
+          notebookTitle: source.title,
+        };
+      }
+
+      const response = await safeRuntimeSendMessage<{ success?: boolean; error?: string }>({
+        type: 'SEND_TO_NOTEBOOKLM',
+        payload: {
+          target: resolvedTarget,
+          source,
+        },
+      });
+
+      if (!response?.success) {
+        throw new Error(response?.error || 'Failed to send this page to NotebookLM.');
+      }
+
+      this.ui.closeNotebookLmMenu();
+      this.ui.showToast(
+        getMessage(
+          'contentNotebookLmSuccess',
+          undefined,
+          'Sent to NotebookLM.'
+        )
+      );
+    } catch (error) {
+      logger.error('Failed to send page to NotebookLM:', error);
+      const message =
+        error instanceof Error ? error.message : 'Failed to send this page to NotebookLM.';
+      this.notebookLmListError = message;
+      this.ui.setNotebookLmMenuState({
+        error: message,
+      });
+      this.ui.showToast(message);
+    } finally {
+      this.isSendingToNotebookLm = false;
+      this.ui.setNotebookLmMenuState({
+        sending: false,
+      });
+    }
+  }
+
+  private async preparePageSource(): Promise<PreparedPageSource | null> {
+    const currentUrl = window.location.href;
+    if (this.preparedPageSourcePromise && this.preparedPageSourceUrl === currentUrl) {
+      return this.preparedPageSourcePromise;
+    }
+
+    this.preparedPageSourceUrl = currentUrl;
+    this.preparedPageSourcePromise = this.buildPreparedPageSource(currentUrl).catch((error) => {
+      logger.error('Failed to prepare page source:', error);
+      return null;
+    });
+
+    return this.preparedPageSourcePromise;
+  }
+
+  private async buildPreparedPageSource(url: string): Promise<PreparedPageSource | null> {
+    if (this.currentMode === 'transcript') {
+      const transcriptItems = this.currentItems.filter(
+        (item) => item.timestampLabel || typeof item.startTime === 'number'
+      );
+      if (transcriptItems.length === 0) {
+        return null;
+      }
+
+      const title = this.youtubeTranscript.getPanelTitle();
+      const createdAt = Date.now();
+      const fileName = `${buildDocumentBaseName(slugify(title), new Date(createdAt))}.md`;
+      const markdown = buildTranscriptMarkdown(title, transcriptItems);
+      const textContent = transcriptItems.map((item) => item.text.trim()).filter(Boolean).join('\n');
+
+      return {
+        createdAt,
+        fileName,
+        markdown,
+        sourceType: 'transcript',
+        sourceUrl: url,
+        textContent,
+        title,
+      };
+    }
+
+    const article = await fetchArticleFromCurrentPage(url);
+    const fetchedAt = article.fetchedAt;
+    const baseName = buildDocumentBaseName(slugify(article.title), new Date(fetchedAt));
+
+    return {
+      createdAt: fetchedAt,
+      fileName: `${baseName}.md`,
+      markdown: articleToMarkdown(article),
+      sourceType: 'article',
+      sourceUrl: url,
+      textContent: article.textContent,
+      title: article.title,
+    };
+  }
+
+  private clearPreparedPageSourceCache(): void {
+    this.preparedPageSourcePromise = null;
+    this.preparedPageSourceUrl = null;
+  }
+
   /**
    * 销毁
    */
@@ -894,6 +1103,7 @@ export class PageNavRuntime {
     this.ui.destroy();
     this.currentItems = [];
     this.currentMode = 'outline';
+    this.clearPreparedPageSourceCache();
     this.resetRenderCaches();
     this.isInitialized = false;
   }

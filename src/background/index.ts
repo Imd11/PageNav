@@ -10,6 +10,7 @@ import type {
 import { logger } from '../shared/log';
 import { storage } from '../shared/storage';
 import { ACCOUNT_SYNC_CONFIG, SUPABASE_CONFIG } from '../shared/constants';
+import { listNotebookLmNotebooks, sendPreparedSourceToNotebookLm } from './notebooklm';
 
 const DEFAULT_TRANSCRIPT_SERVICE_BASE_URL = 'https://pagenav-transcript-relay.vercel.app';
 const TRANSCRIPT_SERVICE_BASE_URL =
@@ -89,6 +90,16 @@ async function handleMessage(message: MessageType): Promise<MessageResponse> {
     case 'SYNC_ACCOUNT_FROM_WEB_SESSION': {
       const account = await syncAccountSessionFromWebSession(message.payload);
       return { success: true, data: account };
+    }
+
+    case 'GET_NOTEBOOKLM_NOTEBOOKS': {
+      const notebooks = await listNotebookLmNotebooks();
+      return { success: true, data: { notebooks } };
+    }
+
+    case 'SEND_TO_NOTEBOOKLM': {
+      const result = await sendPreparedSourceToNotebookLm(message.payload.target, message.payload.source);
+      return { success: true, data: result };
     }
 
     case 'FETCH_TEXT': {
