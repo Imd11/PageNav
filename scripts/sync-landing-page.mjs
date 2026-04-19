@@ -19,6 +19,7 @@ const filesToCopy = [
   ['extension-bridge.js', 'extension-bridge.js'],
   ['login.js', 'login.js'],
   ['account.js', 'account.js'],
+  ['promo-client.js', 'promo-client.js'],
   ['supabase-config.js', 'supabase-config.js'],
   ['privacy-policy.html', 'privacy-policy.html'],
   ['assets/login-visual.jpg', 'assets/login-visual.jpg'],

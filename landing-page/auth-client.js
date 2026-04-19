@@ -139,7 +139,7 @@ export async function getUserSnapshot() {
       .maybeSingle(),
     supabase
       .from('entitlements')
-      .select('user_id, plan, youtube_access, trial_ends_at, current_period_end')
+      .select('user_id, plan, youtube_access, source, trial_ends_at, current_period_end')
       .eq('user_id', user.id)
       .maybeSingle()
   ]);
@@ -148,6 +148,7 @@ export async function getUserSnapshot() {
   const entitlements = entitlementResult.data ?? {
     plan: 'free',
     youtube_access: false,
+    source: 'default',
     trial_ends_at: null,
     current_period_end: null
   };

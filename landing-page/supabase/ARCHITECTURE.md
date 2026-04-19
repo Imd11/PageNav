@@ -14,6 +14,8 @@ This folder is the first-pass source of truth for the PageNav membership backend
 - `entitlements`: membership status and YouTube access
 - `extension_installs`: local install identity and trial window
 - `extension_connections`: binds an extension install to a signed-in web user
+- `promo_codes`: hashed promo codes and campaign settings
+- `promo_redemptions`: audit trail for successful promo code grants
 
 ## Recommended runtime flow
 
@@ -24,6 +26,7 @@ This folder is the first-pass source of truth for the PageNav membership backend
 5. User signs in with Google through Supabase.
 6. Stripe or an admin flow updates `entitlements`.
 7. Extension reads the same `entitlements` record and unlocks YouTube when `youtube_access = true`.
+8. Promo code redemption can also update `entitlements` through a server-only RPC.
 
 ## Next backend functions to add
 
@@ -41,3 +44,5 @@ These are not implemented in this pass, but they are the right next server-side 
 ## SQL setup
 
 Run `landing-page/supabase/schema.sql` inside the Supabase SQL Editor for the `pagenav` project.
+
+For existing projects that already ran the base schema, use `landing-page/supabase/promo-codes.sql`.

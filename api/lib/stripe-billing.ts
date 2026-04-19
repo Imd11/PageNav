@@ -12,7 +12,7 @@ type EntitlementRecord = {
   user_id: string;
   plan: 'free' | 'pro';
   youtube_access: boolean;
-  source: 'default' | 'trial' | 'manual' | 'stripe';
+  source: 'default' | 'trial' | 'manual' | 'stripe' | 'promo';
   trial_ends_at: string | null;
   current_period_end: string | null;
   stripe_customer_id: string | null;
@@ -56,7 +56,7 @@ export function getSupabaseUrl(): string {
   return getRequiredEnv('SUPABASE_URL');
 }
 
-function getSupabaseServiceRoleKey(): string {
+export function getSupabaseServiceRoleKey(): string {
   return getRequiredEnv('SUPABASE_SERVICE_ROLE_KEY');
 }
 
