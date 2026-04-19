@@ -25,6 +25,7 @@ type UploadAttempt = {
 type UploadScriptResult = {
   success: boolean;
   error?: string;
+  shouldRetryAsPlainText?: boolean;
   verified?: boolean;
 };
 
@@ -262,89 +263,92 @@ async function openNotebookLmTab(url: string): Promise<number> {
     throw new Error('Unable to open NotebookLM.');
   }
 
-  await waitForTabLoad(tab.id, url);
+  await waitForNotebookLmReady(tab.id, url);
   return tab.id;
 }
 
-async function waitForTabLoad(tabId: number, url: string): Promise<void> {
-  const currentTab = await chrome.tabs.get(tabId);
-  if (currentTab.status === 'complete' && currentTab.url?.startsWith(url)) {
-    return;
+async function waitForNotebookLmReady(tabId: number, url: string): Promise<void> {
+  const deadline = Date.now() + 15000;
+
+  while (Date.now() < deadline) {
+    const currentTab = await chrome.tabs.get(tabId);
+    if (currentTab.url?.startsWith(url)) {
+      try {
+        const executionResults = await chrome.scripting.executeScript({
+          func: () => document.readyState !== 'loading' && !!document.body,
+          target: { tabId },
+        });
+        if (executionResults[0]?.result) {
+          return;
+        }
+      } catch {
+        // The page is still navigating; keep polling until the DOM becomes interactive.
+      }
+    }
+
+    await delay(150);
   }
 
-  await new Promise<void>((resolve, reject) => {
-    const timeoutId = setTimeout(() => {
-      chrome.tabs.onUpdated.removeListener(listener);
-      reject(new Error('NotebookLM tab did not finish loading.'));
-    }, 30000);
-
-    const listener = (
-      updatedTabId: number,
-      changeInfo: chrome.tabs.TabChangeInfo,
-      updatedTab: chrome.tabs.Tab
-    ) => {
-      if (updatedTabId !== tabId) {
-        return;
-      }
-
-      if (changeInfo.status === 'complete' && updatedTab.url?.startsWith(url)) {
-        clearTimeout(timeoutId);
-        chrome.tabs.onUpdated.removeListener(listener);
-        resolve();
-      }
-    };
-
-    chrome.tabs.onUpdated.addListener(listener);
-  });
+  throw new Error('NotebookLM did not become ready in time.');
 }
 
 async function uploadSourceToNotebookLmTab(
   tabId: number,
   source: PreparedPageSource
 ): Promise<void> {
-  const attempts = buildUploadAttempts(source);
-  let lastError = 'NotebookLM upload failed.';
+  const markdownAttempt = buildMarkdownUploadAttempt(source);
+  const markdownResult = await executeUploadAttempt(tabId, markdownAttempt);
+  if (markdownResult?.success) {
+    return;
+  }
 
-  for (const attempt of attempts) {
-    const executionResults = await chrome.scripting.executeScript({
-      args: [attempt],
-      func: uploadPreparedSourceInNotebookPage,
-      target: { tabId },
-    });
-    const result = executionResults[0]?.result as UploadScriptResult | undefined;
-
-    if (result?.success) {
+  if (markdownResult?.shouldRetryAsPlainText) {
+    const plainTextResult = await executeUploadAttempt(tabId, buildPlainTextUploadAttempt(source));
+    if (plainTextResult?.success) {
       return;
     }
 
-    lastError = result?.error || lastError;
+    throw new Error(plainTextResult?.error || markdownResult.error || 'NotebookLM upload failed.');
   }
 
-  throw new Error(lastError);
+  throw new Error(markdownResult?.error || 'NotebookLM upload failed.');
 }
 
-function buildUploadAttempts(source: PreparedPageSource): UploadAttempt[] {
-  const normalizedName = source.fileName.endsWith('.md') ? source.fileName : `${source.fileName}.md`;
-  const plainTextName = normalizedName.replace(/\.md$/i, '.txt');
+async function executeUploadAttempt(
+  tabId: number,
+  attempt: UploadAttempt
+): Promise<UploadScriptResult | undefined> {
+  const executionResults = await chrome.scripting.executeScript({
+    args: [attempt],
+    func: uploadPreparedSourceInNotebookPage,
+    target: { tabId },
+  });
 
-  return [
-    {
-      content: source.markdown,
-      fileName: normalizedName,
-      mimeType: 'text/markdown',
-    },
-    {
-      content: source.textContent || source.markdown,
-      fileName: plainTextName,
-      mimeType: 'text/plain',
-    },
-  ];
+  return executionResults[0]?.result as UploadScriptResult | undefined;
+}
+
+function buildMarkdownUploadAttempt(source: PreparedPageSource): UploadAttempt {
+  const normalizedName = source.fileName.endsWith('.md') ? source.fileName : `${source.fileName}.md`;
+  return {
+    content: source.markdown,
+    fileName: normalizedName,
+    mimeType: 'text/markdown',
+  };
+}
+
+function buildPlainTextUploadAttempt(source: PreparedPageSource): UploadAttempt {
+  const normalizedName = source.fileName.endsWith('.md') ? source.fileName : `${source.fileName}.md`;
+  return {
+    content: source.textContent || source.markdown,
+    fileName: normalizedName.replace(/\.md$/i, '.txt'),
+    mimeType: 'text/plain',
+  };
 }
 
 async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promise<UploadScriptResult> {
-  const delay = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
   const addSourceTerms = [
     'add source',
+    'add sources',
     'source',
     'attach',
     'new source',
@@ -379,6 +383,22 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
     attempt.fileName.toLowerCase(),
     attempt.fileName.replace(/\.[^.]+$/, '').toLowerCase(),
   ].filter(Boolean);
+  const closeTerms = ['close', '关闭', '關閉', 'cerrar', 'schließen'];
+  const uploadFailureTerms = [
+    'upload failed',
+    'failed to upload',
+    'couldn’t upload',
+    "couldn't upload",
+    'not supported',
+    'unsupported',
+    'invalid file',
+    'problem uploading',
+    '上传失败',
+    '无法上传',
+    '不支持',
+    '檔案無法上傳',
+  ];
+  const delay = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
   const collectDeepElements = (root: ParentNode): Element[] => {
     const elements = Array.from(root.querySelectorAll('*'));
@@ -399,6 +419,26 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
       .join(' ')
       .toLowerCase();
 
+  const normalizeText = (value: string | null | undefined): string =>
+    (value || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+
+  const isElementVisible = (element: Element): boolean => {
+    if (!(element instanceof HTMLElement)) {
+      return false;
+    }
+
+    const style = window.getComputedStyle(element);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+      return false;
+    }
+
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  };
+
   const getDialogRoots = (): ParentNode[] => {
     const dialogs = collectDeepElements(document).filter((element) => {
       if (!(element instanceof HTMLElement)) {
@@ -412,13 +452,41 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
       );
     });
 
-    return dialogs.length > 0 ? dialogs : [document];
+    return dialogs.filter(isElementVisible).length > 0
+      ? dialogs.filter(isElementVisible)
+      : dialogs.length > 0
+        ? dialogs
+        : [document];
+  };
+
+  const getTopDialogRoot = (): ParentNode | null => {
+    const dialogs = getDialogRoots().filter((root): root is HTMLElement => root instanceof HTMLElement);
+    return dialogs.length > 0 ? dialogs[dialogs.length - 1] : null;
+  };
+
+  const waitFor = async <T>(
+    readValue: () => T | null,
+    timeoutMs: number,
+    intervalMs = 100
+  ): Promise<T | null> => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const value = readValue();
+      if (value) {
+        return value;
+      }
+      await delay(intervalMs);
+    }
+    return null;
   };
 
   const findUploadInput = (): HTMLInputElement | null => {
     const inputs = collectDeepElements(document).filter(
       (element): element is HTMLInputElement =>
-        element instanceof HTMLInputElement && element.type === 'file' && !element.disabled
+        element instanceof HTMLInputElement &&
+        element.type === 'file' &&
+        !element.disabled &&
+        isElementVisible(element)
     );
 
     return (
@@ -429,12 +497,59 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
     );
   };
 
-  const findClickableByTerms = (terms: string[], preferDialogs = false): HTMLElement | null => {
-    const roots = preferDialogs ? getDialogRoots() : [document, ...getDialogRoots()];
+  const getPageText = (): string => document.body?.innerText?.toLowerCase() || '';
+
+  const getSourceListSnapshot = (): { checkboxCount: number; verificationHits: number } => {
+    const checkboxCount = collectDeepElements(document).filter((element) => {
+      if (!isElementVisible(element)) {
+        return false;
+      }
+      return (
+        (element instanceof HTMLInputElement && element.type === 'checkbox') ||
+        element.getAttribute('role') === 'checkbox'
+      );
+    }).length;
+
+    return {
+      checkboxCount,
+      verificationHits: countVerificationHits(),
+    };
+  };
+
+  const countOccurrences = (haystack: string, needle: string): number => {
+    if (!needle) {
+      return 0;
+    }
+    let count = 0;
+    let index = haystack.indexOf(needle);
+    while (index !== -1) {
+      count += 1;
+      index = haystack.indexOf(needle, index + needle.length);
+    }
+    return count;
+  };
+
+  const findClickableByTerms = (
+    terms: string[],
+    options: {
+      exact?: boolean;
+      preferDialogs?: boolean;
+      root?: ParentNode | null;
+    } = {}
+  ): HTMLElement | null => {
+    const roots = options.root
+      ? [options.root]
+      : options.preferDialogs
+        ? getDialogRoots()
+        : [document, ...getDialogRoots()];
 
     for (const root of roots) {
       const candidates = collectDeepElements(root).filter((element) => {
         if (!(element instanceof HTMLElement)) {
+          return false;
+        }
+
+        if (!isElementVisible(element)) {
           return false;
         }
 
@@ -452,8 +567,11 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
           return false;
         }
 
-        const descriptor = describeElement(element);
-        return terms.some((term) => descriptor.includes(term));
+        const descriptor = normalizeText(describeElement(element));
+        return terms.some((term) => {
+          const normalizedTerm = normalizeText(term);
+          return options.exact ? descriptor === normalizedTerm : descriptor.includes(normalizedTerm);
+        });
       });
 
       if (candidates[0] instanceof HTMLElement) {
@@ -473,33 +591,66 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
     return true;
   };
 
-  const advanceUploadFlow = async (): Promise<HTMLInputElement | null> => {
+  const openAddSourceDialog = async (): Promise<ParentNode | null> => {
+    const existingDialog = getTopDialogRoot();
+    if (existingDialog) {
+      return existingDialog;
+    }
+
+    const addSourceButton =
+      findClickableByTerms(addSourceTerms, { exact: true }) ||
+      findClickableByTerms(addSourceTerms);
+
+    if (!clickElement(addSourceButton)) {
+      return null;
+    }
+
+    return waitFor(getTopDialogRoot, 1800, 100);
+  };
+
+  const openUploadFileInputStructured = async (): Promise<HTMLInputElement | null> => {
+    let input = findUploadInput();
+    if (input) {
+      return input;
+    }
+
+    const dialogRoot = await openAddSourceDialog();
+    if (!dialogRoot) {
+      return null;
+    }
+
+    input = findUploadInput();
+    if (input) {
+      return input;
+    }
+
+    const uploadFileButton =
+      findClickableByTerms(uploadFileTerms, { exact: true, root: dialogRoot }) ||
+      findClickableByTerms(uploadFileTerms, { root: dialogRoot });
+
+    if (!clickElement(uploadFileButton)) {
+      return null;
+    }
+
+    return waitFor(findUploadInput, 2200, 100);
+  };
+
+  const advanceLegacyUploadFlow = async (): Promise<HTMLInputElement | null> => {
     let input = findUploadInput();
     if (input) {
       return input;
     }
 
     clickElement(findClickableByTerms(addSourceTerms));
-    await delay(500);
-
-    input = findUploadInput();
+    input = await waitFor(findUploadInput, 1200);
     if (input) {
       return input;
     }
 
-    clickElement(findClickableByTerms(uploadFileTerms, true) || findClickableByTerms(uploadFileTerms));
-    await delay(700);
-
-    input = findUploadInput();
-    if (input) {
-      return input;
-    }
-
-    clickElement(findClickableByTerms(addSourceTerms));
-    await delay(400);
-    clickElement(findClickableByTerms(uploadFileTerms, true) || findClickableByTerms(uploadFileTerms));
-    await delay(700);
-    return findUploadInput();
+    clickElement(
+      findClickableByTerms(uploadFileTerms, { preferDialogs: true }) || findClickableByTerms(uploadFileTerms)
+    );
+    return waitFor(findUploadInput, 1500);
   };
 
   const assignFile = (input: HTMLInputElement) => {
@@ -514,46 +665,129 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
     input.dispatchEvent(new Event('change', { bubbles: true }));
   };
 
-  const findVerificationHit = (): boolean => {
-    const pageText = document.body?.innerText?.toLowerCase() || '';
-    return verificationTerms.some((term) => term && pageText.includes(term));
+  const countVerificationHits = (): number => {
+    const pageText = getPageText();
+    return verificationTerms.reduce((count, term) => count + countOccurrences(pageText, term), 0);
+  };
+
+  const getUploadFailureMessage = (): string | null => {
+    const pageText = getPageText();
+    const term = uploadFailureTerms.find((candidate) => pageText.includes(candidate));
+    if (!term) {
+      return null;
+    }
+    return `NotebookLM rejected the uploaded source (${attempt.fileName}).`;
   };
 
   const closeUploadModalIfOpen = (): void => {
-    const closeTerms = ['close', '关闭', '關閉', 'cerrar', 'schließen'];
-    clickElement(findClickableByTerms(closeTerms, true));
+    clickElement(findClickableByTerms(closeTerms, { preferDialogs: true }));
   };
 
-  for (let attemptIndex = 0; attemptIndex < 8; attemptIndex += 1) {
-    let input = await advanceUploadFlow();
+  const waitForUploadOutcome = async (
+    baselineSnapshot: { checkboxCount: number; verificationHits: number },
+    timeoutMs: number
+  ): Promise<UploadScriptResult> =>
+    new Promise((resolve) => {
+      let settled = false;
+      let intervalId = 0;
+      let timeoutId = 0;
+      let observer: MutationObserver | null = null;
+
+      const finish = (result: UploadScriptResult) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        if (observer) {
+          observer.disconnect();
+        }
+        if (intervalId) {
+          window.clearInterval(intervalId);
+        }
+        if (timeoutId) {
+          window.clearTimeout(timeoutId);
+        }
+        resolve(result);
+      };
+
+      const evaluate = () => {
+        const failureMessage = getUploadFailureMessage();
+        if (failureMessage) {
+          finish({
+            error: failureMessage,
+            shouldRetryAsPlainText: attempt.mimeType === 'text/markdown',
+            success: false,
+            verified: false,
+          });
+          return;
+        }
+
+        const currentSnapshot = getSourceListSnapshot();
+        if (
+          currentSnapshot.verificationHits > baselineSnapshot.verificationHits ||
+          currentSnapshot.checkboxCount > baselineSnapshot.checkboxCount
+        ) {
+          finish({ success: true, verified: true });
+        }
+      };
+
+      observer = new MutationObserver(evaluate);
+      observer.observe(document.body, {
+        characterData: true,
+        childList: true,
+        subtree: true,
+      });
+
+      intervalId = window.setInterval(evaluate, 200);
+      timeoutId = window.setTimeout(() => {
+        finish({
+          error: `NotebookLM did not confirm the uploaded source (${attempt.fileName}).`,
+          success: false,
+          verified: false,
+        });
+      }, timeoutMs);
+
+      evaluate();
+    });
+
+  const attemptUpload = async (
+    resolver: () => Promise<HTMLInputElement | null>,
+    timeoutMs: number
+  ): Promise<UploadScriptResult> => {
+    const input = await resolver();
     if (!input) {
-      await delay(500);
-      input = await advanceUploadFlow();
+      return {
+        success: false,
+        error: 'NotebookLM upload input was not found.',
+      };
     }
 
-    if (!input) {
-      continue;
-    }
-
+    const baselineSnapshot = getSourceListSnapshot();
     assignFile(input);
+    return waitForUploadOutcome(baselineSnapshot, timeoutMs);
+  };
 
-    for (let poll = 0; poll < 25; poll += 1) {
-      if (findVerificationHit()) {
-        return { success: true, verified: true };
-      }
-      await delay(800);
-    }
+  const structuredResult = await attemptUpload(openUploadFileInputStructured, 9000);
+  if (structuredResult.success || structuredResult.shouldRetryAsPlainText) {
+    return structuredResult;
+  }
 
-    closeUploadModalIfOpen();
+  closeUploadModalIfOpen();
+  const legacyResult = await attemptUpload(advanceLegacyUploadFlow, 9000);
+  if (legacyResult.success || legacyResult.shouldRetryAsPlainText) {
+    return legacyResult;
+  }
+
+  if (structuredResult.error && legacyResult.error && structuredResult.error !== legacyResult.error) {
     return {
       success: false,
-      error: `NotebookLM did not confirm the uploaded source (${attempt.fileName}).`,
-      verified: false,
+      error: `${structuredResult.error} ${legacyResult.error}`,
     };
   }
 
-  return {
-    success: false,
-    error: 'NotebookLM upload input was not found.',
-  };
+  return legacyResult.error ? legacyResult : structuredResult;
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

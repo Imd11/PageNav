@@ -337,29 +337,12 @@ export class UIShell {
         letter-spacing: 0.02em;
       }
 
-      .${PREFIX}-panel-notebooklm {
-        width: auto;
-        min-width: 116px;
-        padding: 0 12px;
-        gap: 6px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        color: var(--${PREFIX}-title);
-      }
-
-      .${PREFIX}-panel-notebooklm-label {
-        max-width: 86px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
       .${PREFIX}-panel-notebooklm svg {
-        width: 17px;
-        height: 17px;
+        width: 16px;
+        height: 16px;
         flex: 0 0 auto;
+        stroke: none;
+        fill: currentColor;
       }
 
       .${PREFIX}-language-menu.hidden {
@@ -1361,10 +1344,8 @@ export class UIShell {
 
   private getNotebookLmIconMarkup(): string {
     return `
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M4.15 10.35c0-3 2.43-5.43 5.42-5.43 1.76 0 3.32.82 4.31 2.11"></path>
-        <path d="M3.95 14.52c1.48-1.98 3.39-2.97 5.72-2.97 2.3 0 4.19.96 5.66 2.88"></path>
-        <path d="M12.95 5.62h2.95v2.95"></path>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11.999 3.14C5.372 3.14 0 8.588 0 15.312v5.828h2.212v-.58c0-2.728 2.178-4.938 4.866-4.938 2.688 0 4.866 2.21 4.866 4.937v.581h2.212v-.58c0-3.967-3.17-7.18-7.078-7.18a6.966 6.966 0 00-4.086 1.318C4.2 12.262 6.687 10.59 9.56 10.59c4.057 0 7.347 3.338 7.347 7.453v3.097h2.212v-3.097c0-5.355-4.28-9.698-9.56-9.698a9.438 9.438 0 00-6.217 2.332C4.984 7.528 8.244 5.383 12 5.383c5.406 0 9.788 4.446 9.788 9.93v5.827H24v-5.828C23.999 8.588 18.627 3.14 11.999 3.14z"></path>
       </svg>
     `;
   }
@@ -1474,7 +1455,6 @@ export class UIShell {
           label
         )}" title="${this.escapeAttr(label)}">
           ${this.getNotebookLmIconMarkup()}
-          <span class="${PREFIX}-panel-notebooklm-label">NotebookLM</span>
         </button>
         <div class="${PREFIX}-notebooklm-menu${isExpanded ? '' : ' hidden'}" role="menu">
           ${this.getNotebookLmMenuMarkup()}
