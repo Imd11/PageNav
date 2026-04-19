@@ -968,9 +968,19 @@ export class PageNavRuntime {
     }
 
     this.isSendingToNotebookLm = true;
+    this.notebookLmListError = null;
     this.ui.setNotebookLmMenuState({
+      error: null,
       sending: true,
     });
+    this.ui.closeNotebookLmMenu();
+    this.ui.showToast(
+      getMessage(
+        'contentNotebookLmSending',
+        undefined,
+        'Sending to NotebookLM...'
+      )
+    );
 
     try {
       const source = await this.preparePageSource();
@@ -1004,12 +1014,11 @@ export class PageNavRuntime {
         throw new Error(response?.error || 'Failed to send this page to NotebookLM.');
       }
 
-      this.ui.closeNotebookLmMenu();
       this.ui.showToast(
         getMessage(
           'contentNotebookLmSuccess',
           undefined,
-          'Sent to NotebookLM.'
+          'Added to NotebookLM.'
         )
       );
     } catch (error) {

@@ -6,9 +6,12 @@ import type {
 
 const NOTEBOOKLM_ORIGIN = 'https://notebooklm.google.com';
 const NOTEBOOKLM_BATCH_URL = `${NOTEBOOKLM_ORIGIN}/_/LabsTailwindUi/data/batchexecute`;
+const NOTEBOOKLM_UPLOAD_URL = `${NOTEBOOKLM_ORIGIN}/upload/_/`;
 
 const LIST_NOTEBOOKS_RPC_ID = 'wXbhsf';
 const CREATE_NOTEBOOK_RPC_ID = 'CCqFvf';
+const REGISTER_UPLOAD_SOURCE_RPC_ID = 'o4cbdc';
+const POLL_NOTEBOOK_SOURCES_RPC_ID = 'rLM1Ne';
 
 interface NotebookLmContext {
   actionToken: string;
@@ -44,9 +47,25 @@ export async function sendPreparedSourceToNotebookLm(
       ? target.notebookId
       : await createNotebookLmNotebook(context, target.notebookTitle?.trim() || source.title);
   const notebookUrl = buildNotebookLmNotebookUrl(notebookId, context.authUser);
-  const tabId = await openNotebookLmTab(notebookUrl);
+  const tabPromise = openNotebookLmTab(notebookUrl);
+  let apiError: Error | null = null;
 
-  await uploadSourceToNotebookLmTab(tabId, source);
+  try {
+    await uploadSourceToNotebookLmApi(context, notebookId, source);
+  } catch (error) {
+    apiError = error instanceof Error ? error : new Error(String(error));
+    const tabId = await tabPromise;
+    try {
+      await uploadSourceToNotebookLmTab(tabId, source);
+    } catch (fallbackError) {
+      const fallbackMessage =
+        fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
+      const apiMessage = apiError.message;
+      throw new Error(`NotebookLM upload failed. API path: ${apiMessage}. UI fallback: ${fallbackMessage}`);
+    }
+  }
+
+  const tabId = await tabPromise;
   await chrome.tabs.update(tabId, { active: true });
 
   return {
@@ -82,7 +101,7 @@ async function getNotebookLmContext(): Promise<NotebookLmContext> {
 
   return {
     actionToken,
-    authUser: null,
+    authUser: '0',
     buildToken,
   };
 }
@@ -314,6 +333,230 @@ async function uploadSourceToNotebookLmTab(
   throw new Error(markdownResult?.error || 'NotebookLM upload failed.');
 }
 
+async function uploadSourceToNotebookLmApi(
+  context: NotebookLmContext,
+  notebookId: string,
+  source: PreparedPageSource
+): Promise<void> {
+  const attempts = [buildPlainTextUploadAttempt(source), buildMarkdownUploadAttempt(source)];
+  const errors: string[] = [];
+
+  for (const attempt of attempts) {
+    try {
+      await uploadSourceAttemptToNotebookLmApi(context, notebookId, attempt);
+      return;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      errors.push(`${attempt.fileName}: ${message}`);
+    }
+  }
+
+  throw new Error(errors.join(' | ') || 'NotebookLM API upload failed.');
+}
+
+async function uploadSourceAttemptToNotebookLmApi(
+  context: NotebookLmContext,
+  notebookId: string,
+  attempt: UploadAttempt
+): Promise<void> {
+  const sourceId = await registerNotebookLmUploadSource(context, notebookId, attempt.fileName);
+  const uploadUrl = await startNotebookLmResumableUpload(context, notebookId, sourceId, attempt);
+
+  await finalizeNotebookLmResumableUpload(context, uploadUrl, attempt);
+  await waitForNotebookLmSourceReady(context, notebookId, sourceId, attempt.fileName);
+}
+
+async function registerNotebookLmUploadSource(
+  context: NotebookLmContext,
+  notebookId: string,
+  fileName: string
+): Promise<string> {
+  const text = await postNotebookLmBatchExecute({
+    context,
+    payload: [[[fileName]], notebookId, [2], [1, null, null, null, null, null, null, null, null, null, [1]]],
+    rpcId: REGISTER_UPLOAD_SOURCE_RPC_ID,
+    sourcePath: buildNotebookLmSourcePath(notebookId),
+  });
+  const outerPayload = parseBatchExecuteEnvelope(text);
+  const innerJson = outerPayload?.[0]?.[2];
+  const rawPayload = safeJsonParse<unknown>(innerJson);
+  const record = findNotebookLmSourceRecord(rawPayload, fileName);
+
+  if (!record) {
+    throw new Error('NotebookLM did not register an upload source.');
+  }
+
+  return record.id;
+}
+
+async function startNotebookLmResumableUpload(
+  context: NotebookLmContext,
+  notebookId: string,
+  sourceId: string,
+  attempt: UploadAttempt
+): Promise<string> {
+  const authUser = getNotebookLmAuthUser(context);
+  const contentLength = new TextEncoder().encode(attempt.content).byteLength;
+  const response = await fetch(`${NOTEBOOKLM_UPLOAD_URL}?authuser=${encodeURIComponent(authUser)}`, {
+    body: JSON.stringify({
+      PROJECT_ID: notebookId,
+      SOURCE_ID: sourceId,
+      SOURCE_NAME: attempt.fileName,
+    }),
+    credentials: 'include',
+    headers: new Headers({
+      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+      'x-goog-authuser': authUser,
+      'x-goog-upload-command': 'start',
+      'x-goog-upload-header-content-length': String(contentLength),
+      'x-goog-upload-protocol': 'resumable',
+    }),
+    method: 'POST',
+  });
+
+  if (!response.ok) {
+    throw new Error(`NotebookLM upload init failed (${response.status} ${response.statusText}).`);
+  }
+
+  const uploadUrl =
+    response.headers.get('x-goog-upload-url') || response.headers.get('x-goog-upload-control-url');
+
+  if (!uploadUrl) {
+    throw new Error('NotebookLM did not return a resumable upload url.');
+  }
+
+  return uploadUrl;
+}
+
+async function finalizeNotebookLmResumableUpload(
+  context: NotebookLmContext,
+  uploadUrl: string,
+  attempt: UploadAttempt
+): Promise<void> {
+  const authUser = getNotebookLmAuthUser(context);
+  const response = await fetch(uploadUrl, {
+    body: attempt.content,
+    credentials: 'include',
+    headers: new Headers({
+      'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8',
+      'x-goog-authuser': authUser,
+      'x-goog-upload-command': 'upload, finalize',
+      'x-goog-upload-offset': '0',
+    }),
+    method: 'POST',
+  });
+
+  if (!response.ok) {
+    throw new Error(`NotebookLM upload finalize failed (${response.status} ${response.statusText}).`);
+  }
+
+  const uploadStatus = response.headers.get('x-goog-upload-status');
+  if (uploadStatus && uploadStatus !== 'final') {
+    throw new Error(`NotebookLM upload did not finalize (status: ${uploadStatus}).`);
+  }
+}
+
+async function waitForNotebookLmSourceReady(
+  context: NotebookLmContext,
+  notebookId: string,
+  sourceId: string,
+  fileName: string
+): Promise<void> {
+  const deadline = Date.now() + 30000;
+
+  while (Date.now() < deadline) {
+    const text = await postNotebookLmBatchExecute({
+      context,
+      payload: [notebookId, null, [2], null, 1],
+      rpcId: POLL_NOTEBOOK_SOURCES_RPC_ID,
+      sourcePath: buildNotebookLmSourcePath(notebookId),
+    });
+    const outerPayload = parseBatchExecuteEnvelope(text);
+    const innerJson = outerPayload?.[0]?.[2];
+    const rawPayload = safeJsonParse<unknown>(innerJson);
+    const record = findNotebookLmSourceRecord(rawPayload, fileName, sourceId);
+
+    if (record?.statusCode === 2) {
+      return;
+    }
+
+    await delay(800);
+  }
+
+  throw new Error('NotebookLM source processing timed out.');
+}
+
+type NotebookLmSourceRecord = {
+  id: string;
+  fileName: string;
+  statusCode: number | null;
+};
+
+function findNotebookLmSourceRecord(
+  payload: unknown,
+  fileName: string,
+  sourceId?: string
+): NotebookLmSourceRecord | null {
+  if (!Array.isArray(payload)) {
+    return null;
+  }
+
+  for (const item of payload) {
+    const directRecord = parseNotebookLmSourceRecord(item);
+    if (
+      directRecord &&
+      directRecord.fileName === fileName &&
+      (!sourceId || directRecord.id === sourceId)
+    ) {
+      return directRecord;
+    }
+
+    const nestedRecord = findNotebookLmSourceRecord(item, fileName, sourceId);
+    if (nestedRecord) {
+      return nestedRecord;
+    }
+  }
+
+  return null;
+}
+
+function parseNotebookLmSourceRecord(value: unknown): NotebookLmSourceRecord | null {
+  if (!Array.isArray(value) || value.length < 3) {
+    return null;
+  }
+
+  const sourceIdContainer = value[0];
+  const rawFileName = value[1];
+
+  if (
+    !Array.isArray(sourceIdContainer) ||
+    typeof sourceIdContainer[0] !== 'string' ||
+    typeof rawFileName !== 'string'
+  ) {
+    return null;
+  }
+
+  const statusCandidate = value[3];
+  const statusCode =
+    Array.isArray(statusCandidate) && typeof statusCandidate[1] === 'number'
+      ? statusCandidate[1]
+      : null;
+
+  return {
+    fileName: rawFileName,
+    id: sourceIdContainer[0],
+    statusCode,
+  };
+}
+
+function getNotebookLmAuthUser(context: NotebookLmContext): string {
+  return context.authUser?.trim() || '0';
+}
+
+function buildNotebookLmSourcePath(notebookId: string): string {
+  return `/notebook/${notebookId}`;
+}
+
 async function executeUploadAttempt(
   tabId: number,
   attempt: UploadAttempt
@@ -346,7 +589,8 @@ function buildPlainTextUploadAttempt(source: PreparedPageSource): UploadAttempt 
 }
 
 async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promise<UploadScriptResult> {
-  const addSourceTerms = [
+  try {
+    const addSourceTerms = [
     'add source',
     'add sources',
     'source',
@@ -480,13 +724,10 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
     return null;
   };
 
-  const findUploadInput = (): HTMLInputElement | null => {
-    const inputs = collectDeepElements(document).filter(
+  const findUploadInput = (root: ParentNode = document): HTMLInputElement | null => {
+    const inputs = collectDeepElements(root).filter(
       (element): element is HTMLInputElement =>
-        element instanceof HTMLInputElement &&
-        element.type === 'file' &&
-        !element.disabled &&
-        isElementVisible(element)
+        element instanceof HTMLInputElement && element.type === 'file' && !element.disabled
     );
 
     return (
@@ -529,6 +770,52 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
     return count;
   };
 
+  const getClickableTarget = (element: Element, boundaryRoot: ParentNode): HTMLElement | null => {
+    let current: HTMLElement | null = element instanceof HTMLElement ? element : null;
+    const stopAt = boundaryRoot instanceof HTMLElement ? boundaryRoot.parentElement : null;
+
+    while (current && current !== stopAt) {
+      if (!isElementVisible(current)) {
+        current = current.parentElement;
+        continue;
+      }
+
+      if (current.hasAttribute('disabled') || current.getAttribute('aria-disabled') === 'true') {
+        current = current.parentElement;
+        continue;
+      }
+
+      const role = normalizeText(current.getAttribute('role'));
+      const tabIndex = current.getAttribute('tabindex');
+      const hasClickHandler =
+        typeof (current as HTMLElement & { onclick?: unknown }).onclick === 'function' ||
+        current.hasAttribute('jsaction') ||
+        current.hasAttribute('data-action') ||
+        current.hasAttribute('ng-click');
+      const isSemanticallyInteractive =
+        current instanceof HTMLButtonElement ||
+        current instanceof HTMLAnchorElement ||
+        current instanceof HTMLLabelElement ||
+        role === 'button' ||
+        role === 'menuitem' ||
+        role === 'option' ||
+        role === 'link' ||
+        role === 'tab' ||
+        tabIndex === '0' ||
+        tabIndex === '-1' ||
+        hasClickHandler ||
+        window.getComputedStyle(current).cursor === 'pointer';
+
+      if (isSemanticallyInteractive) {
+        return current;
+      }
+
+      current = current.parentElement;
+    }
+
+    return null;
+  };
+
   const findClickableByTerms = (
     terms: string[],
     options: {
@@ -557,39 +844,55 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
           return false;
         }
 
+        const descriptor = normalizeText(describeElement(element));
         if (
-          !(
-            element instanceof HTMLButtonElement ||
-            element.getAttribute('role') === 'button' ||
-            element.tagName === 'LABEL'
-          )
+          !terms.some((term) => {
+            const normalizedTerm = normalizeText(term);
+            return options.exact ? descriptor === normalizedTerm : descriptor.includes(normalizedTerm);
+          })
         ) {
           return false;
         }
 
-        const descriptor = normalizeText(describeElement(element));
-        return terms.some((term) => {
-          const normalizedTerm = normalizeText(term);
-          return options.exact ? descriptor === normalizedTerm : descriptor.includes(normalizedTerm);
-        });
+        return !!getClickableTarget(element, root);
       });
 
-      if (candidates[0] instanceof HTMLElement) {
-        return candidates[0];
+      for (const candidate of candidates) {
+        const clickableTarget = getClickableTarget(candidate, root);
+        if (clickableTarget) {
+          return clickableTarget;
+        }
       }
     }
 
     return null;
   };
 
-  const clickElement = (element: HTMLElement | null): boolean => {
-    if (!element) {
-      return false;
-    }
+    const clickElement = (element: HTMLElement | null): boolean => {
+      if (!element) {
+        return false;
+      }
 
-    element.click();
-    return true;
-  };
+      const rect = element.getBoundingClientRect();
+      const clientX = rect.left + Math.max(1, Math.min(rect.width - 1, rect.width / 2 || 1));
+      const clientY = rect.top + Math.max(1, Math.min(rect.height - 1, rect.height / 2 || 1));
+      const eventInit: MouseEventInit = {
+        bubbles: true,
+        cancelable: true,
+        clientX,
+        clientY,
+        composed: true,
+        view: window,
+      };
+
+      element.focus?.();
+      element.dispatchEvent(new PointerEvent('pointerdown', eventInit));
+      element.dispatchEvent(new MouseEvent('mousedown', eventInit));
+      element.dispatchEvent(new PointerEvent('pointerup', eventInit));
+      element.dispatchEvent(new MouseEvent('mouseup', eventInit));
+      element.dispatchEvent(new MouseEvent('click', eventInit));
+      return true;
+    };
 
   const openAddSourceDialog = async (): Promise<ParentNode | null> => {
     const existingDialog = getTopDialogRoot();
@@ -619,7 +922,7 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
       return null;
     }
 
-    input = findUploadInput();
+    input = findUploadInput(dialogRoot);
     if (input) {
       return input;
     }
@@ -632,7 +935,7 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
       return null;
     }
 
-    return waitFor(findUploadInput, 2200, 100);
+    return waitFor(() => findUploadInput(dialogRoot), 2200, 100);
   };
 
   const advanceLegacyUploadFlow = async (): Promise<HTMLInputElement | null> => {
@@ -767,25 +1070,32 @@ async function uploadPreparedSourceInNotebookPage(attempt: UploadAttempt): Promi
     return waitForUploadOutcome(baselineSnapshot, timeoutMs);
   };
 
-  const structuredResult = await attemptUpload(openUploadFileInputStructured, 9000);
-  if (structuredResult.success || structuredResult.shouldRetryAsPlainText) {
-    return structuredResult;
-  }
+    const structuredResult = await attemptUpload(openUploadFileInputStructured, 9000);
+    if (structuredResult.success || structuredResult.shouldRetryAsPlainText) {
+      return structuredResult;
+    }
 
-  closeUploadModalIfOpen();
-  const legacyResult = await attemptUpload(advanceLegacyUploadFlow, 9000);
-  if (legacyResult.success || legacyResult.shouldRetryAsPlainText) {
-    return legacyResult;
-  }
+    closeUploadModalIfOpen();
+    const legacyResult = await attemptUpload(advanceLegacyUploadFlow, 9000);
+    if (legacyResult.success || legacyResult.shouldRetryAsPlainText) {
+      return legacyResult;
+    }
 
-  if (structuredResult.error && legacyResult.error && structuredResult.error !== legacyResult.error) {
+    if (structuredResult.error && legacyResult.error && structuredResult.error !== legacyResult.error) {
+      return {
+        success: false,
+        error: `${structuredResult.error} ${legacyResult.error}`,
+      };
+    }
+
+    return legacyResult.error ? legacyResult : structuredResult;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     return {
       success: false,
-      error: `${structuredResult.error} ${legacyResult.error}`,
+      error: `NotebookLM upload automation crashed: ${message}`,
     };
   }
-
-  return legacyResult.error ? legacyResult : structuredResult;
 }
 
 function delay(ms: number): Promise<void> {
