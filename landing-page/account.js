@@ -273,7 +273,6 @@ async function handleRedeemSubmit(event) {
 
     redeemInput.value = '';
     setRedeemFeedback('success', result.message);
-    showNotice('success', result.message);
     const snapshot = await refreshAccountPage();
     accountSnapshot = snapshot;
   } catch (error) {
