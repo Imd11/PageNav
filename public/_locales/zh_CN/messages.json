@@ -3,7 +3,7 @@
     "message": "PageNav"
   },
   "extensionDescription": {
-    "message": "为长内容网页添加悬浮目录，帮助你快速预览页面结构并跳转到对应章节。"
+    "message": "把长网页内容整理成清晰可用的结构，用于阅读、导航和 NotebookLM。"
   },
   "commandToggleOutlineDescription": {
     "message": "切换当前页面的 PageNav 目录面板"
@@ -253,6 +253,63 @@
   },
   "contentDownloadUnavailable": {
     "message": "当前页面没有可导出的正文内容。"
+  },
+  "contentShareButton": {
+    "message": "分享当前页面"
+  },
+  "contentSendToNotebookLm": {
+    "message": "发送到 NotebookLM"
+  },
+  "contentSendToChatGpt": {
+    "message": "发送到 ChatGPT"
+  },
+  "contentSendToGemini": {
+    "message": "发送到 Gemini"
+  },
+  "contentShareNotebookLmMeta": {
+    "message": "可以新建笔记本，或发送到已有笔记本。"
+  },
+  "contentShareChatGptMeta": {
+    "message": "打开 ChatGPT，并把当前页面作为文件附加进去。"
+  },
+  "contentShareGeminiMeta": {
+    "message": "打开 Gemini，并把当前页面作为文件附加进去。"
+  },
+  "contentNotebookLmLoading": {
+    "message": "正在加载 NotebookLM 笔记本..."
+  },
+  "contentNotebookLmBack": {
+    "message": "返回"
+  },
+  "contentNotebookLmSearch": {
+    "message": "搜索笔记本..."
+  },
+  "contentNotebookLmCreate": {
+    "message": "新建笔记本"
+  },
+  "contentNotebookLmChoose": {
+    "message": "选择已有笔记本"
+  },
+  "contentNotebookLmEmpty": {
+    "message": "没有找到笔记本。"
+  },
+  "contentNotebookLmSending": {
+    "message": "正在发送到 NotebookLM..."
+  },
+  "contentNotebookLmSuccess": {
+    "message": "已添加到 NotebookLM。"
+  },
+  "contentChatGptSending": {
+    "message": "正在发送到 ChatGPT..."
+  },
+  "contentChatGptSuccess": {
+    "message": "已附加到 ChatGPT。"
+  },
+  "contentGeminiSending": {
+    "message": "正在发送到 Gemini..."
+  },
+  "contentGeminiSuccess": {
+    "message": "已附加到 Gemini。"
   },
   "changelogPageTitle": {
     "message": "版本历史 — PageNav"

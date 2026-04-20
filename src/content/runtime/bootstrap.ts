@@ -1,4 +1,5 @@
 import type {
+  HostedChatTarget,
   NotebookLmNotebookSummary,
   NotebookLmTarget,
   PageNavSettings,
@@ -267,7 +268,7 @@ export class PageNavRuntime {
   private loadHandler: (() => void) | null = null;
   private visibilityHandler: (() => void) | null = null;
   private isDownloading = false;
-  private isSendingToNotebookLm = false;
+  private isSendingToShareTarget = false;
   private currentMode: PageNavContentMode = 'outline';
   private currentItems: OutlineItem[] = [];
   private lastRenderedOutlineSignature: string | null = null;
@@ -432,8 +433,14 @@ export class PageNavRuntime {
     this.ui.setDownloadClickHandler(() => {
       void this.downloadCurrentPageAsMarkdown();
     });
-    this.ui.setNotebookLmButtonClickHandler(() => {
-      void this.openNotebookLmMenu();
+    this.ui.setShareButtonClickHandler(() => {
+      void this.openShareMenu();
+    });
+    this.ui.setShareChatGptHandler(() => {
+      void this.sendCurrentPageToHostedChat('chatgpt');
+    });
+    this.ui.setShareGeminiHandler(() => {
+      void this.sendCurrentPageToHostedChat('gemini');
     });
     this.ui.setNotebookLmCreateHandler(() => {
       void this.sendCurrentPageToNotebookLm({ mode: 'create' });
@@ -878,13 +885,13 @@ export class PageNavRuntime {
     }
   }
 
-  private async openNotebookLmMenu(): Promise<void> {
-    this.ui.setNotebookLmMenuState({
+  private async openShareMenu(): Promise<void> {
+    this.ui.setShareMenuState({
       error: this.notebookLmListError,
       loading: this.isNotebookLmListLoading,
       notebooks: this.notebookLmNotebooks,
       open: true,
-      sending: this.isSendingToNotebookLm,
+      sending: this.isSendingToShareTarget,
       view: 'root',
     });
 
@@ -893,12 +900,12 @@ export class PageNavRuntime {
   }
 
   private async showNotebookLmNotebookList(): Promise<void> {
-    this.ui.setNotebookLmMenuState({
+    this.ui.setShareMenuState({
       error: this.notebookLmListError,
       loading: this.isNotebookLmListLoading,
       notebooks: this.notebookLmNotebooks,
       open: true,
-      sending: this.isSendingToNotebookLm,
+      sending: this.isSendingToShareTarget,
       view: 'choose',
     });
 
@@ -911,7 +918,7 @@ export class PageNavRuntime {
     }
 
     if (!force && this.hasLoadedNotebookLmList) {
-      this.ui.setNotebookLmMenuState({
+      this.ui.setShareMenuState({
         error: this.notebookLmListError,
         loading: false,
         notebooks: this.notebookLmNotebooks,
@@ -921,7 +928,7 @@ export class PageNavRuntime {
 
     this.isNotebookLmListLoading = true;
     this.notebookLmListError = null;
-    this.ui.setNotebookLmMenuState({
+    this.ui.setShareMenuState({
       error: null,
       loading: true,
       notebooks: this.notebookLmNotebooks,
@@ -943,7 +950,7 @@ export class PageNavRuntime {
       this.notebookLmNotebooks = response.data?.notebooks || [];
       this.hasLoadedNotebookLmList = true;
       this.notebookLmListError = null;
-      this.ui.setNotebookLmMenuState({
+      this.ui.setShareMenuState({
         error: null,
         loading: false,
         notebooks: this.notebookLmNotebooks,
@@ -952,7 +959,7 @@ export class PageNavRuntime {
       logger.error('Failed to load NotebookLM notebooks:', error);
       this.notebookLmListError =
         error instanceof Error ? error.message : 'Failed to load NotebookLM notebooks.';
-      this.ui.setNotebookLmMenuState({
+      this.ui.setShareMenuState({
         error: this.notebookLmListError,
         loading: false,
         notebooks: [],
@@ -963,17 +970,17 @@ export class PageNavRuntime {
   }
 
   private async sendCurrentPageToNotebookLm(target: NotebookLmTarget): Promise<void> {
-    if (this.isSendingToNotebookLm) {
+    if (this.isSendingToShareTarget) {
       return;
     }
 
-    this.isSendingToNotebookLm = true;
+    this.isSendingToShareTarget = true;
     this.notebookLmListError = null;
-    this.ui.setNotebookLmMenuState({
+    this.ui.setShareMenuState({
       error: null,
       sending: true,
     });
-    this.ui.closeNotebookLmMenu();
+    this.ui.closeShareMenu();
     this.ui.showToast(
       getMessage(
         'contentNotebookLmSending',
@@ -1026,13 +1033,79 @@ export class PageNavRuntime {
       const message =
         error instanceof Error ? error.message : 'Failed to send this page to NotebookLM.';
       this.notebookLmListError = message;
-      this.ui.setNotebookLmMenuState({
+      this.ui.setShareMenuState({
         error: message,
       });
       this.ui.showToast(message);
     } finally {
-      this.isSendingToNotebookLm = false;
-      this.ui.setNotebookLmMenuState({
+      this.isSendingToShareTarget = false;
+      this.ui.setShareMenuState({
+        sending: false,
+      });
+    }
+  }
+
+  private async sendCurrentPageToHostedChat(target: HostedChatTarget): Promise<void> {
+    if (this.isSendingToShareTarget) {
+      return;
+    }
+
+    this.isSendingToShareTarget = true;
+    this.ui.setShareMenuState({
+      sending: true,
+    });
+    this.ui.closeShareMenu();
+
+    const sendingMessage =
+      target === 'chatgpt'
+        ? getMessage('contentChatGptSending', undefined, 'Sending to ChatGPT...')
+        : getMessage('contentGeminiSending', undefined, 'Sending to Gemini...');
+    const successMessage =
+      target === 'chatgpt'
+        ? getMessage('contentChatGptSuccess', undefined, 'Attached in ChatGPT.')
+        : getMessage('contentGeminiSuccess', undefined, 'Attached in Gemini.');
+
+    this.ui.showToast(sendingMessage);
+
+    try {
+      const source = await this.preparePageSource();
+      if (!source) {
+        throw new Error(
+          getMessage(
+            'contentDownloadUnavailable',
+            undefined,
+            'No readable content found on this page.'
+          )
+        );
+      }
+
+      const response = await safeRuntimeSendMessage<{ success?: boolean; error?: string }>({
+        type: 'SEND_TO_HOSTED_CHAT',
+        payload: {
+          target,
+          source,
+        },
+      });
+
+      if (!response?.success) {
+        throw new Error(
+          response?.error ||
+            (target === 'chatgpt'
+              ? 'Failed to send this page to ChatGPT.'
+              : 'Failed to send this page to Gemini.')
+        );
+      }
+
+      this.ui.showToast(successMessage);
+    } catch (error) {
+      const label = target === 'chatgpt' ? 'ChatGPT' : 'Gemini';
+      logger.error(`Failed to send page to ${label}:`, error);
+      const message =
+        error instanceof Error ? error.message : `Failed to send this page to ${label}.`;
+      this.ui.showToast(message);
+    } finally {
+      this.isSendingToShareTarget = false;
+      this.ui.setShareMenuState({
         sending: false,
       });
     }

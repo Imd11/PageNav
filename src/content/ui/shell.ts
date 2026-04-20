@@ -13,7 +13,7 @@ type TranscriptLanguageOption = {
   shortLabel: string;
 };
 
-type NotebookLmMenuView = 'root' | 'choose';
+type ShareMenuView = 'root' | 'notebooklm' | 'choose';
 
 /**
  * UI Shell - Shadow DOM 容器管理
@@ -30,7 +30,9 @@ export class UIShell {
   private onToggle?: (expanded: boolean) => void;
   private outlineClickHandler?: (anchorId: string) => void;
   private downloadClickHandler?: () => void;
-  private notebookLmButtonClickHandler?: () => void;
+  private shareButtonClickHandler?: () => void;
+  private shareChatGptHandler?: () => void;
+  private shareGeminiHandler?: () => void;
   private notebookLmCreateHandler?: () => void;
   private notebookLmChooseHandler?: () => void;
   private notebookLmNotebookSelectHandler?: (notebookId: string) => void;
@@ -41,13 +43,13 @@ export class UIShell {
   private transcriptLanguageOptions: TranscriptLanguageOption[] = [];
   private currentTranscriptLanguage: string | null = null;
   private isTranscriptLanguageMenuOpen = false;
-  private isNotebookLmMenuOpen = false;
-  private notebookLmMenuView: NotebookLmMenuView = 'root';
+  private isShareMenuOpen = false;
+  private shareMenuView: ShareMenuView = 'root';
   private notebookLmNotebooks: NotebookLmNotebookSummary[] = [];
   private notebookLmSearchQuery = '';
   private notebookLmError: string | null = null;
   private isNotebookLmLoading = false;
-  private isNotebookLmSending = false;
+  private isShareSending = false;
   private isPointerInsidePanelContent = false;
   private pendingActiveRevealMode: 'nearest' | 'center' | null = null;
 
@@ -397,7 +399,9 @@ export class UIShell {
         background: var(--${PREFIX}-panel-bg);
         box-shadow: var(--${PREFIX}-panel-shadow);
         backdrop-filter: blur(14px);
-        overflow: hidden;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
       }
 
       .${PREFIX}-notebooklm-pane {
@@ -923,8 +927,8 @@ export class UIShell {
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
       }
-      if (this.isNotebookLmMenuOpen && !notebookControl) {
-        this.closeNotebookLmMenu();
+      if (this.isShareMenuOpen && !notebookControl) {
+        this.closeShareMenu();
       }
 
       const pinButton = target.closest(`.${PREFIX}-panel-pin`);
@@ -933,7 +937,7 @@ export class UIShell {
         e.stopPropagation();
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
-        this.closeNotebookLmMenu();
+        this.closeShareMenu();
         this.togglePin();
         return;
       }
@@ -961,11 +965,33 @@ export class UIShell {
         e.stopPropagation();
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
-        if (this.isNotebookLmMenuOpen) {
-          this.closeNotebookLmMenu();
+        if (this.isShareMenuOpen) {
+          this.closeShareMenu();
           return;
         }
-        this.notebookLmButtonClickHandler?.();
+        this.shareButtonClickHandler?.();
+        return;
+      }
+      const notebookRootButton = target.closest(`.${PREFIX}-notebooklm-action-notebooklm`);
+      if (notebookRootButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.shareMenuView = 'notebooklm';
+        this.updateShareControl();
+        return;
+      }
+      const chatGptButton = target.closest(`.${PREFIX}-notebooklm-action-chatgpt`);
+      if (chatGptButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.shareChatGptHandler?.();
+        return;
+      }
+      const geminiButton = target.closest(`.${PREFIX}-notebooklm-action-gemini`);
+      if (geminiButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.shareGeminiHandler?.();
         return;
       }
       const notebookCreateButton = target.closest(`.${PREFIX}-notebooklm-action-create`);
@@ -986,9 +1012,9 @@ export class UIShell {
       if (notebookBackButton) {
         e.preventDefault();
         e.stopPropagation();
-        this.notebookLmMenuView = 'root';
+        this.shareMenuView = this.shareMenuView === 'choose' ? 'notebooklm' : 'root';
         this.notebookLmSearchQuery = '';
-        this.updateNotebookLmControl();
+        this.updateShareControl();
         return;
       }
       const notebookItem = target.closest(`.${PREFIX}-notebooklm-item`);
@@ -1005,7 +1031,7 @@ export class UIShell {
         e.stopPropagation();
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
-        this.closeNotebookLmMenu();
+        this.closeShareMenu();
         this.downloadClickHandler?.();
         return;
       }
@@ -1014,7 +1040,7 @@ export class UIShell {
       if (anchorId) {
         this.isTranscriptLanguageMenuOpen = false;
         this.updateTranscriptLanguageControl();
-        this.closeNotebookLmMenu();
+        this.closeShareMenu();
         this.outlineClickHandler?.(anchorId);
       }
     });
@@ -1041,8 +1067,16 @@ export class UIShell {
     this.downloadClickHandler = handler;
   }
 
-  setNotebookLmButtonClickHandler(handler: () => void): void {
-    this.notebookLmButtonClickHandler = handler;
+  setShareButtonClickHandler(handler: () => void): void {
+    this.shareButtonClickHandler = handler;
+  }
+
+  setShareChatGptHandler(handler: () => void): void {
+    this.shareChatGptHandler = handler;
+  }
+
+  setShareGeminiHandler(handler: () => void): void {
+    this.shareGeminiHandler = handler;
   }
 
   setNotebookLmCreateHandler(handler: () => void): void {
@@ -1073,24 +1107,24 @@ export class UIShell {
     this.updateTranscriptLanguageControl();
   }
 
-  setNotebookLmMenuState(
+  setShareMenuState(
     state: Partial<{
       error: string | null;
       loading: boolean;
       notebooks: NotebookLmNotebookSummary[];
       open: boolean;
       sending: boolean;
-      view: NotebookLmMenuView;
+      view: ShareMenuView;
     }>
   ): void {
     if (typeof state.open === 'boolean') {
-      this.isNotebookLmMenuOpen = state.open;
+      this.isShareMenuOpen = state.open;
       if (!state.open) {
         this.notebookLmSearchQuery = '';
       }
     }
     if (state.view) {
-      this.notebookLmMenuView = state.view;
+      this.shareMenuView = state.view;
       if (state.view !== 'choose') {
         this.notebookLmSearchQuery = '';
       }
@@ -1099,7 +1133,7 @@ export class UIShell {
       this.isNotebookLmLoading = state.loading;
     }
     if (typeof state.sending === 'boolean') {
-      this.isNotebookLmSending = state.sending;
+      this.isShareSending = state.sending;
     }
     if (Object.prototype.hasOwnProperty.call(state, 'notebooks')) {
       this.notebookLmNotebooks = state.notebooks || [];
@@ -1107,14 +1141,14 @@ export class UIShell {
     if (Object.prototype.hasOwnProperty.call(state, 'error')) {
       this.notebookLmError = state.error ?? null;
     }
-    this.updateNotebookLmControl();
+    this.updateShareControl();
   }
 
-  closeNotebookLmMenu(): void {
-    this.isNotebookLmMenuOpen = false;
-    this.notebookLmMenuView = 'root';
+  closeShareMenu(): void {
+    this.isShareMenuOpen = false;
+    this.shareMenuView = 'root';
     this.notebookLmSearchQuery = '';
-    this.updateNotebookLmControl();
+    this.updateShareControl();
   }
 
   /**
@@ -1338,14 +1372,14 @@ export class UIShell {
     `;
   }
 
-  private getNotebookLmButtonLabel(): string {
-    return getMessage('contentSendToNotebookLm', undefined, 'Send to NotebookLM');
+  private getShareButtonLabel(): string {
+    return getMessage('contentShareButton', undefined, 'Share');
   }
 
-  private getNotebookLmIconMarkup(): string {
+  private getShareIconMarkup(): string {
     return `
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M11.999 3.14C5.372 3.14 0 8.588 0 15.312v5.828h2.212v-.58c0-2.728 2.178-4.938 4.866-4.938 2.688 0 4.866 2.21 4.866 4.937v.581h2.212v-.58c0-3.967-3.17-7.18-7.078-7.18a6.966 6.966 0 00-4.086 1.318C4.2 12.262 6.687 10.59 9.56 10.59c4.057 0 7.347 3.338 7.347 7.453v3.097h2.212v-3.097c0-5.355-4.28-9.698-9.56-9.698a9.438 9.438 0 00-6.217 2.332C4.984 7.528 8.244 5.383 12 5.383c5.406 0 9.788 4.446 9.788 9.93v5.827H24v-5.828C23.999 8.588 18.627 3.14 11.999 3.14z"></path>
+        <path d="M15.75 7.75a2.75 2.75 0 1 0-2.48-3.94L7.7 7.11a2.75 2.75 0 1 0 0 9.78l5.57 3.3a2.75 2.75 0 1 0 .74-1.25l-5.58-3.3a2.79 2.79 0 0 0 0-3.28l5.58-3.3a2.74 2.74 0 0 0 1.73.62Z"></path>
       </svg>
     `;
   }
@@ -1392,7 +1426,7 @@ export class UIShell {
     return `
       ${languageControlMarkup}
       <button class="${PREFIX}-panel-action ${PREFIX}-panel-pin" type="button"></button>
-      ${this.getNotebookLmControlMarkup()}
+      ${this.getShareControlMarkup()}
       <button class="${PREFIX}-panel-action ${PREFIX}-panel-download" type="button" aria-label="${this.escapeAttr(
         this.getDownloadButtonLabel()
       )}" title="${this.escapeAttr(this.getDownloadButtonLabel())}">
@@ -1421,7 +1455,7 @@ export class UIShell {
     }
   }
 
-  private updateNotebookLmControl(): void {
+  private updateShareControl(): void {
     const actions = this.shadowRoot?.querySelector(`.${PREFIX}-panel-actions`);
     if (!actions) {
       return;
@@ -1432,7 +1466,7 @@ export class UIShell {
       return;
     }
 
-    control.outerHTML = this.getNotebookLmControlMarkup();
+    control.outerHTML = this.getShareControlMarkup();
   }
 
   private updateNotebookLmResults(): void {
@@ -1444,9 +1478,9 @@ export class UIShell {
     results.innerHTML = this.getNotebookLmResultsMarkup();
   }
 
-  private getNotebookLmControlMarkup(): string {
-    const isExpanded = this.isNotebookLmMenuOpen;
-    const label = this.getNotebookLmButtonLabel();
+  private getShareControlMarkup(): string {
+    const isExpanded = this.isShareMenuOpen;
+    const label = this.getShareButtonLabel();
     return `
       <div class="${PREFIX}-notebooklm-control">
         <button class="${PREFIX}-panel-action ${PREFIX}-panel-notebooklm${
@@ -1454,7 +1488,7 @@ export class UIShell {
         }" type="button" aria-haspopup="menu" aria-expanded="${isExpanded}" aria-label="${this.escapeAttr(
           label
         )}" title="${this.escapeAttr(label)}">
-          ${this.getNotebookLmIconMarkup()}
+          ${this.getShareIconMarkup()}
         </button>
         <div class="${PREFIX}-notebooklm-menu${isExpanded ? '' : ' hidden'}" role="menu">
           ${this.getNotebookLmMenuMarkup()}
@@ -1463,8 +1497,27 @@ export class UIShell {
     `;
   }
 
+  private getShareActionMarkup(options: {
+    actionClass: string;
+    icon: string;
+    meta: string;
+    title: string;
+  }): string {
+    return `
+      <button class="${PREFIX}-notebooklm-action ${options.actionClass}" type="button" ${
+        this.isShareSending ? 'disabled' : ''
+      }>
+        <span class="${PREFIX}-notebooklm-item-icon">${this.escapeHtml(options.icon)}</span>
+        <span class="${PREFIX}-notebooklm-item-copy">
+          <span class="${PREFIX}-notebooklm-item-title">${this.escapeHtml(options.title)}</span>
+          <span class="${PREFIX}-notebooklm-item-meta">${this.escapeHtml(options.meta)}</span>
+        </span>
+      </button>
+    `;
+  }
+
   private getNotebookLmMenuMarkup(): string {
-    if (this.notebookLmMenuView === 'choose') {
+    if (this.shareMenuView === 'choose') {
       const backLabel = getMessage('contentNotebookLmBack', undefined, 'Back');
       return `
         <div class="${PREFIX}-notebooklm-pane">
@@ -1485,27 +1538,88 @@ export class UIShell {
       `;
     }
 
+    if (this.shareMenuView === 'notebooklm') {
+      const backLabel = getMessage('contentNotebookLmBack', undefined, 'Back');
+      return `
+        <div class="${PREFIX}-notebooklm-pane">
+          <div class="${PREFIX}-notebooklm-row">
+            <button class="${PREFIX}-notebooklm-back" type="button" aria-label="${this.escapeAttr(
+              backLabel
+            )}" title="${this.escapeAttr(backLabel)}">
+              ${this.getNotebookLmBackIconMarkup()}
+            </button>
+            <div class="${PREFIX}-notebooklm-item-copy">
+              <span class="${PREFIX}-notebooklm-item-title">${this.escapeHtml(
+                getMessage('contentSendToNotebookLm', undefined, 'Send to NotebookLM')
+              )}</span>
+              <span class="${PREFIX}-notebooklm-item-meta">${this.escapeHtml(
+                getMessage('contentShareNotebookLmMeta', undefined, 'Create a new notebook or pick an existing one.')
+              )}</span>
+            </div>
+          </div>
+          <div class="${PREFIX}-notebooklm-actions">
+            <button class="${PREFIX}-notebooklm-action ${PREFIX}-notebooklm-action-create" type="button" ${
+              this.isShareSending ? 'disabled' : ''
+            }>
+              ${this.escapeHtml(getMessage('contentNotebookLmCreate', undefined, 'Create New Notebook'))}
+            </button>
+            <button class="${PREFIX}-notebooklm-action ${PREFIX}-notebooklm-action-choose" type="button" ${
+              this.isShareSending ? 'disabled' : ''
+            }>
+              ${this.escapeHtml(getMessage('contentNotebookLmChoose', undefined, 'Choose Notebook'))}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     return `
       <div class="${PREFIX}-notebooklm-pane">
         <div class="${PREFIX}-notebooklm-actions">
-          <button class="${PREFIX}-notebooklm-action ${PREFIX}-notebooklm-action-create" type="button" ${
-            this.isNotebookLmSending ? 'disabled' : ''
-          }>
-            ${this.escapeHtml(getMessage('contentNotebookLmCreate', undefined, 'Create New Notebook'))}
-          </button>
-          <button class="${PREFIX}-notebooklm-action ${PREFIX}-notebooklm-action-choose" type="button" ${
-            this.isNotebookLmSending ? 'disabled' : ''
-          }>
-            ${this.escapeHtml(getMessage('contentNotebookLmChoose', undefined, 'Choose Notebook'))}
-          </button>
+          ${this.getShareActionMarkup({
+            actionClass: `${PREFIX}-notebooklm-action-notebooklm`,
+            icon: 'N',
+            meta: getMessage(
+              'contentShareNotebookLmMeta',
+              undefined,
+              'Create a new notebook or pick an existing one.'
+            ),
+            title: getMessage('contentSendToNotebookLm', undefined, 'Send to NotebookLM'),
+          })}
+          ${this.getShareActionMarkup({
+            actionClass: `${PREFIX}-notebooklm-action-chatgpt`,
+            icon: 'C',
+            meta: getMessage(
+              'contentShareChatGptMeta',
+              undefined,
+              'Open ChatGPT and attach this page as a file.'
+            ),
+            title: getMessage('contentSendToChatGpt', undefined, 'Send to ChatGPT'),
+          })}
+          ${this.getShareActionMarkup({
+            actionClass: `${PREFIX}-notebooklm-action-gemini`,
+            icon: 'G',
+            meta: getMessage(
+              'contentShareGeminiMeta',
+              undefined,
+              'Open Gemini and attach this page as a file.'
+            ),
+            title: getMessage('contentSendToGemini', undefined, 'Send to Gemini'),
+          })}
         </div>
       </div>
     `;
   }
 
   private getNotebookLmResultsMarkup(): string {
-    if (this.isNotebookLmLoading || this.notebookLmError) {
-      return '';
+    if (this.notebookLmError) {
+      return `<div class="${PREFIX}-notebooklm-status">${this.escapeHtml(this.notebookLmError)}</div>`;
+    }
+
+    if (this.isNotebookLmLoading) {
+      return `<div class="${PREFIX}-notebooklm-status">${this.escapeHtml(
+        getMessage('contentNotebookLmLoading', undefined, 'Loading notebooks...')
+      )}</div>`;
     }
 
     const notebooks = this.getFilteredNotebookLmNotebooks();
@@ -1520,7 +1634,7 @@ export class UIShell {
         (notebook) => `
           <button class="${PREFIX}-notebooklm-item" type="button" data-notebook-id="${this.escapeAttr(
             notebook.id
-          )}" ${this.isNotebookLmSending ? 'disabled' : ''}>
+          )}" ${this.isShareSending ? 'disabled' : ''}>
             <span class="${PREFIX}-notebooklm-item-icon">${this.escapeHtml(notebook.emoji || '📔')}</span>
             <span class="${PREFIX}-notebooklm-item-copy">
               <span class="${PREFIX}-notebooklm-item-title">${this.escapeHtml(notebook.name)}</span>

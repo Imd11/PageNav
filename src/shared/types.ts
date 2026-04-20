@@ -125,6 +125,8 @@ export interface NotebookLmNotebookSummary {
   emoji: string;
 }
 
+export type HostedChatTarget = 'chatgpt' | 'gemini';
+
 export type NotebookLmTarget =
   | { mode: 'create'; notebookTitle?: string }
   | { mode: 'existing'; notebookId: string };
@@ -147,7 +149,11 @@ export type MessageType =
   | { type: 'CLEAR_ACCOUNT_STATE' }
   | { type: 'SYNC_ACCOUNT_FROM_WEB_SESSION'; payload: WebSessionPayload }
   | { type: 'GET_NOTEBOOKLM_NOTEBOOKS' }
-  | { type: 'SEND_TO_NOTEBOOKLM'; payload: { target: NotebookLmTarget; source: PreparedPageSource } };
+  | { type: 'SEND_TO_NOTEBOOKLM'; payload: { target: NotebookLmTarget; source: PreparedPageSource } }
+  | {
+      type: 'SEND_TO_HOSTED_CHAT';
+      payload: { target: HostedChatTarget; source: PreparedPageSource };
+    };
 
 export interface MessageResponse<T = unknown> {
   success: boolean;

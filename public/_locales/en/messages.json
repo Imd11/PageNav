@@ -3,7 +3,7 @@
     "message": "PageNav"
   },
   "extensionDescription": {
-    "message": "Adds a floating outline to long-form web pages so you can preview structure and jump between sections quickly."
+    "message": "Turn long web content into clear, usable structure for reading, navigation, and NotebookLM."
   },
   "commandToggleOutlineDescription": {
     "message": "Toggle the PageNav outline panel on the current page"
@@ -253,6 +253,63 @@
   },
   "contentDownloadUnavailable": {
     "message": "No readable content found on this page."
+  },
+  "contentShareButton": {
+    "message": "Share this page"
+  },
+  "contentSendToNotebookLm": {
+    "message": "Send to NotebookLM"
+  },
+  "contentSendToChatGpt": {
+    "message": "Send to ChatGPT"
+  },
+  "contentSendToGemini": {
+    "message": "Send to Gemini"
+  },
+  "contentShareNotebookLmMeta": {
+    "message": "Create a new notebook or pick an existing one."
+  },
+  "contentShareChatGptMeta": {
+    "message": "Open ChatGPT and attach this page as a file."
+  },
+  "contentShareGeminiMeta": {
+    "message": "Open Gemini and attach this page as a file."
+  },
+  "contentNotebookLmLoading": {
+    "message": "Loading notebooks..."
+  },
+  "contentNotebookLmBack": {
+    "message": "Back"
+  },
+  "contentNotebookLmSearch": {
+    "message": "Search notebooks..."
+  },
+  "contentNotebookLmCreate": {
+    "message": "Create New Notebook"
+  },
+  "contentNotebookLmChoose": {
+    "message": "Choose Notebook"
+  },
+  "contentNotebookLmEmpty": {
+    "message": "No notebooks found."
+  },
+  "contentNotebookLmSending": {
+    "message": "Sending to NotebookLM..."
+  },
+  "contentNotebookLmSuccess": {
+    "message": "Added to NotebookLM."
+  },
+  "contentChatGptSending": {
+    "message": "Sending to ChatGPT..."
+  },
+  "contentChatGptSuccess": {
+    "message": "Attached in ChatGPT."
+  },
+  "contentGeminiSending": {
+    "message": "Sending to Gemini..."
+  },
+  "contentGeminiSuccess": {
+    "message": "Attached in Gemini."
   },
   "changelogPageTitle": {
     "message": "Version History — PageNav"
