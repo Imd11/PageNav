@@ -1500,9 +1500,12 @@ export class UIShell {
   private getShareActionMarkup(options: {
     actionClass: string;
     icon: string;
-    meta: string;
+    meta?: string;
     title: string;
   }): string {
+    const metaMarkup = options.meta
+      ? `<span class="${PREFIX}-notebooklm-item-meta">${this.escapeHtml(options.meta)}</span>`
+      : '';
     return `
       <button class="${PREFIX}-notebooklm-action ${options.actionClass}" type="button" ${
         this.isShareSending ? 'disabled' : ''
@@ -1510,7 +1513,7 @@ export class UIShell {
         <span class="${PREFIX}-notebooklm-item-icon">${this.escapeHtml(options.icon)}</span>
         <span class="${PREFIX}-notebooklm-item-copy">
           <span class="${PREFIX}-notebooklm-item-title">${this.escapeHtml(options.title)}</span>
-          <span class="${PREFIX}-notebooklm-item-meta">${this.escapeHtml(options.meta)}</span>
+          ${metaMarkup}
         </span>
       </button>
     `;
@@ -1552,9 +1555,6 @@ export class UIShell {
               <span class="${PREFIX}-notebooklm-item-title">${this.escapeHtml(
                 getMessage('contentSendToNotebookLm', undefined, 'Send to NotebookLM')
               )}</span>
-              <span class="${PREFIX}-notebooklm-item-meta">${this.escapeHtml(
-                getMessage('contentShareNotebookLmMeta', undefined, 'Create a new notebook or pick an existing one.')
-              )}</span>
             </div>
           </div>
           <div class="${PREFIX}-notebooklm-actions">
@@ -1579,31 +1579,16 @@ export class UIShell {
           ${this.getShareActionMarkup({
             actionClass: `${PREFIX}-notebooklm-action-notebooklm`,
             icon: 'N',
-            meta: getMessage(
-              'contentShareNotebookLmMeta',
-              undefined,
-              'Create a new notebook or pick an existing one.'
-            ),
             title: getMessage('contentSendToNotebookLm', undefined, 'Send to NotebookLM'),
           })}
           ${this.getShareActionMarkup({
             actionClass: `${PREFIX}-notebooklm-action-chatgpt`,
             icon: 'C',
-            meta: getMessage(
-              'contentShareChatGptMeta',
-              undefined,
-              'Open ChatGPT and attach this page as a file.'
-            ),
             title: getMessage('contentSendToChatGpt', undefined, 'Send to ChatGPT'),
           })}
           ${this.getShareActionMarkup({
             actionClass: `${PREFIX}-notebooklm-action-gemini`,
             icon: 'G',
-            meta: getMessage(
-              'contentShareGeminiMeta',
-              undefined,
-              'Open Gemini and attach this page as a file.'
-            ),
             title: getMessage('contentSendToGemini', undefined, 'Send to Gemini'),
           })}
         </div>

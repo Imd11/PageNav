@@ -24,6 +24,8 @@ type HostedChatPageConfig = {
 type HostedChatConfig = {
   allowedOrigins: string[];
   page: HostedChatPageConfig;
+  popupAllowedOrigins?: string[];
+  popupUrlPatterns?: string[];
   productName: string;
   startUrl: string;
   urlPatterns: string[];
@@ -115,6 +117,8 @@ const HOSTED_CHAT_CONFIG: Record<HostedChatTarget, HostedChatConfig> = {
       productName: 'Gemini',
       signInTerms: ['sign in', 'log in', '登录', '登入'],
     },
+    popupAllowedOrigins: ['https://one.google.com', 'https://accounts.google.com'],
+    popupUrlPatterns: ['https://one.google.com/*', 'https://accounts.google.com/*'],
     productName: 'Gemini',
     startUrl: 'https://gemini.google.com/app',
     urlPatterns: ['https://gemini.google.com/*'],
@@ -129,6 +133,7 @@ export async function sendPreparedSourceToHostedChat(
   const tabId = await openHostedChatTab(config);
   const attempts = [buildMarkdownUploadAttempt(source), buildPlainTextUploadAttempt(source)];
   const errors: string[] = [];
+  let knownPopupTabIds = await getHostedChatPopupTabIds(config);
 
   for (const attempt of attempts) {
     const result = await executeUploadAttempt(tabId, config.page, attempt);
@@ -138,10 +143,120 @@ export async function sendPreparedSourceToHostedChat(
       return { url: currentTab.url || config.startUrl };
     }
 
+    if (shouldTryPopupUpload(config, result)) {
+      const popupResult = await handleHostedChatPopupFlow(tabId, config, attempt, knownPopupTabIds);
+      knownPopupTabIds = await getHostedChatPopupTabIds(config);
+
+      if (popupResult?.success) {
+        await chrome.tabs.update(tabId, { active: true });
+        const currentTab = await chrome.tabs.get(tabId);
+        return { url: currentTab.url || config.startUrl };
+      }
+
+      if (popupResult?.error) {
+        errors.push(popupResult.error);
+        continue;
+      }
+    }
+
     errors.push(result?.error || `${config.productName} did not accept ${attempt.fileName}.`);
   }
 
   throw new Error(errors.join(' | ') || `Failed to send this page to ${config.productName}.`);
+}
+
+function shouldTryPopupUpload(
+  config: HostedChatConfig,
+  result: UploadScriptResult | undefined
+): boolean {
+  if (!config.popupUrlPatterns?.length) {
+    return false;
+  }
+
+  return !!result?.error && /upload input was not found/i.test(result.error);
+}
+
+async function handleHostedChatPopupFlow(
+  mainTabId: number,
+  config: HostedChatConfig,
+  attempt: UploadAttempt,
+  knownPopupTabIds: number[]
+): Promise<UploadScriptResult | undefined> {
+  const popupTab = await waitForHostedChatPopupTab(config, knownPopupTabIds);
+  if (popupTab?.id) {
+    try {
+      await waitForHostedChatReady(popupTab.id, config.popupAllowedOrigins || config.allowedOrigins);
+      const popupResult = await executeUploadAttempt(popupTab.id, config.page, attempt);
+      if (popupResult?.success) {
+        return popupResult;
+      }
+
+      const retryMainResult = await executeUploadAttempt(mainTabId, config.page, attempt);
+      if (retryMainResult?.success) {
+        return retryMainResult;
+      }
+
+      if (popupResult?.error && retryMainResult?.error) {
+        return {
+          success: false,
+          error: `${popupResult.error} | ${retryMainResult.error}`,
+        };
+      }
+
+      return retryMainResult?.error ? retryMainResult : popupResult;
+    } catch (error) {
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : `Failed to complete ${config.productName} popup upload flow.`,
+      };
+    }
+  }
+
+  return undefined;
+}
+
+async function waitForHostedChatPopupTab(
+  config: HostedChatConfig,
+  knownPopupTabIds: number[]
+): Promise<chrome.tabs.Tab | null> {
+  if (!config.popupUrlPatterns?.length) {
+    return null;
+  }
+
+  const deadline = Date.now() + 6000;
+  while (Date.now() < deadline) {
+    const popupTabs = await getHostedChatPopupTabs(config);
+    const freshPopup =
+      popupTabs.find((tab) => typeof tab.id === 'number' && !knownPopupTabIds.includes(tab.id)) ||
+      popupTabs[0] ||
+      null;
+
+    if (freshPopup?.id) {
+      return freshPopup;
+    }
+
+    await delay(150);
+  }
+
+  return null;
+}
+
+async function getHostedChatPopupTabIds(config: HostedChatConfig): Promise<number[]> {
+  const popupTabs = await getHostedChatPopupTabs(config);
+  return popupTabs
+    .map((tab) => tab.id)
+    .filter((id): id is number => typeof id === 'number');
+}
+
+async function getHostedChatPopupTabs(config: HostedChatConfig): Promise<chrome.tabs.Tab[]> {
+  if (!config.popupUrlPatterns?.length) {
+    return [];
+  }
+
+  return chrome.tabs.query({ url: config.popupUrlPatterns });
 }
 
 async function openHostedChatTab(config: HostedChatConfig): Promise<number> {
@@ -478,12 +593,24 @@ async function uploadPreparedSourceInHostedChatPage(
           getClickableTarget(element, composerRoot) !== null
       );
 
-      const iconOnlyButton = buttons.find((element) => {
-        const descriptor = describeElement(element);
-        const hasGraphic = element.querySelector('svg, img');
-        const textLength = descriptor.length;
-        return !!hasGraphic && textLength <= 24;
-      });
+      const composerRect =
+        composerRoot instanceof HTMLElement ? composerRoot.getBoundingClientRect() : null;
+      const iconOnlyButtons = buttons
+        .filter((element) => {
+          const descriptor = describeElement(element);
+          const hasGraphic = element.querySelector('svg, img');
+          const textLength = descriptor.length;
+          return !!hasGraphic && textLength <= 24;
+        })
+        .sort((left, right) => {
+          const leftRect = left.getBoundingClientRect();
+          const rightRect = right.getBoundingClientRect();
+          const leftDistance = composerRect ? Math.abs(leftRect.left - composerRect.left) : leftRect.left;
+          const rightDistance = composerRect ? Math.abs(rightRect.left - composerRect.left) : rightRect.left;
+          return leftDistance - rightDistance;
+        });
+
+      const iconOnlyButton = iconOnlyButtons[0] || null;
 
       return iconOnlyButton ? getClickableTarget(iconOnlyButton, composerRoot) : null;
     };
