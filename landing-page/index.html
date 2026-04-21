@@ -2018,6 +2018,63 @@
     </div>
   </section>
 
+  <!-- Testimonials -->
+  <section style="
+    padding: 72px 0;
+    background: var(--bg);
+  ">
+    <div style="max-width: 1000px; margin: 0 auto; padding: 0 24px;">
+      <div style="text-align: center; margin-bottom: 40px;">
+        <div style="
+          display: inline-flex; align-items: center; gap: 8px;
+          padding: 6px 16px; background: var(--accent-soft);
+          border: 1px solid var(--border); border-radius: 100px;
+          font-size: 13px; font-weight: 500; color: var(--accent); margin-bottom: 16px;
+        ">★★★★★</div>
+        <h2 style="
+          font-family: var(--font-display); font-size: clamp(22px, 3vw, 34px);
+          font-weight: 500; color: var(--text-strong); margin-bottom: 8px;
+        ">Loved by power readers</h2>
+        <p style="color: var(--muted); font-size: 15px;">Join thousands who read smarter, not harder.</p>
+      </div>
+      <div style="
+        display: grid; grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      ">
+        <div style="
+          padding: 24px; background: var(--surface); border: 1px solid var(--border);
+          border-radius: 16px;
+        ">
+          <div style="color: #e8a030; font-size: 14px; margin-bottom: 12px;">★★★★★</div>
+          <p style="font-size: 14px; color: var(--text-strong); line-height: 1.6; margin-bottom: 14px; font-style: italic;">
+            "Installed it and immediately noticed it on every long article. Now I can't imagine reading without it."
+          </p>
+          <div style="font-size: 13px; font-weight: 600; color: var(--accent);">Developer, 500+ tabs open</div>
+        </div>
+        <div style="
+          padding: 24px; background: var(--surface); border: 1px solid var(--border);
+          border-radius: 16px;
+        ">
+          <div style="color: #e8a030; font-size: 14px; margin-bottom: 12px;">★★★★★</div>
+          <p style="font-size: 14px; color: var(--text-strong); line-height: 1.6; margin-bottom: 14px; font-style: italic;">
+            "Finally a TOC that works on GitHub READMEs. I read a lot of docs and this saves me so much scrolling."
+          </p>
+          <div style="font-size: 13px; font-weight: 600; color: var(--accent);">Tech Lead, reads 3–5 docs/day</div>
+        </div>
+        <div style="
+          padding: 24px; background: var(--surface); border: 1px solid var(--border);
+          border-radius: 16px;
+        ">
+          <div style="color: #e8a030; font-size: 14px; margin-bottom: 12px;">★★★★★</div>
+          <p style="font-size: 14px; color: var(--text-strong); line-height: 1.6; margin-bottom: 14px; font-style: italic;">
+            "The YouTube transcript navigation alone is worth the Pro subscription. I watch so many coding videos."
+          </p>
+          <div style="font-size: 13px; font-weight: 600; color: var(--accent);">CS Student, tutorial watcher</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Compare -->
   <section id="compare" style="
     background: var(--bg-soft);
@@ -2254,6 +2311,86 @@
             </a>
           </div>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section style="
+    padding: 72px 0;
+    background: var(--bg-soft);
+    border-top: 1px solid var(--border-soft);
+  ">
+    <div style="max-width: 720px; margin: 0 auto; padding: 0 24px;">
+      <div style="text-align: center; margin-bottom: 48px;">
+        <h2 style="
+          font-family: var(--font-display); font-size: clamp(24px, 3.5vw, 38px);
+          font-weight: 500; color: var(--text-strong); margin-bottom: 10px;
+        ">FAQ</h2>
+        <p style="color: var(--muted); font-size: 15px;">Common questions, straight answers.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+
+        <details style="
+          background: var(--surface); border: 1px solid var(--border);
+          border-radius: 12px; padding: 18px 22px; cursor: pointer;
+        ">
+          <summary style="font-weight: 600; color: var(--text-strong); font-size: 15px; list-style: none;">Is it really free?</summary>
+          <p style="margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+            Yes. The core TOC feature — heading detection, floating panel, keyboard navigation, all of it — is free forever. No account needed, no ads, no usage cap. Pro adds YouTube transcript navigation for $3/mo.
+          </p>
+        </details>
+
+        <details style="
+          background: var(--surface); border: 1px solid var(--border);
+          border-radius: 12px; padding: 18px 22px; cursor: pointer;
+        ">
+          <summary style="font-weight: 600; color: var(--text-strong); font-size: 15px; list-style: none;">Which browsers does it support?</summary>
+          <p style="margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+            Chrome and any Chromium-based browser (Edge, Brave, Arc, Vivaldi). Firefox and Safari support is on the roadmap.
+          </p>
+        </details>
+
+        <details style="
+          background: var(--surface); border: 1px solid var(--border);
+          border-radius: 12px; padding: 18px 22px; cursor: pointer;
+        ">
+          <summary style="font-weight: 600; color: var(--text-strong); font-size: 15px; list-style: none;">Does it slow down my browser?</summary>
+          <p style="margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+            No. Pagenav only runs on pages you visit with heading structure and idles otherwise. All processing is local — nothing is sent to external servers.
+          </p>
+        </details>
+
+        <details style="
+          background: var(--surface); border: 1px solid var(--border);
+          border-radius: 12px; padding: 18px 22px; cursor: pointer;
+        ">
+          <summary style="font-weight: 600; color: var(--text-strong); font-size: 15px; list-style: none;">Does it work on mobile?</summary>
+          <p style="margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+            The floating TOC panel is designed for desktop reading. Mobile support (where navigation is usually touch-based) is on the roadmap.
+          </p>
+        </details>
+
+        <details style="
+          background: var(--surface); border: 1px solid var(--border);
+          border-radius: 12px; padding: 18px 22px; cursor: pointer;
+        ">
+          <summary style="font-weight: 600; color: var(--text-strong); font-size: 15px; list-style: none;">What's the difference between Free and Pro?</summary>
+          <p style="margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+            Free gives you full TOC navigation on all text-based pages. Pro adds YouTube transcript-based navigation — the panel switches to timestamped captions so you can jump to any part of a video. $9.90/mo or $99/year.
+          </p>
+        </details>
+
+        <details style="
+          background: var(--surface); border: 1px solid var(--border);
+          border-radius: 12px; padding: 18px 22px; cursor: pointer;
+        ">
+          <summary style="font-weight: 600; color: var(--text-strong); font-size: 15px; list-style: none;">How is this different from Reader Mode?</summary>
+          <p style="margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+            Reader Mode improves readability (strips ads, changes fonts). Pagenav improves navigability — it shows you where you are AND where you can go. They're complementary: use both.
+          </p>
+        </details>
+
       </div>
     </div>
   </section>
