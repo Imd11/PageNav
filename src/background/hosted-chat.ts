@@ -12,6 +12,12 @@ type UploadScriptResult = {
   verified?: boolean;
 };
 
+type HostedChatProtocolResult = {
+  success: boolean;
+  url?: string;
+  error?: string;
+};
+
 type HostedChatPageConfig = {
   attachTerms: string[];
   composerTerms: string[];
@@ -92,7 +98,14 @@ const HOSTED_CHAT_CONFIG: Record<HostedChatTarget, HostedChatConfig> = {
         '上传文件',
         '添加文件',
       ],
-      composerTerms: ['ask gemini', 'enter a prompt here', '输入提示', '向 gemini 提问'],
+      composerTerms: [
+        'ask gemini',
+        'enter a prompt here',
+        '问问 gemini',
+        '问问gemini',
+        '输入提示',
+        '向 gemini 提问',
+      ],
       failureTerms: [
         'upload failed',
         'failed to upload',
@@ -134,6 +147,39 @@ export async function sendPreparedSourceToHostedChat(
   const attempts = [buildMarkdownUploadAttempt(source), buildPlainTextUploadAttempt(source)];
   const errors: string[] = [];
   let knownPopupTabIds = await getHostedChatPopupTabIds(config);
+
+  if (target === 'chatgpt') {
+    for (const attempt of attempts) {
+      const protocolResult = await executeChatGptProtocolAttempt(tabId, attempt);
+      if (protocolResult.success && protocolResult.url) {
+        await chrome.tabs.update(tabId, { active: true, url: protocolResult.url });
+        return { url: protocolResult.url };
+      }
+
+      if (protocolResult.error) {
+        errors.push(protocolResult.error);
+      }
+    }
+  }
+
+  if (target === 'gemini') {
+    for (const attempt of attempts) {
+      const protocolResult = await executeGeminiProtocolAttempt(tabId, attempt);
+      if (protocolResult.success && protocolResult.url) {
+        await chrome.tabs.update(tabId, { active: true, url: protocolResult.url });
+        return { url: protocolResult.url };
+      }
+
+      if (protocolResult.error) {
+        errors.push(protocolResult.error);
+      }
+    }
+
+    throw new Error(
+      errors.join(' | ') ||
+        'Gemini protocol upload failed before the file could be attached to a conversation.'
+    );
+  }
 
   for (const attempt of attempts) {
     const result = await executeUploadAttempt(tabId, config.page, attempt);
@@ -312,6 +358,44 @@ async function executeUploadAttempt(
   return executionResults[0]?.result as UploadScriptResult | undefined;
 }
 
+async function executeChatGptProtocolAttempt(
+  tabId: number,
+  attempt: UploadAttempt
+): Promise<HostedChatProtocolResult> {
+  const executionResults = await chrome.scripting.executeScript({
+    args: [attempt],
+    func: uploadPreparedSourceToChatGptViaProtocolInPage,
+    target: { tabId },
+    world: 'MAIN',
+  });
+
+  return (
+    (executionResults[0]?.result as HostedChatProtocolResult | undefined) || {
+      success: false,
+      error: `ChatGPT protocol upload did not return a result for ${attempt.fileName}.`,
+    }
+  );
+}
+
+async function executeGeminiProtocolAttempt(
+  tabId: number,
+  attempt: UploadAttempt
+): Promise<HostedChatProtocolResult> {
+  const executionResults = await chrome.scripting.executeScript({
+    args: [attempt],
+    func: uploadPreparedSourceToGeminiViaProtocolInPage,
+    target: { tabId },
+    world: 'MAIN',
+  });
+
+  return (
+    (executionResults[0]?.result as HostedChatProtocolResult | undefined) || {
+      success: false,
+      error: `Gemini protocol upload did not return a result for ${attempt.fileName}.`,
+    }
+  );
+}
+
 function buildMarkdownUploadAttempt(source: PreparedPageSource): UploadAttempt {
   const normalizedName = source.fileName.endsWith('.md') ? source.fileName : `${source.fileName}.md`;
   return {
@@ -328,6 +412,857 @@ function buildPlainTextUploadAttempt(source: PreparedPageSource): UploadAttempt 
     fileName: normalizedName.replace(/\.md$/i, '.txt'),
     mimeType: 'text/plain',
   };
+}
+
+async function uploadPreparedSourceToChatGptViaProtocolInPage(
+  attempt: UploadAttempt
+): Promise<HostedChatProtocolResult> {
+  try {
+    const createUuid = (): string =>
+      'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (token) => {
+        const random = Math.floor(Math.random() * 16);
+        const value = token === 'x' ? random : (random & 0x3) | 0x8;
+        return value.toString(16);
+      });
+
+    const getStoredValue = (storageArea: Storage, key: string): string | null => {
+      try {
+        return storageArea.getItem(key);
+      } catch {
+        return null;
+      }
+    };
+
+    const setStoredValue = (storageArea: Storage, key: string, value: string) => {
+      try {
+        storageArea.setItem(key, value);
+      } catch {
+        // Ignore storage write failures and use the in-memory value for this request chain.
+      }
+    };
+
+    const getOrCreateStoredValue = (key: string, storageArea: Storage): string => {
+      const existingValue = getStoredValue(storageArea, key);
+      if (existingValue) {
+        return existingValue;
+      }
+
+      const newValue = createUuid();
+      setStoredValue(storageArea, key, newValue);
+      return newValue;
+    };
+
+    const decodeSseJsonLines = (payload: string): Array<Record<string, unknown>> =>
+      payload
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith('data: '))
+        .map((line) => line.slice('data: '.length))
+        .filter((line) => line && line !== '[DONE]' && line !== '"v1"')
+        .flatMap((line) => {
+          try {
+            return [JSON.parse(line) as Record<string, unknown>];
+          } catch {
+            return [];
+          }
+        });
+
+    const expectJson = async <T>(response: Response, message: string): Promise<T> => {
+      if (!response.ok) {
+        throw new Error(`${message} (${response.status} ${response.statusText}).`);
+      }
+
+      return (await response.json()) as T;
+    };
+
+    const expectText = async (response: Response, message: string): Promise<string> => {
+      if (!response.ok) {
+        throw new Error(`${message} (${response.status} ${response.statusText}).`);
+      }
+
+      return response.text();
+    };
+
+    const sessionId = getOrCreateStoredValue('oai/session_id', window.sessionStorage);
+    const deviceId = getOrCreateStoredValue('oai/apps/uuid', window.localStorage);
+    const turnTraceId = createUuid();
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const timezoneOffsetMin = -new Date().getTimezoneOffset();
+    const baseHeaders: HeadersInit = {
+      accept: '*/*',
+      'content-type': 'application/json',
+      'oai-device-id': deviceId,
+      'oai-language': navigator.language || 'en-US',
+      'oai-session-id': sessionId,
+    };
+
+    const initResponse = await fetch('/backend-api/conversation/init', {
+      body: JSON.stringify({
+        gizmo_id: null,
+        requested_default_model: null,
+        conversation_id: null,
+        timezone_offset_min: timezoneOffsetMin,
+      }),
+      credentials: 'include',
+      headers: baseHeaders,
+      method: 'POST',
+    });
+    const initPayload = await expectJson<{ default_model_slug?: string }>(
+      initResponse,
+      'ChatGPT conversation init failed'
+    );
+    const model = initPayload.default_model_slug || 'gpt-5-4-thinking';
+
+    const preparePayload = {
+      action: 'next',
+      fork_from_shared_post: false,
+      parent_message_id: 'client-created-root',
+      model,
+      client_prepare_state: 'none',
+      timezone_offset_min: timezoneOffsetMin,
+      timezone,
+      conversation_mode: { kind: 'primary_assistant' },
+      system_hints: [] as string[],
+      attachment_mime_types: [attempt.mimeType],
+      supports_buffering: true,
+      supported_encodings: ['v1'],
+      client_contextual_info: { app_name: 'chatgpt.com' },
+      thinking_effort: 'extended',
+    };
+
+    const prepareHeaders: HeadersInit = {
+      ...baseHeaders,
+      'x-oai-turn-trace-id': turnTraceId,
+    };
+    const prepareResponse = await fetch('/backend-api/f/conversation/prepare', {
+      body: JSON.stringify(preparePayload),
+      credentials: 'include',
+      headers: prepareHeaders,
+      method: 'POST',
+    });
+    await expectJson(prepareResponse, 'ChatGPT upload prepare failed');
+
+    const fileSize = new TextEncoder().encode(attempt.content).byteLength;
+    const createFileResponse = await fetch('/backend-api/files', {
+      body: JSON.stringify({
+        file_name: attempt.fileName,
+        file_size: fileSize,
+        use_case: 'my_files',
+        timezone_offset_min: timezoneOffsetMin,
+        reset_rate_limits: false,
+        store_in_library: true,
+        library_persistence_mode: 'opportunistic',
+      }),
+      credentials: 'include',
+      headers: baseHeaders,
+      method: 'POST',
+    });
+    const createFilePayload = await expectJson<{
+      file_id?: string;
+      upload_url?: string;
+    }>(createFileResponse, 'ChatGPT file creation failed');
+
+    if (!createFilePayload.file_id || !createFilePayload.upload_url) {
+      throw new Error('ChatGPT did not return a file id or upload url.');
+    }
+
+    const uploadResponse = await fetch(createFilePayload.upload_url, {
+      body: attempt.content,
+      credentials: 'include',
+      headers: {
+        'content-type': attempt.mimeType,
+      },
+      method: 'PUT',
+    });
+    if (!uploadResponse.ok) {
+      throw new Error(
+        `ChatGPT blob upload failed (${uploadResponse.status} ${uploadResponse.statusText}).`
+      );
+    }
+
+    const processResponse = await fetch('/backend-api/files/process_upload_stream', {
+      body: JSON.stringify({
+        file_id: createFilePayload.file_id,
+        use_case: 'my_files',
+        index_for_retrieval: true,
+        file_name: attempt.fileName,
+        library_persistence_mode: 'opportunistic',
+        metadata: { store_in_library: true },
+      }),
+      credentials: 'include',
+      headers: baseHeaders,
+      method: 'POST',
+    });
+    const processPayload = await expectText(processResponse, 'ChatGPT file processing failed');
+    const processEvents = decodeSseJsonLines(processPayload);
+    const completedIndexingEvent = processEvents.find(
+      (event) => event.event === 'file.indexing.completed'
+    );
+    const processingCompletedEvent = processEvents.find(
+      (event) => event.event === 'file.processing.completed'
+    );
+
+    if (!processingCompletedEvent) {
+      throw new Error('ChatGPT did not report a completed file processing event.');
+    }
+
+    const indexingExtra =
+      completedIndexingEvent && typeof completedIndexingEvent.extra === 'object'
+        ? (completedIndexingEvent.extra as Record<string, unknown>)
+        : null;
+    const libraryFileId =
+      indexingExtra && typeof indexingExtra.metadata_object_id === 'string'
+        ? indexingExtra.metadata_object_id
+        : null;
+    const libraryFileName =
+      indexingExtra && typeof indexingExtra.library_file_name === 'string'
+        ? indexingExtra.library_file_name
+        : attempt.fileName;
+
+    if (!libraryFileId) {
+      throw new Error('ChatGPT did not return a library file id for the uploaded file.');
+    }
+
+    const successPrepareResponse = await fetch('/backend-api/f/conversation/prepare', {
+      body: JSON.stringify({
+        ...preparePayload,
+        client_prepare_state: 'success',
+      }),
+      credentials: 'include',
+      headers: prepareHeaders,
+      method: 'POST',
+    });
+    await expectJson(successPrepareResponse, 'ChatGPT final prepare failed');
+
+    const createTime = Date.now() / 1000;
+    const conversationResponse = await fetch('/backend-api/f/conversation', {
+      body: JSON.stringify({
+        action: 'next',
+        messages: [
+          {
+            id: createUuid(),
+            author: { role: 'user' },
+            create_time: createTime,
+            content: {
+              content_type: 'text',
+              parts: [''],
+            },
+            metadata: {
+              attachments: [
+                {
+                  id: createFilePayload.file_id,
+                  size: fileSize,
+                  name: libraryFileName,
+                  mime_type: attempt.mimeType,
+                  source: 'library',
+                  library_file_id: libraryFileId,
+                  is_big_paste: false,
+                },
+              ],
+              developer_mode_connector_ids: [],
+              selected_sources: [],
+              selected_github_repos: [],
+              selected_all_github_repos: false,
+              serialization_metadata: {
+                custom_symbol_offsets: [],
+              },
+            },
+          },
+        ],
+        parent_message_id: 'client-created-root',
+        model,
+        client_prepare_state: 'success',
+        timezone_offset_min: timezoneOffsetMin,
+        timezone,
+        conversation_mode: { kind: 'primary_assistant' },
+        enable_message_followups: true,
+        system_hints: [],
+        supports_buffering: true,
+        supported_encodings: ['v1'],
+        client_contextual_info: {
+          is_dark_mode: window.matchMedia('(prefers-color-scheme: dark)').matches,
+          time_since_loaded: Math.max(0, Math.round(performance.now() / 1000)),
+          page_height: window.innerHeight,
+          page_width: window.innerWidth,
+          pixel_ratio: window.devicePixelRatio || 1,
+          screen_height: window.screen.height,
+          screen_width: window.screen.width,
+          app_name: 'chatgpt.com',
+        },
+        paragen_cot_summary_display_override: 'allow',
+        force_parallel_switch: 'auto',
+        thinking_effort: 'extended',
+      }),
+      credentials: 'include',
+      headers: {
+        ...prepareHeaders,
+        accept: 'text/event-stream',
+      },
+      method: 'POST',
+    });
+    const conversationPayload = await expectText(
+      conversationResponse,
+      'ChatGPT conversation creation failed'
+    );
+    const conversationEvents = decodeSseJsonLines(conversationPayload);
+    const conversationId = conversationEvents.find(
+      (event) => typeof event.conversation_id === 'string'
+    )?.conversation_id;
+
+    if (typeof conversationId !== 'string' || !conversationId) {
+      throw new Error('ChatGPT did not return a conversation id after sending the uploaded file.');
+    }
+
+    return {
+      success: true,
+      url: `${window.location.origin}/c/${conversationId}`,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? `ChatGPT protocol upload failed: ${error.message}`
+          : 'ChatGPT protocol upload failed.',
+    };
+  }
+}
+
+async function uploadPreparedSourceToGeminiViaProtocolInPage(
+  attempt: UploadAttempt
+): Promise<HostedChatProtocolResult> {
+  try {
+    const GEMINI_UPLOAD_PUSH_ID = 'feeds/mcudyrk2a4khkz';
+    const GEMINI_UPLOAD_CLIENT_PCTX = 'CgcSBWjK7pYx';
+    const GEMINI_UPLOAD_TENANT_ID = 'bard-storage';
+    const GEMINI_BROWSER_VALIDATION = 'jb22yUkoV3Npo3n6tSAI1eU+2lE=';
+    const GEMINI_CLIENT_DATA = 'CKmdygEIlKHLAQiGoM0BGLGKzwEY9bTPAQ==';
+
+    const createUpperUuid = (): string =>
+      'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'
+        .replace(/[xy]/g, (token) => {
+          const random = Math.floor(Math.random() * 16);
+          const value = token === 'x' ? random : (random & 0x3) | 0x8;
+          return value.toString(16);
+        })
+        .toUpperCase();
+    const buildRequestId = (): number => Math.floor(Date.now() % 1_000_000) + 100_000;
+
+    const parseFirstMatch = (patterns: RegExp[], text: string): string | null => {
+      for (const pattern of patterns) {
+        const match = pattern.exec(text);
+        if (match?.[1]) {
+          return match[1];
+        }
+      }
+      return null;
+    };
+
+    const collectTextBlobs = async (): Promise<string[]> => {
+      const blobs: string[] = [];
+      blobs.push(document.documentElement.outerHTML);
+      blobs.push(...Array.from(document.scripts, (script) => script.textContent || ''));
+
+      try {
+        const htmlResponse = await fetch(window.location.pathname || '/app', {
+          credentials: 'include',
+          method: 'GET',
+        });
+        if (htmlResponse.ok) {
+          blobs.push(await htmlResponse.text());
+        }
+      } catch {
+        // Ignore HTML fetch failures and continue with the rendered DOM.
+      }
+
+      for (const storageArea of [window.localStorage, window.sessionStorage]) {
+        try {
+          for (let index = 0; index < storageArea.length; index += 1) {
+            const key = storageArea.key(index);
+            if (!key) {
+              continue;
+            }
+            const value = storageArea.getItem(key);
+            if (value) {
+              blobs.push(`${key}=${value}`);
+            }
+          }
+        } catch {
+          // Ignore storage access failures.
+        }
+      }
+
+      try {
+        const globalData = (window as Window & { WIZ_global_data?: unknown }).WIZ_global_data;
+        if (globalData) {
+          blobs.push(JSON.stringify(globalData));
+        }
+      } catch {
+        // Ignore serialization failures.
+      }
+
+      return blobs.filter(Boolean);
+    };
+
+    const getTextVariants = (text: string): string[] => {
+      const variants = new Set<string>([text]);
+      const unicodeUnescaped = text.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) =>
+        String.fromCharCode(parseInt(hex, 16))
+      );
+      variants.add(unicodeUnescaped);
+
+      for (const candidate of Array.from(variants)) {
+        if (!candidate.includes('%')) {
+          continue;
+        }
+        try {
+          variants.add(decodeURIComponent(candidate));
+        } catch {
+          // Ignore malformed percent-encoding.
+        }
+      }
+
+      return Array.from(variants);
+    };
+
+    const findValueByPatternInVariants = (texts: string[], pattern: RegExp): string | null => {
+      for (const text of texts) {
+        for (const variant of getTextVariants(text)) {
+          const match = pattern.exec(variant);
+          if (match?.[0]) {
+            return match[0];
+          }
+        }
+      }
+      return null;
+    };
+
+    const findValueByPatternInWindowState = (
+      pattern: RegExp,
+      maxObjects: number = 1_500
+    ): string | null => {
+      const queue: unknown[] = [window];
+      const visited = new Set<object>();
+      let inspected = 0;
+
+      while (queue.length > 0 && inspected < maxObjects) {
+        const current = queue.shift();
+        if (!current || (typeof current !== 'object' && typeof current !== 'function')) {
+          continue;
+        }
+
+        const currentObject = current as object;
+        if (visited.has(currentObject)) {
+          continue;
+        }
+        visited.add(currentObject);
+        inspected += 1;
+
+        if (
+          typeof Node !== 'undefined' &&
+          currentObject instanceof Node &&
+          !(currentObject instanceof HTMLScriptElement)
+        ) {
+          continue;
+        }
+
+        let descriptors: Record<string, PropertyDescriptor>;
+        try {
+          descriptors = Object.getOwnPropertyDescriptors(currentObject);
+        } catch {
+          continue;
+        }
+
+        for (const descriptor of Object.values(descriptors)) {
+          if (!('value' in descriptor)) {
+            continue;
+          }
+
+          const value = descriptor.value;
+          if (typeof value === 'string') {
+            for (const variant of getTextVariants(value)) {
+              const match = pattern.exec(variant);
+              if (match?.[0]) {
+                return match[0];
+              }
+            }
+            continue;
+          }
+
+          if (!value || (typeof value !== 'object' && typeof value !== 'function')) {
+            continue;
+          }
+
+          if (visited.has(value as object)) {
+            continue;
+          }
+
+          queue.push(value);
+        }
+      }
+
+      return null;
+    };
+
+    const createGeminiBrowserHeaders = (): Record<string, string> => {
+      const browserYear = String(new Date().getFullYear());
+      return {
+        'x-browser-channel': 'stable',
+        'x-browser-copyright': `Copyright ${browserYear} Google LLC. All Rights reserved.`,
+        'x-browser-validation': GEMINI_BROWSER_VALIDATION,
+        'x-browser-year': browserYear,
+        'x-client-data': GEMINI_CLIENT_DATA,
+      };
+    };
+
+    const waitForGeminiProtocolState = async (): Promise<{
+      antiAbuseToken: string;
+      fileSessionHash: string;
+    }> => {
+      const antiPattern = /![A-Za-z0-9_-]{500,}/;
+      const fileSessionHashPattern = /\b[a-f0-9]{32}\b/i;
+      const deadline = Date.now() + 8_000;
+      let lastAntiAbuseToken: string | null = null;
+      let lastFileSessionHash: string | null = null;
+
+      while (Date.now() < deadline) {
+        const texts = await collectTextBlobs();
+        lastAntiAbuseToken =
+          findValueByPatternInVariants(texts, antiPattern) ||
+          findValueByPatternInWindowState(antiPattern);
+        lastFileSessionHash =
+          findValueByPatternInVariants(texts, fileSessionHashPattern) ||
+          findValueByPatternInWindowState(fileSessionHashPattern);
+
+        if (lastAntiAbuseToken && lastFileSessionHash) {
+          return {
+            antiAbuseToken: lastAntiAbuseToken,
+            fileSessionHash: lastFileSessionHash,
+          };
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 250));
+      }
+
+      const missing: string[] = [];
+      if (!lastAntiAbuseToken) {
+        missing.push('anti-abuse token');
+      }
+      if (!lastFileSessionHash) {
+        missing.push('file session hash');
+      }
+
+      throw new Error(
+        `Gemini protocol state tokens were not found on the page (${missing.join(', ')}).`
+      );
+    };
+
+    const getGeminiPageConfig = async (): Promise<{
+      actionToken: string;
+      buildToken: string;
+      extSessionId: string | null;
+      fileSessionHash: string | null;
+      fsid: string;
+      locale: string;
+    }> => {
+      const texts = await collectTextBlobs();
+      const batchexecuteUrl =
+        performance
+          .getEntriesByType('resource')
+          .map((entry) => entry.name)
+          .find((url) => /\/_\/BardChatUi\/data\/(?:batchexecute|assistant\.lamda\.BardFrontendService\/StreamGenerate)/.test(url)) ||
+        '';
+
+      const actionToken =
+        parseFirstMatch(
+          [
+            /["']SNlM0e["']\s*:\s*["']([^"']+)["']/,
+            /[?&]at=([^&]+)/,
+          ],
+          texts.join('\n')
+        ) || '';
+      const buildToken =
+        parseFirstMatch(
+          [
+            /["']cfb2h["']\s*:\s*["']([^"']+)["']/,
+            /[?&]bl=([^&]+)/,
+          ],
+          `${texts.join('\n')}\n${batchexecuteUrl}`
+        ) || '';
+      const fsid =
+        parseFirstMatch([/[?&]f\.sid=([^&]+)/], batchexecuteUrl) ||
+        parseFirstMatch([/["']f\.sid["']\s*:\s*["']?([^"',\s}]+)["']?/], texts.join('\n')) ||
+        '';
+
+      if (!actionToken || !buildToken || !fsid) {
+        throw new Error('Gemini protocol tokens were not found on the page.');
+      }
+
+      const extSessionId =
+        findValueByPatternInVariants(texts, /\b[a-f0-9]{16}\b/i) ||
+        findValueByPatternInWindowState(/\b[a-f0-9]{16}\b/i);
+      const fileSessionHash =
+        findValueByPatternInVariants(texts, /\b[a-f0-9]{32}\b/i) ||
+        findValueByPatternInWindowState(/\b[a-f0-9]{32}\b/i);
+      const locale = document.documentElement.lang || navigator.language || 'en-US';
+
+      return {
+        actionToken,
+        buildToken,
+        extSessionId,
+        fileSessionHash,
+        fsid,
+        locale,
+      };
+    };
+
+    const createUploadSession = async (contentLength: number): Promise<string> => {
+      const response = await fetch('https://push.clients6.google.com/upload/', {
+        body: `File name: ${attempt.fileName}`,
+        credentials: 'include',
+        headers: {
+          ...createGeminiBrowserHeaders(),
+          'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'push-id': GEMINI_UPLOAD_PUSH_ID,
+          'x-client-pctx': GEMINI_UPLOAD_CLIENT_PCTX,
+          'x-goog-upload-command': 'start',
+          'x-goog-upload-header-content-length': String(contentLength),
+          'x-goog-upload-protocol': 'resumable',
+          'x-tenant-id': GEMINI_UPLOAD_TENANT_ID,
+        },
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        throw new Error(`Gemini upload init failed (${response.status} ${response.statusText}).`);
+      }
+
+      const uploadUrl =
+        response.headers.get('x-goog-upload-url') ||
+        response.headers.get('x-goog-upload-control-url');
+      if (!uploadUrl) {
+        throw new Error('Gemini did not return a resumable upload url.');
+      }
+
+      return uploadUrl;
+    };
+
+    const finalizeUpload = async (uploadUrl: string): Promise<string> => {
+      const response = await fetch(uploadUrl, {
+        body: attempt.content,
+        credentials: 'include',
+        headers: {
+          ...createGeminiBrowserHeaders(),
+          'content-type': 'application/x-www-form-urlencoded;charset=utf-8',
+          'push-id': GEMINI_UPLOAD_PUSH_ID,
+          'x-client-pctx': GEMINI_UPLOAD_CLIENT_PCTX,
+          'x-goog-upload-command': 'upload, finalize',
+          'x-goog-upload-offset': '0',
+          'x-tenant-id': GEMINI_UPLOAD_TENANT_ID,
+        },
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `Gemini upload finalize failed (${response.status} ${response.statusText}).`
+        );
+      }
+
+      const resourcePath = (await response.text()).trim();
+      if (!resourcePath.startsWith('/')) {
+        throw new Error('Gemini did not return a contribution resource path.');
+      }
+
+      return resourcePath;
+    };
+
+    const contentLength = new TextEncoder().encode(attempt.content).byteLength;
+    const { actionToken, buildToken, extSessionId, fileSessionHash, fsid, locale } =
+      await getGeminiPageConfig();
+    const uploadUrl = await createUploadSession(contentLength);
+    const resourcePath = await finalizeUpload(uploadUrl);
+    const requestUuid = createUpperUuid();
+    const protocolState = await waitForGeminiProtocolState();
+    const resolvedFileSessionHash = fileSessionHash || protocolState.fileSessionHash;
+
+    const requestPayload = [
+      [
+        '',
+        0,
+        null,
+        [
+          [
+            [resourcePath, 3, null, attempt.mimeType],
+            attempt.fileName,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            [0],
+          ],
+        ],
+        null,
+        null,
+        0,
+      ],
+      [locale],
+      ['', '', '', null, null, null, null, null, null, ''],
+      protocolState.antiAbuseToken,
+      resolvedFileSessionHash,
+      null,
+      [0],
+      1,
+      null,
+      null,
+      1,
+      0,
+      null,
+      null,
+      null,
+      null,
+      null,
+      [[0]],
+      0,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      1,
+      null,
+      null,
+      [4],
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      [1],
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      0,
+      null,
+      null,
+      null,
+      null,
+      null,
+      requestUuid,
+      null,
+      [],
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      1,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      5,
+    ];
+
+    const params = new URLSearchParams();
+    params.set('bl', buildToken);
+    params.set('f.sid', fsid);
+    params.set('hl', locale);
+    params.set('_reqid', String(buildRequestId()));
+    params.set('rt', 'c');
+
+    const formData = new URLSearchParams();
+    formData.set('f.req', JSON.stringify([null, JSON.stringify(requestPayload)]));
+    formData.set('at', actionToken);
+
+    const streamResponse = await fetch(
+      `/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate?${params.toString()}`,
+      {
+        body: formData.toString(),
+        credentials: 'include',
+        headers: {
+          ...createGeminiBrowserHeaders(),
+          'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'x-same-domain': '1',
+          ...(extSessionId
+            ? {
+                'x-goog-ext-525001261-jspb': JSON.stringify([
+                  1,
+                  null,
+                  null,
+                  null,
+                  extSessionId,
+                  null,
+                  null,
+                  0,
+                  [4],
+                  null,
+                  null,
+                  1,
+                  null,
+                  null,
+                  5,
+                ]),
+              }
+            : {}),
+          'x-goog-ext-525005358-jspb': JSON.stringify([requestUuid, 1]),
+          'x-goog-ext-73010989-jspb': '[0]',
+          'x-goog-ext-73010990-jspb': '[0]',
+        },
+        method: 'POST',
+      }
+    );
+
+    if (!streamResponse.ok) {
+      throw new Error(
+        `Gemini StreamGenerate failed (${streamResponse.status} ${streamResponse.statusText}).`
+      );
+    }
+
+    const streamText = await streamResponse.text();
+    const conversationMatch = /"c_([a-f0-9]+)"/i.exec(streamText);
+    if (!conversationMatch?.[1]) {
+      throw new Error('Gemini did not return a conversation id after uploading the file.');
+    }
+
+    return {
+      success: true,
+      url: `${window.location.origin}/app/${conversationMatch[1]}`,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? `Gemini protocol upload failed: ${error.message}`
+          : 'Gemini protocol upload failed.',
+    };
+  }
 }
 
 async function uploadPreparedSourceInHostedChatPage(
@@ -551,12 +1486,51 @@ async function uploadPreparedSourceInHostedChatPage(
             element.getAttribute('role') === 'textbox')
       );
 
-      const termMatched = directCandidates.find((element) => {
-        const descriptor = describeElement(element);
-        return config.composerTerms.some((term) => descriptor.includes(normalizeText(term)));
-      });
+      const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+      const scoredCandidates = directCandidates
+        .map((element) => {
+          const descriptor = describeElement(element);
+          const rect = element.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          const centerY = rect.top + rect.height / 2;
+          const horizontalDistance = viewportWidth
+            ? Math.abs(centerX - viewportWidth / 2) / viewportWidth
+            : 0;
+          const verticalPreference = viewportHeight
+            ? Math.max(0, 1 - Math.abs(centerY - viewportHeight * 0.68) / viewportHeight)
+            : 0;
+          const termMatches = config.composerTerms.filter((term) =>
+            descriptor.includes(normalizeText(term))
+          ).length;
 
-      return termMatched || directCandidates[0] || null;
+          let score = termMatches * 100;
+          if (descriptor.includes(config.productName.toLowerCase())) {
+            score += 40;
+          }
+          if (element instanceof HTMLTextAreaElement) {
+            score += 24;
+          }
+          if (element.getAttribute('contenteditable') === 'true') {
+            score += 18;
+          }
+          if (element.closest('form')) {
+            score += 20;
+          }
+          if (rect.width >= 320) {
+            score += 16;
+          }
+          if (rect.height >= 40) {
+            score += 8;
+          }
+          score += Math.round(verticalPreference * 30);
+          score += Math.round((1 - Math.min(horizontalDistance, 1)) * 20);
+
+          return { element, score };
+        })
+        .sort((left, right) => right.score - left.score);
+
+      return scoredCandidates[0]?.element || null;
     };
 
     const getComposerRoot = (): ParentNode | null => {
@@ -575,44 +1549,69 @@ async function uploadPreparedSourceInHostedChatPage(
     };
 
     const findAttachButtonNearComposer = (): HTMLElement | null => {
+      const composer = findComposerInput();
       const composerRoot = getComposerRoot();
-      if (!composerRoot) {
+      if (!composer || !composerRoot) {
         return null;
       }
 
-      const explicitMatch = findClickableByTerms(config.attachTerms, composerRoot);
-      if (explicitMatch) {
-        return explicitMatch;
-      }
-
-      const buttons = collectDeepElements(composerRoot).filter(
+      const composerRect = composer.getBoundingClientRect();
+      const clickableCandidates = collectDeepElements(composerRoot).filter(
         (element): element is HTMLElement =>
           element instanceof HTMLElement &&
           isElementVisible(element) &&
           !element.hasAttribute('disabled') &&
           getClickableTarget(element, composerRoot) !== null
       );
+      const scoredCandidates = clickableCandidates
+        .map((element) => {
+          const clickableTarget = getClickableTarget(element, composerRoot);
+          if (!clickableTarget) {
+            return null;
+          }
 
-      const composerRect =
-        composerRoot instanceof HTMLElement ? composerRoot.getBoundingClientRect() : null;
-      const iconOnlyButtons = buttons
-        .filter((element) => {
           const descriptor = describeElement(element);
-          const hasGraphic = element.querySelector('svg, img');
-          const textLength = descriptor.length;
-          return !!hasGraphic && textLength <= 24;
+          const rect = element.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          const centerY = rect.top + rect.height / 2;
+          const hasGraphic = !!element.querySelector('svg, img');
+          const termMatches = config.attachTerms.filter((term) =>
+            descriptor.includes(normalizeText(term))
+          ).length;
+          const horizontalDelta = composerRect.left - centerX;
+          const verticalDistance = Math.abs(centerY - (composerRect.top + composerRect.height / 2));
+
+          let score = termMatches * 100;
+          if (hasGraphic) {
+            score += 20;
+          }
+          if (centerX <= composerRect.left + 80) {
+            score += 28;
+          } else if (horizontalDelta > 0) {
+            score += 14;
+          } else {
+            score -= 18;
+          }
+          if (verticalDistance <= Math.max(composerRect.height, 56)) {
+            score += 24;
+          } else if (verticalDistance <= 120) {
+            score += 10;
+          } else {
+            score -= 16;
+          }
+          if (rect.width <= 64 && rect.height <= 64) {
+            score += 12;
+          }
+          if (descriptor.length > 36) {
+            score -= 12;
+          }
+
+          return { element: clickableTarget, score };
         })
-        .sort((left, right) => {
-          const leftRect = left.getBoundingClientRect();
-          const rightRect = right.getBoundingClientRect();
-          const leftDistance = composerRect ? Math.abs(leftRect.left - composerRect.left) : leftRect.left;
-          const rightDistance = composerRect ? Math.abs(rightRect.left - composerRect.left) : rightRect.left;
-          return leftDistance - rightDistance;
-        });
+        .filter((candidate): candidate is { element: HTMLElement; score: number } => !!candidate)
+        .sort((left, right) => right.score - left.score);
 
-      const iconOnlyButton = iconOnlyButtons[0] || null;
-
-      return iconOnlyButton ? getClickableTarget(iconOnlyButton, composerRoot) : null;
+      return scoredCandidates[0]?.element || null;
     };
 
     const openUploadInput = async (): Promise<HTMLInputElement | null> => {
