@@ -242,7 +242,10 @@ export async function sendPreparedSourceToHostedChat(
 ): Promise<{ url: string }> {
   const config = HOSTED_CHAT_CONFIG[target];
   const tabId = await openHostedChatTab(config);
-  const attempts = [buildMarkdownUploadAttempt(source), buildPlainTextUploadAttempt(source)];
+  const attempts =
+    target === 'grok'
+      ? [buildMarkdownUploadAttempt(source)]
+      : [buildMarkdownUploadAttempt(source), buildPlainTextUploadAttempt(source)];
   const errors: string[] = [];
   let knownPopupTabIds = await getHostedChatPopupTabIds(config);
 
@@ -3174,9 +3177,6 @@ async function uploadPreparedSourceToGrokViaPageFallbackInPage(
           acceptSupportsDocuments(element.getAttribute('accept') || '')
       );
 
-    const findUploadInput = (root: ParentNode = document): HTMLInputElement | null =>
-      getUploadInputs(root)[0] || null;
-
     const getAssignedFileNames = (): string[] =>
       getUploadInputs(document)
         .map((input) => input.files?.[0]?.name || '')
@@ -3266,33 +3266,6 @@ async function uploadPreparedSourceToGrokViaPageFallbackInPage(
           })
           .sort((left, right) => right.score - left.score)[0]?.element || null
       );
-    };
-
-    const getComposerRoot = (): ParentNode | null => {
-      const composer = findComposerInput();
-      if (!composer) {
-        return null;
-      }
-
-      return (
-        composer.closest('form') ||
-        composer.closest('[data-testid*="composer"]') ||
-        composer.closest('[class*="composer"]') ||
-        composer.parentElement ||
-        null
-      );
-    };
-
-    const assignFile = (input: HTMLInputElement) => {
-      const file = new File([attempt.content], attempt.fileName, {
-        type: attempt.mimeType,
-        lastModified: Date.now(),
-      });
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      input.files = transfer.files;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
     };
 
     const focusComposer = (target: HTMLElement): void => {
@@ -3436,29 +3409,12 @@ async function uploadPreparedSourceToGrokViaPageFallbackInPage(
 
     const pasteBaselineState = getCurrentState();
     dispatchFilePaste(composer);
-    const pasteResult = await waitForUploadOutcome(pasteBaselineState, 2200);
-    if (pasteResult.success) {
-      return pasteResult;
+    const confirmedPasteResult = await waitForUploadOutcome(pasteBaselineState, 5000);
+    if (confirmedPasteResult.success) {
+      return confirmedPasteResult;
     }
 
-    const composerRoot = getComposerRoot();
-    if (composerRoot instanceof HTMLElement && composerRoot !== composer) {
-      const secondaryPasteBaselineState = getCurrentState();
-      dispatchFilePaste(composerRoot);
-      const secondaryPasteResult = await waitForUploadOutcome(secondaryPasteBaselineState, 1800);
-      if (secondaryPasteResult.success) {
-        return secondaryPasteResult;
-      }
-    }
-
-    const uploadInput = await waitFor(() => findUploadInput(), 1200, 100);
-    if (uploadInput) {
-      const baselineState = getCurrentState();
-      assignFile(uploadInput);
-      return waitForUploadOutcome(baselineState, 9000);
-    }
-
-    throw new Error(`Grok did not accept the pasted file (${attempt.fileName}).`);
+    throw new Error(`Grok did not confirm the pasted file (${attempt.fileName}).`);
   } catch (error) {
     return {
       success: false,
