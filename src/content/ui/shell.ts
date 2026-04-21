@@ -392,7 +392,7 @@ export class UIShell {
         top: calc(100% + 8px);
         right: 0;
         z-index: 4;
-        width: min(240px, calc(100vw - 48px));
+        width: min(170px, calc(100vw - 48px));
         max-height: min(360px, calc(100vh - 140px));
         padding: 8px;
         display: flex;
@@ -560,6 +560,12 @@ export class UIShell {
         white-space: nowrap;
         font-size: 12px;
         font-weight: 600;
+      }
+
+      .${PREFIX}-notebooklm-action-create .${PREFIX}-notebooklm-item-title,
+      .${PREFIX}-notebooklm-action-choose .${PREFIX}-notebooklm-item-title {
+        font-size: 14px;
+        font-weight: 500;
       }
 
       .${PREFIX}-notebooklm-item-meta {
@@ -806,6 +812,9 @@ export class UIShell {
     this.isPointerInsidePanelContent = false;
     this.pendingActiveRevealMode = null;
     this.clearActiveRevealTimers();
+    if (this.isShareMenuOpen) {
+      this.closeShareMenu();
+    }
     const panel = this.shadowRoot.querySelector(`.${PREFIX}-panel`);
     if (panel) {
       panel.classList.remove('expanded');
@@ -1445,6 +1454,23 @@ export class UIShell {
     `;
   }
 
+  private getNotebookLmCreateIconMarkup(): string {
+    return `
+      <svg viewBox="0 0 20 20" aria-hidden="true" data-stroke="true">
+        <path d="M10 3.5v13"></path>
+        <path d="M3.5 10h13"></path>
+      </svg>
+    `;
+  }
+
+  private getNotebookLmChooseIconMarkup(): string {
+    return `
+      <svg viewBox="0 0 20 20" aria-hidden="true" data-stroke="true">
+        <path d="M5.75 3.5h8.5v13l-4.25-2.5-4.25 2.5z"></path>
+      </svg>
+    `;
+  }
+
   private getLegacyNotebookLmMenuIconMarkup(): string {
     return `
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1656,16 +1682,16 @@ export class UIShell {
             </div>
           </div>
           <div class="${PREFIX}-notebooklm-actions">
-            <button class="${PREFIX}-notebooklm-action ${PREFIX}-notebooklm-action-create" type="button" ${
-              this.isShareSending ? 'disabled' : ''
-            }>
-              ${this.escapeHtml(getMessage('contentNotebookLmCreate', undefined, 'Create New Notebook'))}
-            </button>
-            <button class="${PREFIX}-notebooklm-action ${PREFIX}-notebooklm-action-choose" type="button" ${
-              this.isShareSending ? 'disabled' : ''
-            }>
-              ${this.escapeHtml(getMessage('contentNotebookLmChoose', undefined, 'Choose Notebook'))}
-            </button>
+            ${this.getShareActionMarkup({
+              actionClass: `${PREFIX}-notebooklm-action-create`,
+              iconMarkup: this.getNotebookLmCreateIconMarkup(),
+              title: getMessage('contentNotebookLmCreate', undefined, 'Create New Notebook'),
+            })}
+            ${this.getShareActionMarkup({
+              actionClass: `${PREFIX}-notebooklm-action-choose`,
+              iconMarkup: this.getNotebookLmChooseIconMarkup(),
+              title: getMessage('contentNotebookLmChoose', undefined, 'Choose Notebook'),
+            })}
           </div>
         </div>
       `;
