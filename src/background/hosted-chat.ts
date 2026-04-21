@@ -164,6 +164,17 @@ export async function sendPreparedSourceToHostedChat(
 
   if (target === 'gemini') {
     for (const attempt of attempts) {
+      const fallbackResult = await executeGeminiFallbackAttempt(tabId, attempt);
+      if (fallbackResult?.success) {
+        await chrome.tabs.update(tabId, { active: true });
+        const currentTab = await chrome.tabs.get(tabId);
+        return { url: currentTab.url || config.startUrl };
+      }
+
+      if (fallbackResult?.error) {
+        errors.push(fallbackResult.error);
+      }
+
       const protocolResult = await executeGeminiProtocolAttempt(tabId, attempt);
       if (protocolResult.success && protocolResult.url) {
         await chrome.tabs.update(tabId, { active: true, url: protocolResult.url });
@@ -394,6 +405,20 @@ async function executeGeminiProtocolAttempt(
       error: `Gemini protocol upload did not return a result for ${attempt.fileName}.`,
     }
   );
+}
+
+async function executeGeminiFallbackAttempt(
+  tabId: number,
+  attempt: UploadAttempt
+): Promise<UploadScriptResult | undefined> {
+  const executionResults = await chrome.scripting.executeScript({
+    args: [attempt],
+    func: uploadPreparedSourceToGeminiViaPageFallbackInPage,
+    target: { tabId },
+    world: 'MAIN',
+  });
+
+  return executionResults[0]?.result as UploadScriptResult | undefined;
 }
 
 function buildMarkdownUploadAttempt(source: PreparedPageSource): UploadAttempt {
@@ -1776,6 +1801,693 @@ async function uploadPreparedSourceInHostedChatPage(
     return {
       success: false,
       error: `${config.productName} upload automation crashed: ${message}`,
+    };
+  }
+}
+
+async function uploadPreparedSourceToGeminiViaPageFallbackInPage(
+  attempt: UploadAttempt
+): Promise<UploadScriptResult> {
+  try {
+    const delay = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+    const excludedUploaderTestIds = new Set(['uploader-photos-button', 'notebooks-import-button']);
+    const verificationTerms = [
+      attempt.fileName.toLowerCase(),
+      attempt.fileName.replace(/\.[^.]+$/, '').toLowerCase(),
+    ].filter(Boolean);
+
+    const collectDeepElements = (root: ParentNode): Element[] => {
+      const elements = Array.from(root.querySelectorAll('*'));
+      const shadowElements = elements.flatMap((element) =>
+        element.shadowRoot ? collectDeepElements(element.shadowRoot) : []
+      );
+      return [...elements, ...shadowElements];
+    };
+
+    const normalizeText = (value: string | null | undefined): string =>
+      (value || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+
+    const describeElement = (element: Element): string =>
+      normalizeText(
+        [
+          element.textContent || '',
+          element.getAttribute('aria-label') || '',
+          element.getAttribute('title') || '',
+          element.getAttribute('data-testid') || '',
+          element.getAttribute('data-test-id') || '',
+          element.getAttribute('placeholder') || '',
+        ].join(' ')
+      );
+
+    const isElementVisible = (element: Element): boolean => {
+      if (!(element instanceof HTMLElement)) {
+        return false;
+      }
+
+      const style = window.getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+        return false;
+      }
+
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    };
+
+    const acceptSupportsDocuments = (accept: string): boolean => {
+      const normalized = accept.toLowerCase().trim();
+      if (!normalized) {
+        return true;
+      }
+
+      const tokens = normalized
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean);
+
+      if (tokens.length === 0) {
+        return true;
+      }
+
+      const supportsDocument = tokens.some((token) =>
+        /(^text\/)|(^application\/)|(\.txt$)|(\.md$)|(\.markdown$)|(\.pdf$)|(\.docx?$)/.test(
+          token
+        )
+      );
+      const imageOnly = tokens.every(
+        (token) =>
+          token.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|heic)$/.test(token)
+      );
+      return supportsDocument || !imageOnly;
+    };
+
+    const getClickableTarget = (element: Element, boundaryRoot: ParentNode): HTMLElement | null => {
+      let current: HTMLElement | null = element instanceof HTMLElement ? element : null;
+      const stopAt = boundaryRoot instanceof HTMLElement ? boundaryRoot.parentElement : null;
+
+      while (current && current !== stopAt) {
+        if (!isElementVisible(current)) {
+          current = current.parentElement;
+          continue;
+        }
+
+        if (current.hasAttribute('disabled') || current.getAttribute('aria-disabled') === 'true') {
+          current = current.parentElement;
+          continue;
+        }
+
+        const role = normalizeText(current.getAttribute('role'));
+        const tabIndex = current.getAttribute('tabindex');
+        const hasClickHandler =
+          typeof (current as HTMLElement & { onclick?: unknown }).onclick === 'function' ||
+          current.hasAttribute('jsaction') ||
+          current.hasAttribute('data-action') ||
+          current.hasAttribute('ng-click');
+        const isSemanticallyInteractive =
+          current instanceof HTMLButtonElement ||
+          current instanceof HTMLAnchorElement ||
+          current instanceof HTMLLabelElement ||
+          role === 'button' ||
+          role === 'menuitem' ||
+          role === 'option' ||
+          role === 'link' ||
+          role === 'tab' ||
+          tabIndex === '0' ||
+          tabIndex === '-1' ||
+          hasClickHandler ||
+          window.getComputedStyle(current).cursor === 'pointer';
+
+        if (isSemanticallyInteractive) {
+          return current;
+        }
+
+        current = current.parentElement;
+      }
+
+      return null;
+    };
+
+    const clickElement = (element: HTMLElement | null): boolean => {
+      if (!element) {
+        return false;
+      }
+
+      const rect = element.getBoundingClientRect();
+      const clientX = rect.left + Math.max(1, Math.min(rect.width - 1, rect.width / 2 || 1));
+      const clientY = rect.top + Math.max(1, Math.min(rect.height - 1, rect.height / 2 || 1));
+      const eventInit: MouseEventInit = {
+        bubbles: true,
+        cancelable: true,
+        clientX,
+        clientY,
+        composed: true,
+        view: window,
+      };
+
+      element.focus?.();
+      element.dispatchEvent(new PointerEvent('pointerdown', eventInit));
+      element.dispatchEvent(new MouseEvent('mousedown', eventInit));
+      element.dispatchEvent(new PointerEvent('pointerup', eventInit));
+      element.dispatchEvent(new MouseEvent('mouseup', eventInit));
+      element.dispatchEvent(new MouseEvent('click', eventInit));
+      return true;
+    };
+
+    const waitFor = async <T>(
+      readValue: () => T | null,
+      timeoutMs: number,
+      intervalMs = 100
+    ): Promise<T | null> => {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        const value = readValue();
+        if (value) {
+          return value;
+        }
+        await delay(intervalMs);
+      }
+      return null;
+    };
+
+    const getUploadInputs = (root: ParentNode = document): HTMLInputElement[] =>
+      collectDeepElements(root).filter(
+        (element): element is HTMLInputElement =>
+          element instanceof HTMLInputElement &&
+          element.type === 'file' &&
+          !element.disabled &&
+          acceptSupportsDocuments(element.getAttribute('accept') || '')
+      );
+
+    const findUploadInput = (root: ParentNode = document): HTMLInputElement | null =>
+      getUploadInputs(root)[0] || null;
+
+    const getAssignedFileNames = (): string[] =>
+      getUploadInputs(document)
+        .map((input) => input.files?.[0]?.name || '')
+        .filter(Boolean);
+
+    const countPreviewElements = (): number =>
+      document.querySelectorAll(
+        'file-preview-chip, uploader-file-preview-container, [data-test-id*="file-preview"]'
+      ).length;
+
+    const countVerificationHits = (): number => {
+      const snapshot = normalizeText(document.body?.innerText || '');
+      return verificationTerms.reduce((count, term) => {
+        if (!term) {
+          return count;
+        }
+
+        let hits = 0;
+        let index = snapshot.indexOf(term);
+        while (index !== -1) {
+          hits += 1;
+          index = snapshot.indexOf(term, index + term.length);
+        }
+        return count + hits;
+      }, 0);
+    };
+
+    const getCurrentState = () => ({
+      assignedNames: getAssignedFileNames(),
+      previewCount: countPreviewElements(),
+      verificationHits: countVerificationHits(),
+    });
+
+    const findComposerInput = (): HTMLElement | null => {
+      const candidates = collectDeepElements(document).filter(
+        (element): element is HTMLElement =>
+          element instanceof HTMLElement &&
+          isElementVisible(element) &&
+          ((element instanceof HTMLTextAreaElement && !element.disabled) ||
+            element.getAttribute('contenteditable') === 'true' ||
+            element.getAttribute('role') === 'textbox')
+      );
+
+      const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+      return (
+        candidates
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const horizontalDistance = viewportWidth
+              ? Math.abs(centerX - viewportWidth / 2) / viewportWidth
+              : 0;
+            const verticalPreference = viewportHeight
+              ? Math.max(0, 1 - Math.abs(centerY - viewportHeight * 0.68) / viewportHeight)
+              : 0;
+
+            let score = 0;
+            if (element instanceof HTMLTextAreaElement) {
+              score += 24;
+            }
+            if (element.getAttribute('contenteditable') === 'true') {
+              score += 18;
+            }
+            if (element.closest('form')) {
+              score += 24;
+            }
+            if (rect.width >= 320) {
+              score += 22;
+            }
+            if (rect.height >= 40) {
+              score += 12;
+            }
+            if (rect.top >= viewportHeight * 0.45) {
+              score += 18;
+            }
+            score += Math.round(verticalPreference * 40);
+            score += Math.round((1 - Math.min(horizontalDistance, 1)) * 20);
+
+            return { element, score };
+          })
+          .sort((left, right) => right.score - left.score)[0]?.element || null
+      );
+    };
+
+    const getComposerRoot = (): ParentNode | null => {
+      const composer = findComposerInput();
+      if (!composer) {
+        return null;
+      }
+
+      return (
+        composer.closest('form') ||
+        composer.closest('[data-testid*="composer"]') ||
+        composer.closest('[class*="composer"]') ||
+        composer.parentElement ||
+        null
+      );
+    };
+
+    const findAttachButtonNearComposer = (): HTMLElement | null => {
+      const composer = findComposerInput();
+      const composerRoot = getComposerRoot();
+      if (!composer || !composerRoot) {
+        return null;
+      }
+
+      const composerRect = composer.getBoundingClientRect();
+      const clickableCandidates = collectDeepElements(composerRoot).filter(
+        (element): element is HTMLElement =>
+          element instanceof HTMLElement &&
+          isElementVisible(element) &&
+          !element.hasAttribute('disabled') &&
+          getClickableTarget(element, composerRoot) !== null &&
+          element !== composer
+      );
+
+      return (
+        clickableCandidates
+          .map((element) => {
+            const clickableTarget = getClickableTarget(element, composerRoot);
+            if (!clickableTarget || clickableTarget === composer) {
+              return null;
+            }
+
+            const rect = clickableTarget.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const horizontalDelta = composerRect.left - centerX;
+            const verticalDistance = Math.abs(centerY - (composerRect.top + composerRect.height / 2));
+            const descriptor = describeElement(clickableTarget);
+
+            let score = 0;
+            if (centerX <= composerRect.left + 80) {
+              score += 40;
+            } else if (horizontalDelta > 0) {
+              score += 14;
+            } else {
+              score -= 40;
+            }
+            if (verticalDistance <= Math.max(composerRect.height, 56)) {
+              score += 28;
+            } else if (verticalDistance <= 120) {
+              score += 10;
+            } else {
+              score -= 24;
+            }
+            if (rect.width <= 56 && rect.height <= 56) {
+              score += 20;
+            }
+            if (clickableTarget.querySelector('svg, img')) {
+              score += 16;
+            }
+            if (
+              clickableTarget instanceof HTMLAnchorElement ||
+              clickableTarget.hasAttribute('href') ||
+              clickableTarget.closest('header, nav')
+            ) {
+              score -= 120;
+            }
+            if (descriptor.length > 24) {
+              score -= 12;
+            }
+
+            return { element: clickableTarget, score };
+          })
+          .filter((candidate): candidate is { element: HTMLElement; score: number } => !!candidate)
+          .sort((left, right) => right.score - left.score)[0]?.element || null
+      );
+    };
+
+    const findLocalUploadAction = (trigger: HTMLElement): HTMLElement | null => {
+      const triggerRect = trigger.getBoundingClientRect();
+      const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+      const composerRoot = getComposerRoot();
+      const roots = collectDeepElements(document).filter(
+        (element): element is HTMLElement =>
+          element instanceof HTMLElement &&
+          isElementVisible(element) &&
+          !composerRoot?.contains(element) &&
+          (element.getAttribute('role') === 'dialog' ||
+            element.getAttribute('role') === 'menu' ||
+            element.getAttribute('role') === 'listbox' ||
+            element.getAttribute('aria-modal') === 'true')
+      );
+      const searchRoots = roots.length > 0 ? roots : [document];
+
+      const candidates = searchRoots.flatMap((root) =>
+        collectDeepElements(root)
+          .filter((element): element is HTMLElement => element instanceof HTMLElement && isElementVisible(element))
+          .map((element) => {
+            const clickableTarget = getClickableTarget(element, root);
+            if (!clickableTarget || clickableTarget === trigger) {
+              return null;
+            }
+
+            if (composerRoot?.contains(clickableTarget) || clickableTarget.closest('header, nav')) {
+              return null;
+            }
+
+            const testId =
+              clickableTarget.getAttribute('data-test-id') ||
+              element.getAttribute('data-test-id') ||
+              clickableTarget.getAttribute('data-testid') ||
+              element.getAttribute('data-testid') ||
+              '';
+            if (
+              excludedUploaderTestIds.has(testId) ||
+              clickableTarget.closest('[data-test-id="uploader-photos-button"]') ||
+              clickableTarget.closest('[data-test-id="notebooks-import-button"]')
+            ) {
+              return null;
+            }
+
+            if (
+              clickableTarget instanceof HTMLAnchorElement ||
+              clickableTarget.hasAttribute('href') ||
+              clickableTarget.closest('a[href]')
+            ) {
+              return null;
+            }
+
+            const rect = clickableTarget.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const horizontalDistance = Math.abs(centerX - (triggerRect.left + triggerRect.width / 2));
+            const verticalDistance = Math.abs(centerY - (triggerRect.top + triggerRect.height / 2));
+            const hasEmbeddedInput = !!clickableTarget.querySelector('input[type="file"]');
+
+            let score = 0;
+            if (hasEmbeddedInput) {
+              score += 200;
+            }
+            if (rect.width >= 100 && rect.width <= 340) {
+              score += 32;
+            }
+            if (rect.height >= 28 && rect.height <= 96) {
+              score += 16;
+            }
+            if (rect.top >= viewportHeight * 0.25) {
+              score += 12;
+            }
+            if (rect.right <= viewportWidth * 0.8) {
+              score += 8;
+            }
+            score += Math.max(0, 80 - Math.round(horizontalDistance));
+            score += Math.max(0, 140 - Math.round(verticalDistance));
+
+            return { element: clickableTarget, score };
+          })
+          .filter((candidate): candidate is { element: HTMLElement; score: number } => !!candidate)
+      );
+
+      candidates.sort((left, right) => right.score - left.score);
+      return candidates[0]?.element || null;
+    };
+
+    const assignFile = (input: HTMLInputElement) => {
+      const file = new File([attempt.content], attempt.fileName, {
+        type: attempt.mimeType,
+        lastModified: Date.now(),
+      });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    const focusComposer = (target: HTMLElement): void => {
+      target.focus();
+
+      if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
+        const valueLength = target.value.length;
+        target.setSelectionRange(valueLength, valueLength);
+        return;
+      }
+
+      if (target.getAttribute('contenteditable') === 'true') {
+        const selection = window.getSelection();
+        if (!selection) {
+          return;
+        }
+
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    };
+
+    const dispatchFilePaste = (target: HTMLElement): boolean => {
+      const file = new File([attempt.content], attempt.fileName, {
+        type: attempt.mimeType,
+        lastModified: Date.now(),
+      });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+
+      focusComposer(target);
+
+      const beforeInputEvent = new InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        data: null,
+        inputType: 'insertFromPaste',
+      });
+      target.dispatchEvent(beforeInputEvent);
+
+      const pasteEvent = new ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: transfer,
+      });
+
+      if (!pasteEvent.clipboardData) {
+        Object.defineProperty(pasteEvent, 'clipboardData', {
+          configurable: true,
+          value: transfer,
+        });
+      }
+
+      return target.dispatchEvent(pasteEvent);
+    };
+
+    const dispatchFileDrop = (target: HTMLElement): boolean => {
+      const file = new File([attempt.content], attempt.fileName, {
+        type: attempt.mimeType,
+        lastModified: Date.now(),
+      });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+
+      const rect = target.getBoundingClientRect();
+      const clientX = rect.left + Math.max(1, Math.min(rect.width - 1, rect.width / 2 || 1));
+      const clientY = rect.top + Math.max(1, Math.min(rect.height - 1, rect.height / 2 || 1));
+      const eventInit: DragEventInit = {
+        bubbles: true,
+        cancelable: true,
+        clientX,
+        clientY,
+        composed: true,
+        dataTransfer: transfer,
+      };
+
+      target.dispatchEvent(new DragEvent('dragenter', eventInit));
+      target.dispatchEvent(new DragEvent('dragover', eventInit));
+      target.dispatchEvent(new DragEvent('drop', eventInit));
+      return true;
+    };
+
+    const waitForUploadOutcome = async (
+      baselineState: {
+        assignedNames: string[];
+        previewCount: number;
+        verificationHits: number;
+      },
+      timeoutMs: number
+    ): Promise<UploadScriptResult> =>
+      new Promise((resolve) => {
+        const startedAt = Date.now();
+        let settled = false;
+        let intervalId = 0;
+        let timeoutId = 0;
+        let observer: MutationObserver | null = null;
+
+        const finish = (result: UploadScriptResult) => {
+          if (settled) {
+            return;
+          }
+
+          settled = true;
+          observer?.disconnect();
+          if (intervalId) {
+            window.clearInterval(intervalId);
+          }
+          if (timeoutId) {
+            window.clearTimeout(timeoutId);
+          }
+          resolve(result);
+        };
+
+        const evaluate = () => {
+          if (window.location.hostname !== 'gemini.google.com') {
+            finish({
+              error: 'Gemini page fallback navigated away from gemini.google.com before upload completed.',
+              success: false,
+              verified: false,
+            });
+            return;
+          }
+
+          const currentState = getCurrentState();
+          if (currentState.previewCount > baselineState.previewCount) {
+            finish({ success: true, verified: true });
+            return;
+          }
+
+          if (currentState.verificationHits > baselineState.verificationHits) {
+            finish({ success: true, verified: true });
+            return;
+          }
+
+          const hasAssignedFile = currentState.assignedNames.includes(attempt.fileName);
+          if (hasAssignedFile && Date.now() - startedAt >= 1200) {
+            finish({ success: true, verified: false });
+          }
+        };
+
+        observer = new MutationObserver(evaluate);
+        observer.observe(document.body, {
+          characterData: true,
+          childList: true,
+          subtree: true,
+        });
+
+        intervalId = window.setInterval(evaluate, 200);
+        timeoutId = window.setTimeout(() => {
+          finish({
+            error: `Gemini did not confirm the uploaded file (${attempt.fileName}).`,
+            success: false,
+            verified: false,
+          });
+        }, timeoutMs);
+
+        evaluate();
+      });
+
+    const initialInput = findUploadInput();
+    if (initialInput) {
+      const baselineState = getCurrentState();
+      assignFile(initialInput);
+      return waitForUploadOutcome(baselineState, 9000);
+    }
+
+    const composer = await waitFor(() => findComposerInput(), 8000, 150);
+    if (!composer) {
+      throw new Error('Gemini composer was not found.');
+    }
+
+    const pasteBaselineState = getCurrentState();
+    dispatchFilePaste(composer);
+    const pasteResult = await waitForUploadOutcome(pasteBaselineState, 2200);
+    if (pasteResult.success) {
+      return pasteResult;
+    }
+
+    const composerRoot = getComposerRoot();
+    if (composerRoot instanceof HTMLElement && composerRoot !== composer) {
+      const secondaryPasteBaselineState = getCurrentState();
+      dispatchFilePaste(composerRoot);
+      const secondaryPasteResult = await waitForUploadOutcome(secondaryPasteBaselineState, 1800);
+      if (secondaryPasteResult.success) {
+        return secondaryPasteResult;
+      }
+    }
+
+    const dropBaselineState = getCurrentState();
+    dispatchFileDrop((composerRoot as HTMLElement | null) || composer);
+    const dropResult = await waitForUploadOutcome(dropBaselineState, 1800);
+    if (dropResult.success) {
+      return dropResult;
+    }
+
+    const attachButton = await waitFor(() => findAttachButtonNearComposer(), 3000, 100);
+    if (!attachButton) {
+      throw new Error('Gemini upload button was not found near the composer.');
+    }
+
+    clickElement(attachButton);
+
+    const directAfterAttachClick = await waitFor(() => findUploadInput(), 1200, 100);
+    if (directAfterAttachClick) {
+      const baselineState = getCurrentState();
+      assignFile(directAfterAttachClick);
+      return waitForUploadOutcome(baselineState, 9000);
+    }
+
+    const localUploadAction = await waitFor(() => findLocalUploadAction(attachButton), 1800, 100);
+    if (!localUploadAction) {
+      throw new Error('Gemini local upload action was not found after opening the uploader menu.');
+    }
+
+    clickElement(localUploadAction);
+
+    const inputAfterAction =
+      (await waitFor(() => findUploadInput(localUploadAction), 600, 100)) ||
+      (await waitFor(() => findUploadInput(), 1800, 100));
+    if (!inputAfterAction) {
+      throw new Error('Gemini upload input was not found after opening the local upload action.');
+    }
+
+    const baselineState = getCurrentState();
+    assignFile(inputAfterAction);
+    return waitForUploadOutcome(baselineState, 9000);
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? `Gemini page fallback failed: ${error.message}`
+          : 'Gemini page fallback failed.',
     };
   }
 }
