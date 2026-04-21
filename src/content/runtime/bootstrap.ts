@@ -445,6 +445,9 @@ export class PageNavRuntime {
     this.ui.setShareGeminiHandler(() => {
       void this.sendCurrentPageToHostedChat('gemini');
     });
+    this.ui.setShareGrokHandler(() => {
+      void this.sendCurrentPageToHostedChat('grok');
+    });
     this.ui.setNotebookLmCreateHandler(() => {
       void this.sendCurrentPageToNotebookLm({ mode: 'create' });
     });
@@ -1064,13 +1067,17 @@ export class PageNavRuntime {
         ? getMessage('contentChatGptSending', undefined, 'Sending to ChatGPT...')
         : target === 'claude'
           ? getMessage('contentClaudeSending', undefined, 'Sending to Claude...')
-          : getMessage('contentGeminiSending', undefined, 'Sending to Gemini...');
+          : target === 'gemini'
+            ? getMessage('contentGeminiSending', undefined, 'Sending to Gemini...')
+            : getMessage('contentGrokSending', undefined, 'Sending to Grok...');
     const successMessage =
       target === 'chatgpt'
         ? getMessage('contentChatGptSuccess', undefined, 'Attached in ChatGPT.')
         : target === 'claude'
           ? getMessage('contentClaudeSuccess', undefined, 'Attached in Claude.')
-          : getMessage('contentGeminiSuccess', undefined, 'Attached in Gemini.');
+          : target === 'gemini'
+            ? getMessage('contentGeminiSuccess', undefined, 'Attached in Gemini.')
+            : getMessage('contentGrokSuccess', undefined, 'Attached in Grok.');
 
     this.ui.showToast(sendingMessage);
 
@@ -1101,13 +1108,22 @@ export class PageNavRuntime {
               ? 'Failed to send this page to ChatGPT.'
               : target === 'claude'
                 ? 'Failed to send this page to Claude.'
-                : 'Failed to send this page to Gemini.')
+                : target === 'gemini'
+                  ? 'Failed to send this page to Gemini.'
+                  : 'Failed to send this page to Grok.')
         );
       }
 
       this.ui.showToast(successMessage);
     } catch (error) {
-      const label = target === 'chatgpt' ? 'ChatGPT' : target === 'claude' ? 'Claude' : 'Gemini';
+      const label =
+        target === 'chatgpt'
+          ? 'ChatGPT'
+          : target === 'claude'
+            ? 'Claude'
+            : target === 'gemini'
+              ? 'Gemini'
+              : 'Grok';
       logger.error(`Failed to send page to ${label}:`, error);
       const message =
         error instanceof Error ? error.message : `Failed to send this page to ${label}.`;

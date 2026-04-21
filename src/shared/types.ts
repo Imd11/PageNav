@@ -125,7 +125,7 @@ export interface NotebookLmNotebookSummary {
   emoji: string;
 }
 
-export type HostedChatTarget = 'chatgpt' | 'claude' | 'gemini';
+export type HostedChatTarget = 'chatgpt' | 'claude' | 'gemini' | 'grok';
 
 export type NotebookLmTarget =
   | { mode: 'create'; notebookTitle?: string }
