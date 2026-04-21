@@ -1440,7 +1440,7 @@ export class UIShell {
   private getShareIconMarkup(): string {
     return `
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M15.75 7.75a2.75 2.75 0 1 0-2.48-3.94L7.7 7.11a2.75 2.75 0 1 0 0 9.78l5.57 3.3a2.75 2.75 0 1 0 .74-1.25l-5.58-3.3a2.79 2.79 0 0 0 0-3.28l5.58-3.3a2.74 2.74 0 0 0 1.73.62Z"></path>
+        <path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"></path>
       </svg>
     `;
   }
