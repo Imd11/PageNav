@@ -84,6 +84,54 @@ const HOSTED_CHAT_CONFIG: Record<HostedChatTarget, HostedChatConfig> = {
     startUrl: 'https://chatgpt.com/',
     urlPatterns: ['https://chatgpt.com/*', 'https://chat.openai.com/*'],
   },
+  claude: {
+    allowedOrigins: ['https://claude.ai'],
+    page: {
+      attachTerms: [
+        'attach',
+        'attach file',
+        'attach files',
+        'upload file',
+        'upload files',
+        'plus',
+        '添加文件',
+        '上传文件',
+      ],
+      composerTerms: [
+        'talk to claude',
+        'message claude',
+        'ask anything',
+        '询问 claude',
+        '给 claude 发送消息',
+        '向 claude 发送消息',
+      ],
+      failureTerms: [
+        'upload failed',
+        'failed to upload',
+        'unsupported',
+        'not supported',
+        'too large',
+        '上传失败',
+        '不支持',
+        '文件过大',
+      ],
+      fileMenuTerms: [
+        'upload file',
+        'upload files',
+        'from computer',
+        'device',
+        'browse files',
+        '上传文件',
+        '从设备上传',
+        '从电脑上传',
+      ],
+      productName: 'Claude',
+      signInTerms: ['sign in', 'log in', 'continue with google', 'continue with email', '登录', '登入'],
+    },
+    productName: 'Claude',
+    startUrl: 'https://claude.ai/new',
+    urlPatterns: ['https://claude.ai/*'],
+  },
   gemini: {
     allowedOrigins: ['https://gemini.google.com'],
     page: {
@@ -189,6 +237,25 @@ export async function sendPreparedSourceToHostedChat(
     throw new Error(
       errors.join(' | ') ||
         'Gemini protocol upload failed before the file could be attached to a conversation.'
+    );
+  }
+
+  if (target === 'claude') {
+    for (const attempt of attempts) {
+      const fallbackResult = await executeClaudeFallbackAttempt(tabId, attempt);
+      if (fallbackResult?.success) {
+        await chrome.tabs.update(tabId, { active: true });
+        const currentTab = await chrome.tabs.get(tabId);
+        return { url: currentTab.url || config.startUrl };
+      }
+
+      if (fallbackResult?.error) {
+        errors.push(fallbackResult.error);
+      }
+    }
+
+    throw new Error(
+      errors.join(' | ') || 'Claude page upload failed before the file could be attached to a conversation.'
     );
   }
 
@@ -414,6 +481,20 @@ async function executeGeminiFallbackAttempt(
   const executionResults = await chrome.scripting.executeScript({
     args: [attempt],
     func: uploadPreparedSourceToGeminiViaPageFallbackInPage,
+    target: { tabId },
+    world: 'MAIN',
+  });
+
+  return executionResults[0]?.result as UploadScriptResult | undefined;
+}
+
+async function executeClaudeFallbackAttempt(
+  tabId: number,
+  attempt: UploadAttempt
+): Promise<UploadScriptResult | undefined> {
+  const executionResults = await chrome.scripting.executeScript({
+    args: [attempt],
+    func: uploadPreparedSourceToClaudeViaPageFallbackInPage,
     target: { tabId },
     world: 'MAIN',
   });
@@ -2488,6 +2569,413 @@ async function uploadPreparedSourceToGeminiViaPageFallbackInPage(
         error instanceof Error
           ? `Gemini page fallback failed: ${error.message}`
           : 'Gemini page fallback failed.',
+    };
+  }
+}
+
+async function uploadPreparedSourceToClaudeViaPageFallbackInPage(
+  attempt: UploadAttempt
+): Promise<UploadScriptResult> {
+  try {
+    const delay = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+    const composerTerms = [
+      'talk to claude',
+      'message claude',
+      'ask anything',
+      '与 claude 对话',
+      '给 claude 发送消息',
+      '向 claude 发送消息',
+      '输入消息',
+    ];
+    const verificationTerms = [
+      attempt.fileName.toLowerCase(),
+      attempt.fileName.replace(/\.[^.]+$/, '').toLowerCase(),
+    ].filter(Boolean);
+
+    const collectDeepElements = (root: ParentNode): Element[] => {
+      const elements = Array.from(root.querySelectorAll('*'));
+      const shadowElements = elements.flatMap((element) =>
+        element.shadowRoot ? collectDeepElements(element.shadowRoot) : []
+      );
+      return [...elements, ...shadowElements];
+    };
+
+    const normalizeText = (value: string | null | undefined): string =>
+      (value || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+
+    const describeElement = (element: Element): string =>
+      normalizeText(
+        [
+          element.textContent || '',
+          element.getAttribute('aria-label') || '',
+          element.getAttribute('title') || '',
+          element.getAttribute('data-testid') || '',
+          element.getAttribute('data-test-id') || '',
+          element.getAttribute('placeholder') || '',
+        ].join(' ')
+      );
+
+    const isElementVisible = (element: Element): boolean => {
+      if (!(element instanceof HTMLElement)) {
+        return false;
+      }
+
+      const style = window.getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+        return false;
+      }
+
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    };
+
+    const acceptSupportsDocuments = (accept: string): boolean => {
+      const normalized = accept.toLowerCase().trim();
+      if (!normalized) {
+        return true;
+      }
+
+      const tokens = normalized
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean);
+
+      if (tokens.length === 0) {
+        return true;
+      }
+
+      const supportsDocument = tokens.some((token) =>
+        /(^text\/)|(^application\/)|(\.txt$)|(\.md$)|(\.markdown$)|(\.pdf$)|(\.docx?$)/.test(
+          token
+        )
+      );
+      const imageOnly = tokens.every(
+        (token) =>
+          token.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|heic)$/.test(token)
+      );
+      return supportsDocument || !imageOnly;
+    };
+
+    const waitFor = async <T>(
+      readValue: () => T | null,
+      timeoutMs: number,
+      intervalMs = 100
+    ): Promise<T | null> => {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        const value = readValue();
+        if (value) {
+          return value;
+        }
+        await delay(intervalMs);
+      }
+      return null;
+    };
+
+    const getUploadInputs = (root: ParentNode = document): HTMLInputElement[] =>
+      collectDeepElements(root).filter(
+        (element): element is HTMLInputElement =>
+          element instanceof HTMLInputElement &&
+          element.type === 'file' &&
+          !element.disabled &&
+          acceptSupportsDocuments(element.getAttribute('accept') || '')
+      );
+
+    const findUploadInput = (root: ParentNode = document): HTMLInputElement | null =>
+      getUploadInputs(root)[0] || null;
+
+    const getAssignedFileNames = (): string[] =>
+      getUploadInputs(document)
+        .map((input) => input.files?.[0]?.name || '')
+        .filter(Boolean);
+
+    const countPreviewElements = (): number =>
+      document.querySelectorAll(
+        '[data-testid*="attachment"], [data-testid*="file"], [data-test-id*="attachment"], [data-test-id*="file"], [class*="attachment"], [class*="file-preview"], [class*="uploaded"]'
+      ).length;
+
+    const countVerificationHits = (): number => {
+      const snapshot = normalizeText(document.body?.innerText || '');
+      return verificationTerms.reduce((count, term) => {
+        if (!term) {
+          return count;
+        }
+
+        let hits = 0;
+        let index = snapshot.indexOf(term);
+        while (index !== -1) {
+          hits += 1;
+          index = snapshot.indexOf(term, index + term.length);
+        }
+        return count + hits;
+      }, 0);
+    };
+
+    const getCurrentState = () => ({
+      assignedNames: getAssignedFileNames(),
+      previewCount: countPreviewElements(),
+      verificationHits: countVerificationHits(),
+    });
+
+    const findComposerInput = (): HTMLElement | null => {
+      const candidates = collectDeepElements(document).filter(
+        (element): element is HTMLElement =>
+          element instanceof HTMLElement &&
+          isElementVisible(element) &&
+          ((element instanceof HTMLTextAreaElement && !element.disabled) ||
+            (element instanceof HTMLInputElement && !element.disabled) ||
+            element.getAttribute('contenteditable') === 'true' ||
+            element.getAttribute('role') === 'textbox')
+      );
+
+      const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+      return (
+        candidates
+          .map((element) => {
+            const descriptor = describeElement(element);
+            const rect = element.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const horizontalDistance = viewportWidth
+              ? Math.abs(centerX - viewportWidth / 2) / viewportWidth
+              : 0;
+            const verticalPreference = viewportHeight
+              ? Math.max(0, 1 - Math.abs(centerY - viewportHeight * 0.7) / viewportHeight)
+              : 0;
+
+            let score = composerTerms.filter((term) => descriptor.includes(term)).length * 100;
+            if (element instanceof HTMLTextAreaElement) {
+              score += 24;
+            }
+            if (element instanceof HTMLInputElement) {
+              score += 12;
+            }
+            if (element.getAttribute('contenteditable') === 'true') {
+              score += 18;
+            }
+            if (element.closest('form')) {
+              score += 24;
+            }
+            if (rect.width >= 320) {
+              score += 22;
+            }
+            if (rect.height >= 40) {
+              score += 12;
+            }
+            if (rect.top >= viewportHeight * 0.45) {
+              score += 18;
+            }
+            score += Math.round(verticalPreference * 40);
+            score += Math.round((1 - Math.min(horizontalDistance, 1)) * 20);
+
+            return { element, score };
+          })
+          .sort((left, right) => right.score - left.score)[0]?.element || null
+      );
+    };
+
+    const getComposerRoot = (): ParentNode | null => {
+      const composer = findComposerInput();
+      if (!composer) {
+        return null;
+      }
+
+      return (
+        composer.closest('form') ||
+        composer.closest('[data-testid*="composer"]') ||
+        composer.closest('[class*="composer"]') ||
+        composer.parentElement ||
+        null
+      );
+    };
+
+    const assignFile = (input: HTMLInputElement) => {
+      const file = new File([attempt.content], attempt.fileName, {
+        type: attempt.mimeType,
+        lastModified: Date.now(),
+      });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    const focusComposer = (target: HTMLElement): void => {
+      target.focus();
+
+      if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
+        const valueLength = target.value.length;
+        target.setSelectionRange(valueLength, valueLength);
+        return;
+      }
+
+      if (target.getAttribute('contenteditable') === 'true') {
+        const selection = window.getSelection();
+        if (!selection) {
+          return;
+        }
+
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    };
+
+    const dispatchFilePaste = (target: HTMLElement): boolean => {
+      const file = new File([attempt.content], attempt.fileName, {
+        type: attempt.mimeType,
+        lastModified: Date.now(),
+      });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+
+      focusComposer(target);
+
+      const beforeInputEvent = new InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        data: null,
+        inputType: 'insertFromPaste',
+      });
+      target.dispatchEvent(beforeInputEvent);
+
+      const pasteEvent = new ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: transfer,
+      });
+
+      if (!pasteEvent.clipboardData) {
+        Object.defineProperty(pasteEvent, 'clipboardData', {
+          configurable: true,
+          value: transfer,
+        });
+      }
+
+      return target.dispatchEvent(pasteEvent);
+    };
+
+    const waitForUploadOutcome = async (
+      baselineState: {
+        assignedNames: string[];
+        previewCount: number;
+        verificationHits: number;
+      },
+      timeoutMs: number
+    ): Promise<UploadScriptResult> =>
+      new Promise((resolve) => {
+        const startedAt = Date.now();
+        let settled = false;
+        let intervalId = 0;
+        let timeoutId = 0;
+        let observer: MutationObserver | null = null;
+
+        const finish = (result: UploadScriptResult) => {
+          if (settled) {
+            return;
+          }
+
+          settled = true;
+          observer?.disconnect();
+          if (intervalId) {
+            window.clearInterval(intervalId);
+          }
+          if (timeoutId) {
+            window.clearTimeout(timeoutId);
+          }
+          resolve(result);
+        };
+
+        const evaluate = () => {
+          if (!/(^|\.)claude\.ai$/i.test(window.location.hostname)) {
+            finish({
+              error: 'Claude page fallback navigated away from claude.ai before upload completed.',
+              success: false,
+              verified: false,
+            });
+            return;
+          }
+
+          const currentState = getCurrentState();
+          if (currentState.previewCount > baselineState.previewCount) {
+            finish({ success: true, verified: true });
+            return;
+          }
+
+          if (currentState.verificationHits > baselineState.verificationHits) {
+            finish({ success: true, verified: true });
+            return;
+          }
+
+          const hasAssignedFile = currentState.assignedNames.includes(attempt.fileName);
+          if (hasAssignedFile && Date.now() - startedAt >= 1200) {
+            finish({ success: true, verified: false });
+          }
+        };
+
+        observer = new MutationObserver(evaluate);
+        observer.observe(document.body, {
+          characterData: true,
+          childList: true,
+          subtree: true,
+        });
+
+        intervalId = window.setInterval(evaluate, 200);
+        timeoutId = window.setTimeout(() => {
+          finish({
+            error: `Claude did not confirm the uploaded file (${attempt.fileName}).`,
+            success: false,
+            verified: false,
+          });
+        }, timeoutMs);
+
+        evaluate();
+      });
+
+    const composer = await waitFor(() => findComposerInput(), 8000, 150);
+    if (!composer) {
+      throw new Error('Claude composer was not found.');
+    }
+
+    const pasteBaselineState = getCurrentState();
+    dispatchFilePaste(composer);
+    const pasteResult = await waitForUploadOutcome(pasteBaselineState, 2200);
+    if (pasteResult.success) {
+      return pasteResult;
+    }
+
+    const composerRoot = getComposerRoot();
+    if (composerRoot instanceof HTMLElement && composerRoot !== composer) {
+      const secondaryPasteBaselineState = getCurrentState();
+      dispatchFilePaste(composerRoot);
+      const secondaryPasteResult = await waitForUploadOutcome(secondaryPasteBaselineState, 1800);
+      if (secondaryPasteResult.success) {
+        return secondaryPasteResult;
+      }
+    }
+
+    const uploadInput = await waitFor(() => findUploadInput(), 1200, 100);
+    if (uploadInput) {
+      const baselineState = getCurrentState();
+      assignFile(uploadInput);
+      return waitForUploadOutcome(baselineState, 9000);
+    }
+
+    throw new Error(`Claude did not accept the pasted file (${attempt.fileName}).`);
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? `Claude page fallback failed: ${error.message}`
+          : 'Claude page fallback failed.',
     };
   }
 }

@@ -439,6 +439,9 @@ export class PageNavRuntime {
     this.ui.setShareChatGptHandler(() => {
       void this.sendCurrentPageToHostedChat('chatgpt');
     });
+    this.ui.setShareClaudeHandler(() => {
+      void this.sendCurrentPageToHostedChat('claude');
+    });
     this.ui.setShareGeminiHandler(() => {
       void this.sendCurrentPageToHostedChat('gemini');
     });
@@ -1059,11 +1062,15 @@ export class PageNavRuntime {
     const sendingMessage =
       target === 'chatgpt'
         ? getMessage('contentChatGptSending', undefined, 'Sending to ChatGPT...')
-        : getMessage('contentGeminiSending', undefined, 'Sending to Gemini...');
+        : target === 'claude'
+          ? getMessage('contentClaudeSending', undefined, 'Sending to Claude...')
+          : getMessage('contentGeminiSending', undefined, 'Sending to Gemini...');
     const successMessage =
       target === 'chatgpt'
         ? getMessage('contentChatGptSuccess', undefined, 'Attached in ChatGPT.')
-        : getMessage('contentGeminiSuccess', undefined, 'Attached in Gemini.');
+        : target === 'claude'
+          ? getMessage('contentClaudeSuccess', undefined, 'Attached in Claude.')
+          : getMessage('contentGeminiSuccess', undefined, 'Attached in Gemini.');
 
     this.ui.showToast(sendingMessage);
 
@@ -1092,13 +1099,15 @@ export class PageNavRuntime {
           response?.error ||
             (target === 'chatgpt'
               ? 'Failed to send this page to ChatGPT.'
-              : 'Failed to send this page to Gemini.')
+              : target === 'claude'
+                ? 'Failed to send this page to Claude.'
+                : 'Failed to send this page to Gemini.')
         );
       }
 
       this.ui.showToast(successMessage);
     } catch (error) {
-      const label = target === 'chatgpt' ? 'ChatGPT' : 'Gemini';
+      const label = target === 'chatgpt' ? 'ChatGPT' : target === 'claude' ? 'Claude' : 'Gemini';
       logger.error(`Failed to send page to ${label}:`, error);
       const message =
         error instanceof Error ? error.message : `Failed to send this page to ${label}.`;
