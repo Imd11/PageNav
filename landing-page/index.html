@@ -2018,199 +2018,136 @@
     </div>
   </section>
 
-  <!-- Compare (inlined) -->
-  <style>
-    .compare-section {
-      background: var(--bg-soft);
-      border-top: 1px solid var(--border-soft);
-      border-bottom: 1px solid var(--border-soft);
-      padding: 80px 0;
-    }
-    .compare-inner { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
-    .compare-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 16px; background: var(--accent-soft);
-      border: 1px solid var(--border); border-radius: 100px;
-      font-size: 13px; font-weight: 500; color: var(--accent); margin-bottom: 24px;
-    }
-    .compare-table-wrap {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 20px; overflow: hidden; margin-bottom: 32px;
-    }
-    .compare-table { width: 100%; border-collapse: collapse; }
-    .compare-table thead th {
-      padding: 18px 20px; font-family: var(--font-display);
-      font-size: 18px; font-weight: 500; color: var(--text-strong);
-      text-align: left; background: var(--bg); border-bottom: 1px solid var(--border);
-    }
-    .compare-table thead th:first-child { width: 34%; }
-    .compare-table thead th:not(:first-child) {
-      text-align: center; font-size: 13px; font-family: var(--font-body);
-      font-weight: 600; letter-spacing: -0.01em;
-    }
-    .compare-table thead th .col-label {
-      display: block; font-size: 11px; font-weight: 500; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px;
-      font-family: var(--font-body);
-    }
-    .compare-table thead th .winner-badge {
-      display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
-      background: var(--accent-soft); border-radius: 100px;
-      font-size: 11px; font-weight: 600; color: var(--accent); font-family: var(--font-body);
-      margin-top: 6px; text-transform: uppercase; letter-spacing: 0.04em;
-    }
-    .compare-table tbody tr { border-bottom: 1px solid var(--border-soft); }
-    .compare-table tbody tr:last-child { border-bottom: none; }
-    .compare-table tbody td { padding: 14px 20px; font-size: 14px; vertical-align: middle; }
-    .compare-table tbody td:first-child { font-weight: 500; color: var(--text-strong); }
-    .compare-table tbody td:not(:first-child) { text-align: center; }
-    .compare-table tbody tr.pagenav-row td:first-child { color: var(--accent); }
-    .compare-table tbody tr.pagenav-row { background: rgba(90,68,48,0.03); }
-    .c-check {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 26px; height: 26px; background: rgba(61,122,85,0.1);
-      border-radius: 50%; color: #3d7a55; font-size: 13px; font-weight: 700;
-    }
-    .c-cross {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 26px; height: 26px; background: rgba(184,74,61,0.08);
-      border-radius: 50%; color: #b84a3d; font-size: 13px;
-    }
-    .c-partial { font-size: 12px; font-weight: 500; color: #9a7a2a; }
-    .compare-cta {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 28px 32px; background: var(--panel-strong);
-      border: 1px solid var(--border); border-radius: 16px; flex-wrap: wrap; gap: 16px;
-    }
-    .compare-cta-left h3 {
-      font-family: var(--font-display); font-size: 22px; color: var(--text-strong); margin-bottom: 4px;
-    }
-    .compare-cta-left p { font-size: 14px; color: var(--muted); }
-    .compare-cta-right { display: flex; align-items: center; gap: 16px; }
-    .c-stars { color: #e8a030; font-size: 14px; }
-    .c-store-rating { font-size: 13px; color: var(--muted); margin-top: 2px; }
-    .c-btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 12px 28px; background: var(--accent); color: #fdf9f4;
-      border-radius: 10px; font-family: var(--font-body); font-size: 14px;
-      font-weight: 600; text-decoration: none; transition: all 0.2s ease; border: none; cursor: pointer;
-    }
-    .c-btn:hover { background: #332821; transform: translateY(-1px); }
-  </style>
+  <!-- Compare -->
+  <section id="compare" style="
+    background: var(--bg-soft);
+    border-top: 1px solid var(--border-soft);
+    padding: 64px 0;
+  ">
+    <div style="max-width: 1000px; margin: 0 auto; padding: 0 24px;">
 
-  <section id="compare" class="compare-section">
-    <div class="compare-inner">
-      <div class="section-header animate" style="text-align:center; margin-bottom: 48px;">
-        <span class="section-eyebrow">竞品对比</span>
-        <h2 class="section-title" style="font-family: var(--font-display); font-size: clamp(28px,4vw,44px); color: var(--text-strong); margin-bottom: 12px;">
-          为什么 PageNav <span class="section-title-accent">不一样</span>
-        </h2>
-        <p class="section-desc" style="color: var(--muted); font-size: 16px;">
-          一个扩展，覆盖所有网站。看看为什么其他工具只能做到一部分。
-        </p>
-      </div>
+      <h2 style="
+        font-family: var(--font-display);
+        font-size: clamp(24px, 3.5vw, 38px);
+        font-weight: 500;
+        color: var(--text-strong);
+        text-align: center;
+        margin-bottom: 40px;
+        letter-spacing: 0.12em;
+      ">Why P A G E N A V is different</h2>
 
-      <div class="compare-badge">⚡ Live Comparison</div>
-
-      <div class="compare-table-wrap">
-        <table class="compare-table">
+      <div style="
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        margin-bottom: 32px;
+      ">
+        <table style="width:100%; border-collapse:collapse;">
           <thead>
-            <tr>
-              <th>Feature</th>
-              <th>Pagenav<span class="col-label">Free Forever</span><span class="winner-badge">★ Best</span></th>
-              <th>ChatGPT TOC<span class="col-label">OpenAI Only</span></th>
-              <th>Medium Reader<span class="col-label">Medium Only</span></th>
-              <th>Browser Reader<span class="col-label">No TOC</span></th>
+            <tr style="background: var(--bg);">
+              <th style="padding:16px 20px; font-family:var(--font-display); font-size:17px; font-weight:500; color:var(--text-strong); text-align:left; border-bottom:1px solid var(--border);">Feature</th>
+              <th style="padding:16px 20px; text-align:center; font-size:12px; font-weight:600; color:var(--accent); border-bottom:1px solid var(--border);">Pagenav<span style="display:block; font-family:var(--font-body); font-size:11px; font-weight:400; color:var(--muted); margin-top:2px;">Free Forever</span></th>
+              <th style="padding:16px 20px; text-align:center; font-size:12px; font-weight:600; color:var(--text-strong); border-bottom:1px solid var(--border);">ChatGPT TOC<span style="display:block; font-family:var(--font-body); font-size:11px; font-weight:400; color:var(--muted); margin-top:2px;">OpenAI Only</span></th>
+              <th style="padding:16px 20px; text-align:center; font-size:12px; font-weight:600; color:var(--text-strong); border-bottom:1px solid var(--border);">Medium Reader<span style="display:block; font-family:var(--font-body); font-size:11px; font-weight:400; color:var(--muted); margin-top:2px;">Medium Only</span></th>
+              <th style="padding:16px 20px; text-align:center; font-size:12px; font-weight:600; color:var(--text-strong); border-bottom:1px solid var(--border);">Browser Reader<span style="display:block; font-family:var(--font-body); font-size:11px; font-weight:400; color:var(--muted); margin-top:2px;">No TOC</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr class="pagenav-row">
-              <td>Works on 12+ sites</td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-cross">✕</span></td>
+            <tr style="border-bottom:1px solid var(--border-soft); background:rgba(90,68,48,0.04);">
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--accent);">Works on 12+ sites</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-soft);">
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--text-strong);">Auto-detect headings (H1–H6)</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center; font-size:12px; font-weight:500; color:#9a7a2a;">Limited</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-soft); background:rgba(90,68,48,0.04);">
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--accent);">Floating TOC panel</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center; font-size:12px; font-weight:500; color:#9a7a2a;">Basic</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-soft);">
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--text-strong);">Section highlight on scroll</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center; font-size:12px; font-weight:500; color:#9a7a2a;">Partial</td>
+              <td style="padding:13px 20px; text-align:center; font-size:12px; font-weight:500; color:#9a7a2a;">Partial</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-soft); background:rgba(90,68,48,0.04);">
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--accent);">Keyboard navigation (J/K)</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-soft);">
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--text-strong);">YouTube transcript nav</td>
+              <td style="padding:13px 20px; text-align:center; font-size:13px; font-weight:600; color:var(--accent);">✓ Pro</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-soft); background:rgba(90,68,48,0.04);">
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--accent);">Multiple color themes</td>
+              <td style="padding:13px 20px; text-align:center; font-size:13px; font-weight:600; color:var(--accent);">✓ 4 themes</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-soft);">
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--text-strong);">Permanently free</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-soft); background:rgba(90,68,48,0.04);">
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--accent);">No account required</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center; font-size:12px; font-weight:500; color:#9a7a2a;">Login req.</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
             </tr>
             <tr>
-              <td>Auto-detect headings (H1–H6)</td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-partial">Limited</span></td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-cross">✕</span></td>
-            </tr>
-            <tr class="pagenav-row">
-              <td>Floating TOC panel</td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-partial">Basic</span></td>
-              <td><span class="c-cross">✕</span></td>
-            </tr>
-            <tr>
-              <td>Section highlight on scroll</td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-partial">Partial</span></td>
-              <td><span class="c-partial">Partial</span></td>
-              <td><span class="c-cross">✕</span></td>
-            </tr>
-            <tr class="pagenav-row">
-              <td>Keyboard navigation (J/K)</td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-cross">✕</span></td>
-            </tr>
-            <tr>
-              <td>YouTube transcript nav</td>
-              <td><span class="c-check">✓</span> Pro</td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-cross">✕</span></td>
-            </tr>
-            <tr class="pagenav-row">
-              <td>Multiple color themes</td>
-              <td><span class="c-check">✓</span> 4 themes</td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-cross">✕</span></td>
-            </tr>
-            <tr>
-              <td>Permanently free</td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-check">✓</span></td>
-            </tr>
-            <tr class="pagenav-row">
-              <td>No account required</td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-partial">Login req.</span></td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-check">✓</span></td>
-            </tr>
-            <tr>
-              <td>Privacy-first (local only)</td>
-              <td><span class="c-check">✓</span></td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-cross">✕</span></td>
-              <td><span class="c-check">✓</span></td>
+              <td style="padding:13px 20px; font-size:14px; font-weight:500; color:var(--text-strong);">Privacy-first (local only)</td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(184,74,61,0.1);border-radius:50%;color:#b84a3d;font-size:12px;">✕</span></td>
+              <td style="padding:13px 20px; text-align:center;"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:rgba(61,122,85,0.12);border-radius:50%;color:#3d7a55;font-size:12px;font-weight:700;">✓</span></td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <div class="compare-cta">
-        <div class="compare-cta-left">
-          <h3>Stop scrolling. Start navigating.</h3>
-          <p>Free to install · No sign-up · Works on every site</p>
+      <div style="
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 20px 28px;
+        background: var(--panel-strong);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        flex-wrap: wrap; gap: 16px;
+      ">
+        <div>
+          <div style="font-family:var(--font-display); font-size:20px; color:var(--text-strong); margin-bottom:3px;">Stop scrolling. Start navigating.</div>
+          <div style="font-size:13px; color:var(--muted);">★★★★★ &nbsp;5.0 · Chrome Web Store · redpulser.com</div>
         </div>
-        <div class="compare-cta-right">
-          <div style="text-align:right;">
-            <div class="c-stars">★★★★★</div>
-            <div class="c-store-rating">5.0 · Chrome Web Store · redpulser.com</div>
-          </div>
-          <a href="#install" class="c-btn">Install Free →</a>
-        </div>
+        <a href="#install" style="
+          display:inline-flex; align-items:center; gap:8px;
+          padding:11px 26px; background:var(--accent); color:#fdf9f4;
+          border-radius:10px; font-family:var(--font-body); font-size:14px;
+          font-weight:600; text-decoration:none;
+        ">Install Free →</a>
       </div>
+
     </div>
   </section>
 
