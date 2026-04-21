@@ -1178,6 +1178,102 @@
       line-height: 1.82;
     }
 
+    .compare-section {
+      padding-top: 4rem;
+      padding-bottom: 4rem;
+      background: transparent;
+    }
+
+    .compare-table-card,
+    .compare-cta-card {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.78),
+        0 24px 48px rgba(70, 50, 32, 0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .compare-table-card {
+      margin-bottom: 1.5rem;
+      border-radius: 1.8rem;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.2)),
+        rgba(246, 237, 227, 0.72);
+    }
+
+    .compare-table-card::before,
+    .compare-cta-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at top, rgba(255, 255, 255, 0.74), transparent 26%),
+        linear-gradient(140deg, rgba(255, 255, 255, 0.46), transparent 44%, rgba(217, 186, 154, 0.12) 100%);
+      opacity: 0.88;
+    }
+
+    .compare-table-scroll,
+    .compare-cta-card {
+      position: relative;
+      z-index: 2;
+    }
+
+    .compare-table-scroll {
+      overflow-x: auto;
+    }
+
+    .compare-cta-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.25rem 1.75rem;
+      border-radius: 1.1rem;
+      background:
+        linear-gradient(180deg, rgba(255, 252, 247, 0.84), rgba(255, 255, 255, 0.18)),
+        rgba(250, 246, 240, 0.72);
+      flex-wrap: wrap;
+    }
+
+    .compare-cta-copy,
+    .compare-cta-link {
+      position: relative;
+      z-index: 2;
+    }
+
+    .compare-cta-title {
+      margin-bottom: 0.2rem;
+      color: var(--text-strong);
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .compare-cta-meta {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .compare-cta-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.72rem 1.3rem;
+      border-radius: 0.8rem;
+      background:
+        linear-gradient(180deg, rgba(73, 57, 45, 0.98), rgba(39, 30, 25, 0.98));
+      color: #fdf9f4;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 18px 32px rgba(50, 36, 25, 0.18);
+    }
+
     .pricing-section {
       padding-top: 4rem;
     }
@@ -1798,6 +1894,10 @@
         padding: 2.4rem 1rem;
       }
 
+      .compare-cta-card {
+        padding: 1rem;
+      }
+
       .footer {
         padding: 1.4rem 1rem 1.75rem;
       }
@@ -2019,31 +2119,21 @@
   </section>
 
   <!-- Compare -->
-  <section id="compare" style="
-    background: var(--bg-soft);
-    border-top: 1px solid var(--border-soft);
-    padding: 64px 0;
-  ">
-    <div style="max-width: 1000px; margin: 0 auto; padding: 0 24px;">
+  <section id="compare" class="section compare-section">
+    <div class="section-inner">
+      <div class="section-header animate">
+        <span class="section-eyebrow">Comparison</span>
+        <h2 class="section-title">
+          <span>Why</span> <span class="section-title-accent">PageNav</span> <span>Is Different</span>
+        </h2>
+        <p class="section-desc">
+          A quick side-by-side look at where PageNav goes further than lighter alternatives.
+        </p>
+      </div>
 
-      <h2 style="
-        font-family: var(--font-display);
-        font-size: clamp(24px, 3.5vw, 38px);
-        font-weight: 500;
-        color: var(--text-strong);
-        text-align: center;
-        margin-bottom: 40px;
-        letter-spacing: 0.12em;
-      ">Why P A G E N A V is different</h2>
-
-      <div style="
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        overflow: hidden;
-        margin-bottom: 32px;
-      ">
-        <table style="width:100%; border-collapse:collapse;">
+      <div class="compare-table-card animate">
+        <div class="compare-table-scroll">
+          <table style="width:100%; min-width:860px; border-collapse:collapse;">
           <thead>
             <tr style="background: var(--bg);">
               <th style="padding:16px 20px; font-family:var(--font-display); font-size:17px; font-weight:500; color:var(--text-strong); text-align:left; border-bottom:1px solid var(--border);">Feature</th>
@@ -2126,26 +2216,15 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
 
-      <div style="
-        display: flex; align-items: center; justify-content: space-between;
-        padding: 20px 28px;
-        background: var(--panel-strong);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        flex-wrap: wrap; gap: 16px;
-      ">
-        <div>
-          <div style="font-family:var(--font-display); font-size:20px; color:var(--text-strong); margin-bottom:3px;">Stop scrolling. Start navigating.</div>
-          <div style="font-size:13px; color:var(--muted);">★★★★★ &nbsp;5.0 · Chrome Web Store · redpulser.com</div>
+      <div class="compare-cta-card animate">
+        <div class="compare-cta-copy">
+          <div class="compare-cta-title">Stop scrolling. Start navigating.</div>
+          <div class="compare-cta-meta">★★★★★ &nbsp;5.0 · Chrome Web Store · redpulser.com</div>
         </div>
-        <a href="#install" style="
-          display:inline-flex; align-items:center; gap:8px;
-          padding:11px 26px; background:var(--accent); color:#fdf9f4;
-          border-radius:10px; font-family:var(--font-body); font-size:14px;
-          font-weight:600; text-decoration:none;
-        ">Install Free →</a>
+        <a href="#install" class="compare-cta-link">Install Free →</a>
       </div>
 
     </div>
