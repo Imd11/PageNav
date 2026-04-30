@@ -48,7 +48,7 @@ function buildRequestKey(videoId: string, lang?: string): string {
 }
 
 function buildLanguageCandidates(lang?: string): Array<string | undefined> {
-  const candidates = [lang, undefined, 'en'];
+  const candidates = [lang, 'en', undefined];
   const seen = new Set<string>();
 
   return candidates.filter((candidate) => {

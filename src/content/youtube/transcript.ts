@@ -565,7 +565,7 @@ async function fetchTranscriptFromProvider(
 function buildProviderLanguageCandidates(
   preferredLanguage?: string | null
 ): Array<string | undefined> {
-  const candidates = [preferredLanguage || undefined, undefined, 'en'];
+  const candidates = [preferredLanguage || undefined, 'en', undefined];
   const seen = new Set<string>();
 
   return candidates.filter((candidate) => {
