@@ -1264,11 +1264,17 @@ export class PageNavRuntime {
 export const pageNav = new PageNavRuntime();
 
 function buildTranscriptUnavailableMessage(baseMessage: string, failureReason: string): string {
-  if (!failureReason || failureReason === 'idle' || failureReason === 'none') {
+  const normalizedFailureReason = failureReason.replace(/^Error:\s*/i, '').trim();
+
+  if (
+    !normalizedFailureReason ||
+    normalizedFailureReason === 'idle' ||
+    normalizedFailureReason === 'none'
+  ) {
     return baseMessage;
   }
 
-  if (failureReason === 'transcript-service-not-configured') {
+  if (normalizedFailureReason === 'transcript-service-not-configured') {
     return `${baseMessage} ${getMessage(
       'contentTranscriptServiceNotConfigured',
       undefined,
@@ -1276,12 +1282,12 @@ function buildTranscriptUnavailableMessage(baseMessage: string, failureReason: s
     )}`;
   }
 
-  if (failureReason === 'youtube-trial-ended') {
+  if (normalizedFailureReason === 'youtube-trial-ended') {
     const upgradeUrl = `${PAGE_URLS.HOME}#price`;
     return `${baseMessage} Upgrade to Pro to keep using YouTube transcript navigation. <a href="${upgradeUrl}" target="_blank" rel="noopener noreferrer">Upgrade to Pro</a>`;
   }
 
-  if (failureReason === 'youtube-pro-required') {
+  if (normalizedFailureReason === 'youtube-pro-required') {
     return `${baseMessage} ${getMessage(
       'contentTranscriptProRequired',
       undefined,
@@ -1298,9 +1304,9 @@ function buildTranscriptUnavailableMessage(baseMessage: string, failureReason: s
     'Transcript service returned no cues',
   ]);
 
-  if (benignReasons.has(failureReason)) {
+  if (benignReasons.has(normalizedFailureReason)) {
     return baseMessage;
   }
 
-  return `${baseMessage} [${failureReason}]`;
+  return `${baseMessage} [${normalizedFailureReason}]`;
 }

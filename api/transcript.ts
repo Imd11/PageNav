@@ -47,6 +47,21 @@ function buildRequestKey(videoId: string, lang?: string): string {
   return `${videoId}::${lang || ''}`;
 }
 
+function buildLanguageCandidates(lang?: string): Array<string | undefined> {
+  const candidates = [lang, undefined, 'en'];
+  const seen = new Set<string>();
+
+  return candidates.filter((candidate) => {
+    const key = candidate || 'auto';
+    if (seen.has(key)) {
+      return false;
+    }
+
+    seen.add(key);
+    return true;
+  });
+}
+
 function getCachedSuccess(key: string): TranscriptResponsePayload | null {
   const cache = getSuccessCache();
   const entry = cache.get(key);
@@ -230,6 +245,20 @@ async function getTranscriptPayload(
   return requestPromise;
 }
 
+async function getTranscriptPayloadWithFallback(
+  videoId: string,
+  lang?: string
+): Promise<TranscriptResponsePayload | null> {
+  for (const candidate of buildLanguageCandidates(lang)) {
+    const payload = await getTranscriptPayload(videoId, candidate);
+    if (payload) {
+      return payload;
+    }
+  }
+
+  return null;
+}
+
 function getVideoId(req: any): string {
   if (req.method === 'GET') {
     return String(req.query?.videoId || '').trim();
@@ -289,7 +318,7 @@ export default async function handler(req: any, res: any): Promise<void> {
   }
 
   try {
-    const payload = await getTranscriptPayload(videoId, lang);
+    const payload = await getTranscriptPayloadWithFallback(videoId, lang);
     if (payload) {
       res.status(200).json(payload);
       return;
