@@ -9,13 +9,28 @@ import type {
 } from '../shared/types';
 import { logger } from '../shared/log';
 import { storage } from '../shared/storage';
-import { ACCOUNT_SYNC_CONFIG, SUPABASE_CONFIG } from '../shared/constants';
+import { ACCOUNT_SYNC_CONFIG, STORAGE_KEYS, SUPABASE_CONFIG } from '../shared/constants';
 import { sendPreparedSourceToHostedChat } from './hosted-chat';
 import { listNotebookLmNotebooks, sendPreparedSourceToNotebookLm } from './notebooklm';
 
 const DEFAULT_TRANSCRIPT_SERVICE_BASE_URL = 'https://pagenav-transcript-relay.vercel.app';
 const TRANSCRIPT_SERVICE_BASE_URL =
   import.meta.env.VITE_TRANSCRIPT_API_BASE_URL?.trim() || DEFAULT_TRANSCRIPT_SERVICE_BASE_URL;
+const TRANSCRIPT_CACHE_VERSION = 1;
+const TRANSCRIPT_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const TRANSCRIPT_CACHE_MAX_ENTRIES = 40;
+const TRANSCRIPT_CACHE_MAX_CHARS = 4_000_000;
+
+type CachedYouTubeTranscriptEntry = {
+  version: number;
+  videoId: string;
+  requestedLanguage: string;
+  savedAt: number;
+  accessedAt: number;
+  data: YouTubeTranscriptData;
+};
+
+type CachedYouTubeTranscriptStore = Record<string, CachedYouTubeTranscriptEntry>;
 
 chrome.runtime.onInstalled.addListener((details) => {
   logger.info('Extension installed:', details.reason);
@@ -459,11 +474,149 @@ async function fetchYouTubeTranscript(
 ): Promise<YouTubeTranscriptData> {
   await assertYouTubeAccess();
 
+  const cachedTranscript = await getCachedYouTubeTranscript(videoId, preferredLanguage);
+  if (cachedTranscript) {
+    return cachedTranscript;
+  }
+
   if (!TRANSCRIPT_SERVICE_BASE_URL) {
     throw new Error('transcript-service-not-configured');
   }
 
-  return fetchRelayTranscript(videoId, preferredLanguage);
+  const transcript = await fetchRelayTranscript(videoId, preferredLanguage);
+  await cacheYouTubeTranscript(videoId, preferredLanguage, transcript);
+  return transcript;
+}
+
+function normalizeTranscriptCacheLanguage(language: string | undefined): string {
+  const normalized = (language || '').trim().replace(/_/g, '-').toLowerCase();
+  return normalized || 'auto';
+}
+
+function buildTranscriptCacheKey(videoId: string, preferredLanguage?: string): string {
+  return `${videoId}:${normalizeTranscriptCacheLanguage(preferredLanguage)}`;
+}
+
+function isUsableCachedTranscriptEntry(
+  entry: CachedYouTubeTranscriptEntry | undefined,
+  videoId: string,
+  requestedLanguage: string,
+  now = Date.now()
+): entry is CachedYouTubeTranscriptEntry {
+  return Boolean(
+    entry &&
+      entry.version === TRANSCRIPT_CACHE_VERSION &&
+      entry.videoId === videoId &&
+      entry.requestedLanguage === requestedLanguage &&
+      now - entry.savedAt < TRANSCRIPT_CACHE_TTL_MS &&
+      Array.isArray(entry.data?.cues) &&
+      entry.data.cues.length > 0
+  );
+}
+
+async function readTranscriptCacheStore(): Promise<CachedYouTubeTranscriptStore> {
+  try {
+    const result = await chrome.storage.local.get(STORAGE_KEYS.YOUTUBE_TRANSCRIPT_CACHE);
+    const raw = result[STORAGE_KEYS.YOUTUBE_TRANSCRIPT_CACHE];
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      return raw as CachedYouTubeTranscriptStore;
+    }
+  } catch (error) {
+    logger.warn('Failed to read YouTube transcript cache:', error);
+  }
+
+  return {};
+}
+
+function pruneTranscriptCacheStore(
+  store: CachedYouTubeTranscriptStore,
+  now = Date.now()
+): CachedYouTubeTranscriptStore {
+  const freshEntries = Object.entries(store).filter(([, entry]) =>
+    isUsableCachedTranscriptEntry(entry, entry.videoId, entry.requestedLanguage, now)
+  );
+
+  freshEntries.sort(([, a], [, b]) => b.accessedAt - a.accessedAt);
+
+  let pruned = Object.fromEntries(
+    freshEntries.slice(0, TRANSCRIPT_CACHE_MAX_ENTRIES)
+  ) as CachedYouTubeTranscriptStore;
+
+  while (
+    Object.keys(pruned).length > 1 &&
+    JSON.stringify(pruned).length > TRANSCRIPT_CACHE_MAX_CHARS
+  ) {
+    const oldestKey = Object.entries(pruned).sort(
+      ([, a], [, b]) => a.accessedAt - b.accessedAt
+    )[0]?.[0];
+    if (!oldestKey) {
+      break;
+    }
+    delete pruned[oldestKey];
+  }
+
+  return pruned;
+}
+
+async function writeTranscriptCacheStore(store: CachedYouTubeTranscriptStore): Promise<void> {
+  try {
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.YOUTUBE_TRANSCRIPT_CACHE]: store,
+    });
+  } catch (error) {
+    logger.warn('Failed to write YouTube transcript cache:', error);
+  }
+}
+
+async function getCachedYouTubeTranscript(
+  videoId: string,
+  preferredLanguage?: string
+): Promise<YouTubeTranscriptData | null> {
+  const requestedLanguage = normalizeTranscriptCacheLanguage(preferredLanguage);
+  const cacheKey = buildTranscriptCacheKey(videoId, preferredLanguage);
+  const store = await readTranscriptCacheStore();
+  const entry = store[cacheKey];
+
+  if (!isUsableCachedTranscriptEntry(entry, videoId, requestedLanguage)) {
+    return null;
+  }
+
+  entry.accessedAt = Date.now();
+  void writeTranscriptCacheStore(pruneTranscriptCacheStore(store));
+
+  return {
+    ...entry.data,
+    diagnostics: [...(entry.data.diagnostics || []), 'cache=hit'],
+  };
+}
+
+async function cacheYouTubeTranscript(
+  videoId: string,
+  preferredLanguage: string | undefined,
+  transcript: YouTubeTranscriptData
+): Promise<void> {
+  if (!transcript.cues.length) {
+    return;
+  }
+
+  const requestedLanguage = normalizeTranscriptCacheLanguage(preferredLanguage);
+  const cacheKey = buildTranscriptCacheKey(videoId, preferredLanguage);
+  const now = Date.now();
+  const store = await readTranscriptCacheStore();
+
+  store[cacheKey] = {
+    version: TRANSCRIPT_CACHE_VERSION,
+    videoId,
+    requestedLanguage,
+    savedAt: now,
+    accessedAt: now,
+    data: {
+      ...transcript,
+      diagnostics: [...(transcript.diagnostics || []), 'cache=stored'],
+    },
+  };
+
+  await writeTranscriptCacheStore(pruneTranscriptCacheStore(store, now));
 }
 
 async function assertYouTubeAccess(): Promise<void> {

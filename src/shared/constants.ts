@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   INSTALL_STATE: 'pagenav_install_state',
   ACCOUNT_STATE: 'pagenav_account_state',
   ACCOUNT_SESSION: 'pagenav_account_session',
+  YOUTUBE_TRANSCRIPT_CACHE: 'pagenav_youtube_transcript_cache',
 };
 
 export const TRIAL_CONFIG = {
