@@ -14,12 +14,13 @@ import {
   normalizeTranscriptLanguageTag,
   shouldCacheTranscriptForRequestedLanguage,
 } from '../shared/transcript-language';
+import { buildTranscriptServiceBaseUrls } from '../shared/transcript-service';
 import { sendPreparedSourceToHostedChat } from './hosted-chat';
 import { listNotebookLmNotebooks, sendPreparedSourceToNotebookLm } from './notebooklm';
 
-const DEFAULT_TRANSCRIPT_SERVICE_BASE_URL = 'https://pagenav-transcript-relay.vercel.app';
-const TRANSCRIPT_SERVICE_BASE_URL =
-  import.meta.env.VITE_TRANSCRIPT_API_BASE_URL?.trim() || DEFAULT_TRANSCRIPT_SERVICE_BASE_URL;
+const TRANSCRIPT_SERVICE_BASE_URLS = buildTranscriptServiceBaseUrls(
+  import.meta.env.VITE_TRANSCRIPT_API_BASE_URL
+);
 const TRANSCRIPT_CACHE_VERSION = 1;
 const TRANSCRIPT_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const TRANSCRIPT_CACHE_MAX_ENTRIES = 40;
@@ -483,7 +484,7 @@ async function fetchYouTubeTranscript(
     return cachedTranscript;
   }
 
-  if (!TRANSCRIPT_SERVICE_BASE_URL) {
+  if (TRANSCRIPT_SERVICE_BASE_URLS.length === 0) {
     throw new Error('transcript-service-not-configured');
   }
 
@@ -653,7 +654,31 @@ async function fetchRelayTranscript(
   videoId: string,
   preferredLanguage?: string
 ): Promise<YouTubeTranscriptData> {
-  const baseUrl = TRANSCRIPT_SERVICE_BASE_URL.replace(/\/+$/, '');
+  const errors: string[] = [];
+
+  for (const baseUrl of TRANSCRIPT_SERVICE_BASE_URLS) {
+    try {
+      return await fetchRelayTranscriptFromBaseUrl(baseUrl, videoId, preferredLanguage);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      errors.push(`${baseUrl}: ${message}`);
+      logger.warn('Transcript service request failed, trying fallback if available:', {
+        baseUrl,
+        videoId,
+        preferredLanguage,
+        error: message,
+      });
+    }
+  }
+
+  throw new Error(errors[errors.length - 1] || 'Transcript service request failed');
+}
+
+async function fetchRelayTranscriptFromBaseUrl(
+  baseUrl: string,
+  videoId: string,
+  preferredLanguage?: string
+): Promise<YouTubeTranscriptData> {
   const url = new URL(`${baseUrl}/api/transcript`);
   url.searchParams.set('videoId', videoId);
   if (preferredLanguage) {
@@ -714,6 +739,7 @@ async function fetchRelayTranscript(
     availableLanguages: payload.availableLanguages,
     diagnostics: [
       `provider=transcript-service`,
+      `relay=${baseUrl}`,
       `upstream=${payload.source || 'unknown'}`,
       `language=${payload.language || 'unknown'}`,
       `fallbackLanguage=${payload.fallbackLanguage || 'none'}`,

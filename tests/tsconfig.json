@@ -13,6 +13,7 @@
   },
   "include": [
     "../src/shared/transcript-language.ts",
+    "../src/shared/transcript-service.ts",
     "./**/*.test.ts"
   ]
 }
