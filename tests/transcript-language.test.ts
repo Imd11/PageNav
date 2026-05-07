@@ -95,6 +95,28 @@ test('scores target-compatible candidates above fallback candidates', () => {
   );
 });
 
+test('treats relay language mismatches as displayable transcript fallback', () => {
+  const relayFallback = {
+    id: 'relay-en',
+    language: 'en',
+    translated: false,
+  };
+
+  assert.equal(
+    getTranscriptCandidateLanguageFitness('zh-Hans', relayFallback),
+    'fallback'
+  );
+
+  assert.equal(
+    selectBestTranscriptLanguageCandidate(
+      'zh-Hans',
+      [relayFallback],
+      { requireLanguageMatch: false }
+    )?.id,
+    'relay-en'
+  );
+});
+
 test('keeps raw English auto caption fallback after translated caption attempt', () => {
   const selections = buildTranscriptCaptionTrackSelections(
     [

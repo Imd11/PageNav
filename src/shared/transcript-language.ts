@@ -209,7 +209,7 @@ export function getTranscriptCandidateLanguageFitness(
       : 'fallback';
   }
 
-  return candidate.language ? 'mismatch' : 'unknown';
+  return candidate.language ? 'fallback' : 'unknown';
 }
 
 export function selectBestTranscriptLanguageCandidate<T>(
