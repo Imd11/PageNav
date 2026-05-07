@@ -28,7 +28,7 @@ const SUCCESS_CACHE_TTL_MS = 2 * 60 * 1000;
 const MAX_SUCCESS_CACHE_ENTRIES = 100;
 const DEFAULT_TRANSLATION_BASE_URL = 'https://api.deepseek.com';
 const DEFAULT_TRANSLATION_MODEL = 'deepseek-v4-flash';
-const DEFAULT_TRANSLATION_CHUNK_SIZE = 40;
+const DEFAULT_TRANSLATION_CHUNK_SIZE = 160;
 
 const globalRelayState = globalThis as typeof globalThis & {
   __pagenavTranscriptSuccessCache?: Map<string, SuccessCacheEntry>;
@@ -82,7 +82,7 @@ function getTranslationConfig(): {
   const configuredChunkSize = Number(process.env.TRANSLATION_CHUNK_SIZE || DEFAULT_TRANSLATION_CHUNK_SIZE);
   const chunkSize =
     Number.isFinite(configuredChunkSize) && configuredChunkSize > 0
-      ? Math.min(100, Math.floor(configuredChunkSize))
+      ? Math.min(200, Math.floor(configuredChunkSize))
       : DEFAULT_TRANSLATION_CHUNK_SIZE;
 
   if (!apiKey.trim()) {
