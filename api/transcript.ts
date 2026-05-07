@@ -1,4 +1,8 @@
 import { fetchYouTubeTranscript } from './lib/youtube-transcript-provider.js';
+import {
+  normalizeTranscriptLanguageTag,
+  transcriptLanguagesCompatible,
+} from '../src/shared/transcript-language.js';
 
 type TranscriptItem = {
   text: string;
@@ -12,7 +16,7 @@ type TranscriptResponsePayload = {
   language?: string;
   fallbackLanguage?: string;
   availableLanguages?: string[];
-  source: 'youtube-direct' | 'supadata';
+  source: 'youtube-direct' | 'supadata' | 'translated';
 };
 
 type SuccessCacheEntry = {
@@ -22,6 +26,9 @@ type SuccessCacheEntry = {
 
 const SUCCESS_CACHE_TTL_MS = 2 * 60 * 1000;
 const MAX_SUCCESS_CACHE_ENTRIES = 100;
+const DEFAULT_TRANSLATION_BASE_URL = 'https://api.deepseek.com';
+const DEFAULT_TRANSLATION_MODEL = 'deepseek-v4-flash';
+const DEFAULT_TRANSLATION_CHUNK_SIZE = 40;
 
 const globalRelayState = globalThis as typeof globalThis & {
   __pagenavTranscriptSuccessCache?: Map<string, SuccessCacheEntry>;
@@ -61,6 +68,262 @@ function buildLanguageCandidates(lang?: string): Array<string | undefined> {
     seen.add(key);
     return true;
   });
+}
+
+function getTranslationConfig(): {
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  chunkSize: number;
+} | null {
+  const apiKey = process.env.TRANSLATION_API_KEY || process.env.DEEPSEEK_API_KEY || '';
+  const model = process.env.TRANSLATION_MODEL || DEFAULT_TRANSLATION_MODEL;
+  const baseUrl = process.env.TRANSLATION_BASE_URL || DEFAULT_TRANSLATION_BASE_URL;
+  const configuredChunkSize = Number(process.env.TRANSLATION_CHUNK_SIZE || DEFAULT_TRANSLATION_CHUNK_SIZE);
+  const chunkSize =
+    Number.isFinite(configuredChunkSize) && configuredChunkSize > 0
+      ? Math.min(100, Math.floor(configuredChunkSize))
+      : DEFAULT_TRANSLATION_CHUNK_SIZE;
+
+  if (!apiKey.trim()) {
+    return null;
+  }
+
+  return {
+    apiKey: apiKey.trim(),
+    baseUrl: baseUrl.trim().replace(/\/+$/, '') || DEFAULT_TRANSLATION_BASE_URL,
+    model: model.trim() || DEFAULT_TRANSLATION_MODEL,
+    chunkSize,
+  };
+}
+
+function uniqueLanguages(languages: Array<string | undefined>): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const language of languages) {
+    const normalized = normalizeTranscriptLanguageTag(language);
+    if (!normalized || seen.has(normalized)) {
+      continue;
+    }
+
+    seen.add(normalized);
+    result.push(normalized);
+  }
+
+  return result;
+}
+
+export function shouldTranslateTranscriptPayload(
+  payload: TranscriptResponsePayload,
+  targetLanguage?: string
+): boolean {
+  const normalizedTarget = normalizeTranscriptLanguageTag(targetLanguage);
+  if (!normalizedTarget || payload.transcript.length === 0) {
+    return false;
+  }
+
+  return !transcriptLanguagesCompatible(normalizedTarget, payload.language);
+}
+
+export function buildTranslatedTranscriptPayload(
+  payload: TranscriptResponsePayload,
+  targetLanguage: string,
+  translatedTexts: string[]
+): TranscriptResponsePayload {
+  const normalizedTarget = normalizeTranscriptLanguageTag(targetLanguage) || targetLanguage;
+  if (translatedTexts.length !== payload.transcript.length) {
+    throw new Error(
+      `Translation count mismatch: expected ${payload.transcript.length}, received ${translatedTexts.length}`
+    );
+  }
+
+  const sourceLanguage =
+    normalizeTranscriptLanguageTag(payload.language) ||
+    normalizeTranscriptLanguageTag(payload.fallbackLanguage) ||
+    payload.language ||
+    payload.fallbackLanguage ||
+    'auto';
+
+  return {
+    ...payload,
+    transcript: payload.transcript.map((item, index) => ({
+      ...item,
+      text: translatedTexts[index]?.trim() || item.text,
+    })),
+    language: normalizedTarget,
+    fallbackLanguage: sourceLanguage,
+    availableLanguages: uniqueLanguages([...(payload.availableLanguages || []), normalizedTarget]),
+    source: 'translated',
+  };
+}
+
+function extractJsonContent(content: string): string {
+  let trimmed = content.trim();
+  const fenceMatch = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  if (fenceMatch) {
+    trimmed = fenceMatch[1].trim();
+  }
+
+  const arrayStart = trimmed.indexOf('[');
+  const arrayEnd = trimmed.lastIndexOf(']');
+  const objectStart = trimmed.indexOf('{');
+  const objectEnd = trimmed.lastIndexOf('}');
+
+  if (arrayStart !== -1 && arrayEnd > arrayStart) {
+    return trimmed.slice(arrayStart, arrayEnd + 1);
+  }
+
+  if (objectStart !== -1 && objectEnd > objectStart) {
+    return trimmed.slice(objectStart, objectEnd + 1);
+  }
+
+  return trimmed;
+}
+
+export function parseOpenAiCompatibleTranslationResponse(
+  payload: unknown,
+  expectedCount: number
+): string[] {
+  const content = (payload as { choices?: Array<{ message?: { content?: unknown } }> })?.choices?.[0]
+    ?.message?.content;
+  if (typeof content !== 'string') {
+    throw new Error('Translation response did not include message content');
+  }
+
+  const parsed = JSON.parse(extractJsonContent(content)) as unknown;
+  const values = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray((parsed as { translations?: unknown }).translations)
+      ? (parsed as { translations: unknown[] }).translations
+      : null;
+
+  if (!values) {
+    throw new Error('Translation response did not include a translations array');
+  }
+
+  const translations = values.map((value) => {
+    if (typeof value === 'string') {
+      return value;
+    }
+
+    if (value && typeof value === 'object' && typeof (value as { text?: unknown }).text === 'string') {
+      return (value as { text: string }).text;
+    }
+
+    return '';
+  });
+
+  if (translations.length !== expectedCount) {
+    throw new Error(
+      `Translation count mismatch: expected ${expectedCount}, received ${translations.length}`
+    );
+  }
+
+  return translations;
+}
+
+function buildTranslationMessages(
+  items: TranscriptItem[],
+  targetLanguage: string,
+  sourceLanguage: string
+): Array<{ role: 'system' | 'user'; content: string }> {
+  return [
+    {
+      role: 'system',
+      content:
+        'You translate YouTube subtitles. Return only valid JSON. Preserve meaning, tone, names, and bracketed sound labels. Do not add or remove items.',
+    },
+    {
+      role: 'user',
+      content: JSON.stringify({
+        sourceLanguage,
+        targetLanguage,
+        output: 'Return {"translations":["..."]} with exactly one translated string per input item.',
+        items: items.map((item, index) => ({
+          index,
+          text: item.text,
+        })),
+      }),
+    },
+  ];
+}
+
+async function translateTranscriptChunk(
+  items: TranscriptItem[],
+  targetLanguage: string,
+  sourceLanguage: string,
+  config: NonNullable<ReturnType<typeof getTranslationConfig>>
+): Promise<string[]> {
+  const url = new URL('/chat/completions', `${config.baseUrl}/`);
+  const response = await fetch(url.toString(), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${config.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages: buildTranslationMessages(items, targetLanguage, sourceLanguage),
+      temperature: 0.1,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Translation service failed (${response.status} ${response.statusText})`);
+  }
+
+  return parseOpenAiCompatibleTranslationResponse(await response.json(), items.length);
+}
+
+async function translateTranscriptPayloadIfNeeded(
+  payload: TranscriptResponsePayload,
+  targetLanguage?: string
+): Promise<TranscriptResponsePayload> {
+  if (!shouldTranslateTranscriptPayload(payload, targetLanguage)) {
+    return payload;
+  }
+
+  const config = getTranslationConfig();
+  if (!config || !targetLanguage) {
+    return payload;
+  }
+
+  const sourceLanguage =
+    normalizeTranscriptLanguageTag(payload.language) ||
+    normalizeTranscriptLanguageTag(payload.fallbackLanguage) ||
+    payload.language ||
+    payload.fallbackLanguage ||
+    'auto';
+  const translatedTexts: string[] = [];
+
+  for (let index = 0; index < payload.transcript.length; index += config.chunkSize) {
+    const chunk = payload.transcript.slice(index, index + config.chunkSize);
+    translatedTexts.push(
+      ...(await translateTranscriptChunk(chunk, targetLanguage, sourceLanguage, config))
+    );
+  }
+
+  return buildTranslatedTranscriptPayload(payload, targetLanguage, translatedTexts);
+}
+
+function tagFallbackLanguage(
+  payload: TranscriptResponsePayload,
+  requestedLanguage?: string,
+  candidateLanguage?: string
+): TranscriptResponsePayload {
+  if (!requestedLanguage || transcriptLanguagesCompatible(requestedLanguage, payload.language)) {
+    return payload;
+  }
+
+  return {
+    ...payload,
+    fallbackLanguage:
+      payload.fallbackLanguage ||
+      payload.language ||
+      candidateLanguage ||
+      'auto',
+  };
 }
 
 function getCachedSuccess(key: string): TranscriptResponsePayload | null {
@@ -267,13 +530,18 @@ async function getTranscriptPayloadWithFallback(
     }
 
     if (payload) {
-      return {
-        ...payload,
-        fallbackLanguage:
-          lang && candidate !== lang
-            ? candidate || 'auto'
-            : payload.fallbackLanguage,
-      };
+      const fallbackPayload = tagFallbackLanguage(payload, lang, candidate);
+
+      try {
+        const translatedPayload = await translateTranscriptPayloadIfNeeded(fallbackPayload, lang);
+        if (lang && translatedPayload.source === 'translated') {
+          setCachedSuccess(buildRequestKey(videoId, lang), translatedPayload);
+        }
+        return translatedPayload;
+      } catch (error) {
+        console.warn('[YT-TRANSCRIPT] Transcript translation failed:', error);
+        return fallbackPayload;
+      }
     }
   }
 
