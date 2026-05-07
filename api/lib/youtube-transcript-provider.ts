@@ -1,11 +1,14 @@
 import {
+  buildTranscriptCaptionTrackSelections,
   normalizeTranscriptLanguageTag,
   transcriptLanguagesCompatible,
+  type TranscriptCaptionTrackSelection,
 } from '../../src/shared/transcript-language.js';
 
 export interface TranscriptFetchResult {
   segments: { text: string; start: number; duration: number }[];
   language?: string;
+  fallbackLanguage?: string;
   availableLanguages: string[];
 }
 
@@ -50,12 +53,6 @@ interface CaptionTrack {
   languageCode: string;
   name: string;
   kind?: string;
-}
-
-interface CaptionTrackSelection {
-  track: CaptionTrack;
-  translated: boolean;
-  targetLanguage?: string;
 }
 
 const CLIENTS: ClientIdentity[] = [
@@ -364,52 +361,11 @@ async function fetchCaptionTrack(
   return parseCaptionXml(await response.text());
 }
 
-function selectBestTrack(
+function selectBestTracks(
   tracks: CaptionTrack[],
   preferredLang?: string
-): CaptionTrackSelection | null {
-  if (tracks.length === 0) {
-    return null;
-  }
-
-  const manual = tracks.filter((track) => track.kind !== 'asr');
-  const auto = tracks.filter((track) => track.kind === 'asr');
-
-  const findByLang = (list: CaptionTrack[], lang: string) => {
-    const normalized = normalizeTranscriptLanguageTag(lang);
-    if (!normalized) {
-      return undefined;
-    }
-
-    return list.find((track) => transcriptLanguagesCompatible(normalized, track.languageCode));
-  };
-
-  if (preferredLang) {
-    const manualMatch = findByLang(manual, preferredLang);
-    if (manualMatch) {
-      return { track: manualMatch, translated: false };
-    }
-    const autoMatch = findByLang(auto, preferredLang);
-    if (autoMatch) {
-      return { track: autoMatch, translated: false };
-    }
-  }
-
-  const fallbackTrack =
-    findByLang(manual, 'en') || manual[0] || findByLang(auto, 'en') || auto[0] || tracks[0];
-  if (!fallbackTrack) {
-    return null;
-  }
-
-  if (preferredLang) {
-    return {
-      track: fallbackTrack,
-      translated: true,
-      targetLanguage: normalizeTranscriptLanguageTag(preferredLang) || preferredLang,
-    };
-  }
-
-  return { track: fallbackTrack, translated: false };
+): Array<TranscriptCaptionTrackSelection<CaptionTrack>> {
+  return buildTranscriptCaptionTrackSelections(tracks, preferredLang);
 }
 
 function getAvailableLanguageCodes(tracks: CaptionTrack[]): string[] {
@@ -433,6 +389,30 @@ function shouldTryNextClient(error: TranscriptProviderError): boolean {
   }
 }
 
+function getFallbackLanguageForSelection(
+  preferredLanguage: string | undefined,
+  selection: TranscriptCaptionTrackSelection<CaptionTrack>
+): string | undefined {
+  const trackLanguage = selection.track.languageCode || undefined;
+  if (!trackLanguage) {
+    return undefined;
+  }
+
+  if (selection.translated) {
+    return trackLanguage;
+  }
+
+  const normalizedPreferred = normalizeTranscriptLanguageTag(preferredLanguage);
+  if (
+    normalizedPreferred &&
+    !transcriptLanguagesCompatible(normalizedPreferred, trackLanguage)
+  ) {
+    return trackLanguage;
+  }
+
+  return undefined;
+}
+
 export async function fetchYouTubeTranscript(
   videoId: string,
   preferredLanguage?: string
@@ -453,32 +433,54 @@ export async function fetchYouTubeTranscript(
 
     try {
       const captionTracks = await fetchInnerTubePlayer(videoId, client, pageData);
-      const selectedTrack = selectBestTrack(captionTracks, preferredLanguage);
-      if (!selectedTrack) {
+      const selectedTracks = selectBestTracks(captionTracks, preferredLanguage);
+      if (selectedTracks.length === 0) {
         lastError = new TranscriptProviderError('NO_TRANSCRIPT', 'No suitable caption track found');
         continue;
       }
 
-      const segments = await fetchCaptionTrack(
-        selectedTrack.track.baseUrl,
-        selectedTrack.targetLanguage
-      );
-      if (segments.length === 0) {
-        lastError = new TranscriptProviderError(
-          'CAPTION_FETCH_FAILED',
-          'Caption track returned empty'
-        );
-        continue;
-      }
-
       const availableLanguages = getAvailableLanguageCodes(captionTracks);
-      return {
-        segments,
-        language: selectedTrack.translated
-          ? selectedTrack.targetLanguage
-          : selectedTrack.track.languageCode,
-        availableLanguages,
-      };
+      for (const selectedTrack of selectedTracks) {
+        try {
+          const segments = await fetchCaptionTrack(
+            selectedTrack.track.baseUrl,
+            selectedTrack.targetLanguage || undefined
+          );
+          if (segments.length === 0) {
+            lastError = new TranscriptProviderError(
+              'CAPTION_FETCH_FAILED',
+              'Caption track returned empty'
+            );
+            continue;
+          }
+
+          return {
+            segments,
+            language: selectedTrack.translated
+              ? selectedTrack.targetLanguage || undefined
+              : selectedTrack.track.languageCode,
+            fallbackLanguage: getFallbackLanguageForSelection(
+              preferredLanguage,
+              selectedTrack
+            ),
+            availableLanguages,
+          };
+        } catch (error) {
+          if (error instanceof TranscriptProviderError) {
+            lastError = error;
+            console.warn(`[YT-TRANSCRIPT] ${client.name} caption failed:`, error.code, error.message);
+            if (!shouldTryNextClient(error)) {
+              return null;
+            }
+            continue;
+          }
+
+          lastError = new TranscriptProviderError(
+            'UNKNOWN',
+            `${client.name} caption threw: ${error}`
+          );
+        }
+      }
     } catch (error) {
       if (error instanceof TranscriptProviderError) {
         lastError = error;

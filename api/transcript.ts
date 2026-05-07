@@ -188,12 +188,19 @@ async function resolveTranscriptPayload(
   videoId: string,
   lang?: string
 ): Promise<TranscriptResponsePayload | null> {
-  const directResult = await fetchYouTubeTranscript(videoId, lang);
+  let directResult: Awaited<ReturnType<typeof fetchYouTubeTranscript>> = null;
+  try {
+    directResult = await fetchYouTubeTranscript(videoId, lang);
+  } catch (error) {
+    console.warn('[YT-TRANSCRIPT] Direct transcript provider failed:', error);
+  }
+
   if (directResult && directResult.segments.length > 0) {
     return {
       videoId,
       transcript: directResult.segments,
       language: directResult.language,
+      fallbackLanguage: directResult.fallbackLanguage,
       availableLanguages: directResult.availableLanguages,
       source: 'youtube-direct',
     };
@@ -251,7 +258,14 @@ async function getTranscriptPayloadWithFallback(
   lang?: string
 ): Promise<TranscriptResponsePayload | null> {
   for (const candidate of buildLanguageCandidates(lang)) {
-    const payload = await getTranscriptPayload(videoId, candidate);
+    let payload: TranscriptResponsePayload | null = null;
+    try {
+      payload = await getTranscriptPayload(videoId, candidate);
+    } catch (error) {
+      console.warn('[YT-TRANSCRIPT] Transcript candidate failed:', candidate || 'auto', error);
+      continue;
+    }
+
     if (payload) {
       return {
         ...payload,

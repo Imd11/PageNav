@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildTranscriptCaptionTrackSelections,
   getTranscriptCandidateLanguageFitness,
   normalizeTranscriptLanguageTag,
   selectBestTranscriptLanguageCandidate,
@@ -94,6 +95,39 @@ test('scores target-compatible candidates above fallback candidates', () => {
   );
 });
 
+test('keeps raw English auto caption fallback after translated caption attempt', () => {
+  const selections = buildTranscriptCaptionTrackSelections(
+    [
+      {
+        baseUrl: 'https://youtube.test/caption',
+        languageCode: 'en',
+        kind: 'asr',
+      },
+    ],
+    'zh-Hans'
+  );
+
+  assert.deepEqual(
+    selections.map((selection) => ({
+      languageCode: selection.track.languageCode,
+      translated: selection.translated,
+      targetLanguage: selection.targetLanguage,
+    })),
+    [
+      {
+        languageCode: 'en',
+        translated: true,
+        targetLanguage: 'zh-Hans',
+      },
+      {
+        languageCode: 'en',
+        translated: false,
+        targetLanguage: null,
+      },
+    ]
+  );
+});
+
 test('selects target-language candidate even when fallback candidate is present first', () => {
   const selected = selectBestTranscriptLanguageCandidate(
     'qaa-QM',
@@ -107,12 +141,12 @@ test('selects target-language candidate even when fallback candidate is present 
   assert.equal(selected?.id, 'target');
 });
 
-test('rejects fallback candidates for explicit user language selection', () => {
+test('uses fallback candidates for explicit user language selection when target is unavailable', () => {
   const selected = selectBestTranscriptLanguageCandidate(
     'qaa-QM',
     [{ id: 'fallback', language: 'en', fallbackLanguage: 'en', translated: false }],
     { requireLanguageMatch: true }
   );
 
-  assert.equal(selected, null);
+  assert.equal(selected?.id, 'fallback');
 });

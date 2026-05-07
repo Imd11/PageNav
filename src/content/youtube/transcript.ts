@@ -1,9 +1,11 @@
 import { safeRuntimeSendMessage, withTimeout } from '../../shared/extension-context';
 import {
+  buildTranscriptCaptionTrackSelections,
   normalizeTranscriptLanguageTag,
   selectBestTranscriptLanguageCandidate,
   shouldReloadTranscriptForLanguage,
   transcriptLanguagesCompatible,
+  type TranscriptCaptionTrackSelection,
 } from '../../shared/transcript-language';
 import type {
   OutlineAnalysisResult,
@@ -24,12 +26,6 @@ type CaptionTrack = {
   kind?: string;
   name?: { simpleText?: string };
   vssId?: string;
-};
-
-type CaptionTrackSelection = {
-  track: CaptionTrack;
-  translated: boolean;
-  targetLanguage: string | null;
 };
 
 type CaptionTrackPayload = {
@@ -737,50 +733,11 @@ function extractBalancedObjectAfterMarker(
   return null;
 }
 
-function pickCaptionTrack(
+function pickCaptionTracks(
   tracks: CaptionTrack[],
   preferredLanguage?: string | null
-): CaptionTrackSelection | null {
-  if (tracks.length === 0) {
-    return null;
-  }
-
-  const manualTracks = tracks.filter((track) => track.baseUrl && track.kind !== 'asr');
-  const autoTracks = tracks.filter((track) => track.baseUrl && track.kind === 'asr');
-
-  const findMatch = (list: CaptionTrack[], language: string) => {
-    const normalized = normalizePreferredLanguage(language);
-    if (!normalized) {
-      return null;
-    }
-
-    return list.find((track) => transcriptLanguagesCompatible(normalized, track.languageCode));
-  };
-
-  if (preferredLanguage) {
-    const manualMatch = findMatch(manualTracks, preferredLanguage);
-    if (manualMatch) {
-      return { track: manualMatch, translated: false, targetLanguage: null };
-    }
-
-    const autoMatch = findMatch(autoTracks, preferredLanguage);
-    if (autoMatch) {
-      return { track: autoMatch, translated: false, targetLanguage: null };
-    }
-  }
-
-  const fallbackTrack =
-    findMatch(manualTracks, 'en') || findMatch(autoTracks, 'en') || manualTracks[0] || autoTracks[0] || null;
-  if (!fallbackTrack) {
-    return null;
-  }
-
-  const targetLanguage = preferredLanguage ? normalizePreferredLanguage(preferredLanguage) : null;
-  return {
-    track: fallbackTrack,
-    translated: Boolean(targetLanguage),
-    targetLanguage,
-  };
+): Array<TranscriptCaptionTrackSelection<CaptionTrack>> {
+  return buildTranscriptCaptionTrackSelections(tracks, preferredLanguage);
 }
 
 function extractCaptionTracksFromScriptText(content: string): CaptionTrack[] {
@@ -928,30 +885,59 @@ async function tryPageCaptionTrackTranscript(
   preferredLanguage: string | null
 ): Promise<TranscriptLoadCandidate> {
   const tracks = await readCaptionTracksFromPage();
-  const selection = pickCaptionTrack(tracks, preferredLanguage);
-  if (!selection?.track.baseUrl) {
+  const selections = pickCaptionTracks(tracks, preferredLanguage);
+  if (selections.length === 0) {
     throw new Error('no-caption-track');
   }
-  const track = selection.track;
-  const baseUrl = selection.track.baseUrl;
 
-  const cues = await fetchTranscriptCues(baseUrl, selection.targetLanguage);
-  const items = buildTranscriptBlocks(cues);
-  if (items.length === 0) {
-    throw new Error('empty-cues');
+  const errors: string[] = [];
+  for (const selection of selections) {
+    const track = selection.track;
+    const baseUrl = selection.track.baseUrl;
+    if (!baseUrl) {
+      continue;
+    }
+
+    try {
+      const cues = await fetchTranscriptCues(baseUrl, selection.targetLanguage);
+      const items = buildTranscriptBlocks(cues);
+      if (items.length === 0) {
+        errors.push('empty-cues');
+        continue;
+      }
+
+      const trackLanguage = track.languageCode || null;
+      const normalizedPreferred = normalizePreferredLanguage(preferredLanguage);
+      const isFallbackLanguage = Boolean(
+        normalizedPreferred &&
+          trackLanguage &&
+          !transcriptLanguagesCompatible(normalizedPreferred, trackLanguage)
+      );
+      const fallbackLanguage =
+        selection.translated || isFallbackLanguage ? trackLanguage : null;
+      const detailSuffix = selection.translated
+        ? `,translated=${selection.targetLanguage}`
+        : fallbackLanguage
+          ? `,fallback=${fallbackLanguage}`
+          : '';
+
+      return {
+        items,
+        source: 'caption-track',
+        detail: `caption-track=${track.languageCode || track.vssId || 'unknown'}${detailSuffix}`,
+        language: selection.targetLanguage || track.languageCode || null,
+        fallbackLanguage,
+        availableLanguages: tracks
+          .map((item) => item.languageCode)
+          .filter((language): language is string => Boolean(language)),
+        translated: selection.translated,
+      };
+    } catch (error) {
+      errors.push(error instanceof Error && error.message ? error.message : 'caption-fetch-failed');
+    }
   }
 
-  return {
-    items,
-    source: 'caption-track',
-    detail: `caption-track=${track.languageCode || track.vssId || 'unknown'}${selection.translated ? `,translated=${selection.targetLanguage}` : ''}`,
-    language: selection.targetLanguage || track.languageCode || null,
-    fallbackLanguage: selection.translated ? track.languageCode || null : null,
-    availableLanguages: tracks
-      .map((item) => item.languageCode)
-      .filter((language): language is string => Boolean(language)),
-    translated: selection.translated,
-  };
+  throw new Error(errors.find((item) => item !== 'empty-cues') || errors[0] || 'empty-cues');
 }
 
 function getRetryDelay(attemptNumber: number): number {
