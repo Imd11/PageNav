@@ -202,6 +202,36 @@ export function parseOpenAiCompatibleTranslationResponse(
     throw new Error('Translation response did not include a translations array');
   }
 
+  const hasIndexedTranslations = values.some(
+    (value) =>
+      value &&
+      typeof value === 'object' &&
+      typeof (value as { index?: unknown }).index === 'number' &&
+      typeof (value as { text?: unknown }).text === 'string'
+  );
+
+  if (hasIndexedTranslations) {
+    const translations = new Array<string>(expectedCount).fill('');
+    values.forEach((value) => {
+      if (!value || typeof value !== 'object') {
+        return;
+      }
+
+      const index = (value as { index?: unknown }).index;
+      const text = (value as { text?: unknown }).text;
+      if (
+        typeof index === 'number' &&
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < expectedCount &&
+        typeof text === 'string'
+      ) {
+        translations[index] = text;
+      }
+    });
+    return translations;
+  }
+
   const translations = values.map((value) => {
     if (typeof value === 'string') {
       return value;
@@ -239,7 +269,8 @@ function buildTranslationMessages(
       content: JSON.stringify({
         sourceLanguage,
         targetLanguage,
-        output: 'Return {"translations":["..."]} with exactly one translated string per input item.',
+        output:
+          'Return {"translations":[{"index":0,"text":"..."}]} with exactly one translated string per input item. Keep each input index unchanged.',
         items: items.map((item, index) => ({
           index,
           text: item.text,

@@ -62,3 +62,22 @@ test('parses OpenAI-compatible translation JSON and rejects count mismatches', (
     /Translation count mismatch/
   );
 });
+
+test('parses indexed translation JSON and leaves missing entries blank for fallback text', () => {
+  const response = {
+    choices: [
+      {
+        message: {
+          content:
+            '{"translations":[{"index":0,"text":"第一句"},{"index":2,"text":"第三句"}]}',
+        },
+      },
+    ],
+  };
+
+  assert.deepEqual(parseOpenAiCompatibleTranslationResponse(response, 3), [
+    '第一句',
+    '',
+    '第三句',
+  ]);
+});
