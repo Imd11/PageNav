@@ -15,6 +15,10 @@ import { debounce } from '../../shared/dom';
 import { isExtensionContextError, safeRuntimeSendMessage } from '../../shared/extension-context';
 import { getMessage } from '../../shared/i18n';
 import { logger } from '../../shared/log';
+import {
+  normalizeTranscriptLanguageTag,
+  transcriptLanguagesCompatible,
+} from '../../shared/transcript-language';
 import { UIShell } from '../ui/shell';
 import { OutlineAnalyzer } from '../outline/analyzer';
 import { ScrollTracker } from '../scroll/tracker';
@@ -114,17 +118,11 @@ const TRANSCRIPT_LANGUAGE_LABELS: Record<string, { label: string; shortLabel: st
 };
 
 function normalizeTranscriptLanguageCode(language: string): string {
-  const normalized = language.trim().replace(/_/g, '-').toLowerCase();
+  return (normalizeTranscriptLanguageTag(language) || language.trim()).toLowerCase();
+}
 
-  if (normalized === 'zh-tw' || normalized === 'zh-hk' || normalized === 'zh-mo') {
-    return 'zh-hant';
-  }
-
-  if (normalized === 'zh-cn' || normalized === 'zh-sg') {
-    return 'zh-hans';
-  }
-
-  return normalized;
+function transcriptLanguagesMatch(a: string | null | undefined, b: string | null | undefined): boolean {
+  return transcriptLanguagesCompatible(a, b);
 }
 
 function formatTranscriptLanguageLabel(language: string): { label: string; shortLabel: string } {
@@ -311,6 +309,7 @@ export class PageNavRuntime {
       domainWhitelist: [],
       activeListMode: 'none',
       theme: 'paper',
+      preferredTranscriptLanguage: null,
     };
   }
 
@@ -338,6 +337,9 @@ export class PageNavRuntime {
 
       if (settingsResponse.success && settingsResponse.data) {
         this.settings = { ...this.settings, ...settingsResponse.data };
+        this.youtubeTranscript.setConfiguredPreferredLanguage(
+          this.settings.preferredTranscriptLanguage
+        );
       }
 
       if (siteSettingsResponse.success) {
@@ -531,13 +533,42 @@ export class PageNavRuntime {
       this.ui.show();
       if (this.currentMode === 'transcript') {
         const currentLanguage = this.youtubeTranscript.getCurrentLanguage();
-        const options = this.youtubeTranscript
-          .getAvailableLanguages()
+        const preferredLanguage = this.youtubeTranscript.getPreferredLanguage();
+        const firstLanguage =
+          this.youtubeTranscript.getConfiguredPreferredLanguage() || preferredLanguage;
+        const availableLanguages = this.youtubeTranscript.getAvailableLanguages();
+        const preferredNativeLanguage = availableLanguages.find((availableLanguage) =>
+          transcriptLanguagesMatch(availableLanguage, firstLanguage)
+        );
+        const optionLanguages = [
+          preferredNativeLanguage || firstLanguage,
+          preferredLanguage,
+          currentLanguage,
+          ...availableLanguages,
+        ].filter((language): language is string => Boolean(language));
+        const seenLanguages = new Set<string>();
+        const options = optionLanguages
+          .filter((language) => {
+            const key = normalizeTranscriptLanguageCode(language);
+            if (seenLanguages.has(key)) {
+              return false;
+            }
+            seenLanguages.add(key);
+            return true;
+          })
           .map((language) => {
             const labels = formatTranscriptLanguageLabel(language);
+            const hasNativeTrack = availableLanguages.some((availableLanguage) =>
+              transcriptLanguagesMatch(availableLanguage, language)
+            );
+            const isTranslated =
+              transcriptLanguagesMatch(firstLanguage, language) &&
+              !hasNativeTrack;
             return {
               value: language,
-              label: labels.label,
+              label: isTranslated
+                ? `${labels.label} · ${getMessage('contentTranscriptAutoTranslated', undefined, 'Auto translated')}`
+                : labels.label,
               shortLabel: labels.shortLabel,
             };
           });
@@ -1292,6 +1323,14 @@ function buildTranscriptUnavailableMessage(baseMessage: string, failureReason: s
       'contentTranscriptProRequired',
       undefined,
       'This account does not have YouTube access yet. Upgrade to Pro to unlock transcripts.'
+    )}`;
+  }
+
+  if (normalizedFailureReason === 'preferred-language-unavailable') {
+    return `${baseMessage} ${getMessage(
+      'contentTranscriptPreferredLanguageUnavailable',
+      undefined,
+      'Auto-translated transcript is not available for your selected language on this video.'
     )}`;
   }
 

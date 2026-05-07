@@ -3,7 +3,7 @@
     "message": "PageNav"
   },
   "extensionDescription": {
-    "message": "Turn long web content into clear, usable structure for reading, navigation, and NotebookLM."
+    "message": "Make long pages easier to read, navigate, export, and send to AI tools."
   },
   "commandToggleOutlineDescription": {
     "message": "Toggle the PageNav outline panel on the current page"
@@ -173,6 +173,9 @@
   "optionsShortcutNotSet": {
     "message": "Not set"
   },
+  "optionsPreferredTranscriptLanguageLabel": {
+    "message": "First language"
+  },
   "optionsDomainListLabel": {
     "message": "Site list"
   },
@@ -220,6 +223,9 @@
   },
   "contentTranscriptTitle": {
     "message": "Transcript"
+  },
+  "contentTranscriptAutoTranslated": {
+    "message": "Auto translated"
   },
   "contentTranscriptLoading": {
     "message": "Loading transcript..."
@@ -370,5 +376,17 @@
   },
   "changelog150Item1": {
     "message": "Added support for sending content from any page directly to NotebookLM"
+  },
+  "changelog160Item1": {
+    "message": "Added one-click sending to ChatGPT, Claude, Gemini, and Grok"
+  },
+  "changelog160Item2": {
+    "message": "Improved share menu design and upload reliability across AI targets"
+  },
+  "changelog161Item1": {
+    "message": "Improved YouTube transcript reliability on first load."
+  },
+  "changelog162Item1": {
+    "message": "Improved YouTube transcript language matching and added automatic translation support."
   }
 }

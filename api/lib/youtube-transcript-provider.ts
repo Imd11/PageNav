@@ -1,3 +1,8 @@
+import {
+  normalizeTranscriptLanguageTag,
+  transcriptLanguagesCompatible,
+} from '../../src/shared/transcript-language.js';
+
 export interface TranscriptFetchResult {
   segments: { text: string; start: number; duration: number }[];
   language?: string;
@@ -45,6 +50,12 @@ interface CaptionTrack {
   languageCode: string;
   name: string;
   kind?: string;
+}
+
+interface CaptionTrackSelection {
+  track: CaptionTrack;
+  translated: boolean;
+  targetLanguage?: string;
 }
 
 const CLIENTS: ClientIdentity[] = [
@@ -316,13 +327,20 @@ function parseCaptionXml(xml: string): { text: string; start: number; duration: 
 }
 
 async function fetchCaptionTrack(
-  baseUrl: string
+  baseUrl: string,
+  targetLanguage?: string
 ): Promise<{ text: string; start: number; duration: number }[]> {
-  const url = baseUrl.includes('fmt=') ? baseUrl : `${baseUrl}&fmt=3`;
+  const url = new URL(baseUrl);
+  if (!url.searchParams.has('fmt')) {
+    url.searchParams.set('fmt', '3');
+  }
+  if (targetLanguage) {
+    url.searchParams.set('tlang', targetLanguage);
+  }
 
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await fetch(url.toString(), {
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36',
@@ -346,7 +364,10 @@ async function fetchCaptionTrack(
   return parseCaptionXml(await response.text());
 }
 
-function selectBestTrack(tracks: CaptionTrack[], preferredLang?: string): CaptionTrack | null {
+function selectBestTrack(
+  tracks: CaptionTrack[],
+  preferredLang?: string
+): CaptionTrackSelection | null {
   if (tracks.length === 0) {
     return null;
   }
@@ -354,30 +375,45 @@ function selectBestTrack(tracks: CaptionTrack[], preferredLang?: string): Captio
   const manual = tracks.filter((track) => track.kind !== 'asr');
   const auto = tracks.filter((track) => track.kind === 'asr');
 
-  const findByLang = (list: CaptionTrack[], lang: string) =>
-    list.find((track) => track.languageCode === lang) ||
-    list.find((track) => track.languageCode.startsWith(lang.split('-')[0]));
+  const findByLang = (list: CaptionTrack[], lang: string) => {
+    const normalized = normalizeTranscriptLanguageTag(lang);
+    if (!normalized) {
+      return undefined;
+    }
+
+    return list.find((track) => transcriptLanguagesCompatible(normalized, track.languageCode));
+  };
 
   if (preferredLang) {
     const manualMatch = findByLang(manual, preferredLang);
     if (manualMatch) {
-      return manualMatch;
+      return { track: manualMatch, translated: false };
     }
     const autoMatch = findByLang(auto, preferredLang);
     if (autoMatch) {
-      return autoMatch;
+      return { track: autoMatch, translated: false };
     }
   }
 
-  if (manual.length > 0) {
-    return findByLang(manual, 'en') || manual[0];
+  const fallbackTrack =
+    findByLang(manual, 'en') || manual[0] || findByLang(auto, 'en') || auto[0] || tracks[0];
+  if (!fallbackTrack) {
+    return null;
   }
 
-  if (auto.length > 0) {
-    return findByLang(auto, 'en') || auto[0];
+  if (preferredLang) {
+    return {
+      track: fallbackTrack,
+      translated: true,
+      targetLanguage: normalizeTranscriptLanguageTag(preferredLang) || preferredLang,
+    };
   }
 
-  return tracks[0];
+  return { track: fallbackTrack, translated: false };
+}
+
+function getAvailableLanguageCodes(tracks: CaptionTrack[]): string[] {
+  return [...new Set(tracks.map((track) => track.languageCode))];
 }
 
 function shouldTryNextClient(error: TranscriptProviderError): boolean {
@@ -423,7 +459,10 @@ export async function fetchYouTubeTranscript(
         continue;
       }
 
-      const segments = await fetchCaptionTrack(selectedTrack.baseUrl);
+      const segments = await fetchCaptionTrack(
+        selectedTrack.track.baseUrl,
+        selectedTrack.targetLanguage
+      );
       if (segments.length === 0) {
         lastError = new TranscriptProviderError(
           'CAPTION_FETCH_FAILED',
@@ -432,10 +471,13 @@ export async function fetchYouTubeTranscript(
         continue;
       }
 
+      const availableLanguages = getAvailableLanguageCodes(captionTracks);
       return {
         segments,
-        language: selectedTrack.languageCode,
-        availableLanguages: [...new Set(captionTracks.map((track) => track.languageCode))],
+        language: selectedTrack.translated
+          ? selectedTrack.targetLanguage
+          : selectedTrack.track.languageCode,
+        availableLanguages,
       };
     } catch (error) {
       if (error instanceof TranscriptProviderError) {

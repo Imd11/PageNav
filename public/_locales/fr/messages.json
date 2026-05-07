@@ -3,7 +3,7 @@
     "message": "PageNav"
   },
   "extensionDescription": {
-    "message": "Ajoute une table des matières flottante aux pages web longues pour prévisualiser leur structure et naviguer rapidement entre les sections."
+    "message": "Facilite la lecture, la navigation, l’export et l’envoi de longues pages vers des outils d’IA."
   },
   "commandToggleOutlineDescription": {
     "message": "Afficher/masquer le panneau de plan PageNav sur la page actuelle"
@@ -301,5 +301,17 @@
   },
   "changelog150Item1": {
     "message": "Ajout de la prise en charge de l’envoi direct du contenu de n’importe quelle page vers NotebookLM"
+  },
+  "changelog160Item1": {
+    "message": "Ajout de l’envoi en un clic vers ChatGPT, Claude, Gemini et Grok"
+  },
+  "changelog160Item2": {
+    "message": "Amélioration du menu de partage et de la fiabilité des envois vers les outils d’IA"
+  },
+  "changelog161Item1": {
+    "message": "Amélioration de la fiabilité des transcriptions YouTube au premier chargement."
+  },
+  "changelog162Item1": {
+    "message": "Amélioration de la correspondance linguistique des transcriptions YouTube et ajout de la traduction automatique."
   }
 }

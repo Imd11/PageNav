@@ -8,10 +8,17 @@ import type {
   SiteSettings,
 } from './types';
 import { DEFAULT_SETTINGS, STORAGE_KEYS, TRIAL_CONFIG } from './constants';
+import { normalizeTranscriptLanguageTag } from './transcript-language';
 
 type StoredSettings = Partial<PageNavSettings> & {
   domainWhitelistMode?: boolean;
 };
+
+function detectBrowserTranscriptLanguage(): string {
+  const languages = typeof navigator !== 'undefined' ? navigator.languages : null;
+  const primary = languages?.[0] || (typeof navigator !== 'undefined' ? navigator.language : '') || 'en';
+  return normalizeTranscriptLanguageTag(primary) || 'en';
+}
 
 const DEFAULT_ACCOUNT_STATE: AccountState = {
   userId: null,
@@ -262,6 +269,9 @@ export class Storage {
       domainBlacklist: normalizeDomainList(raw.domainBlacklist),
       domainWhitelist: normalizeDomainList(raw.domainWhitelist),
       activeListMode: normalizeMode(raw.activeListMode),
+      preferredTranscriptLanguage:
+        normalizeTranscriptLanguageTag(raw.preferredTranscriptLanguage) ||
+        detectBrowserTranscriptLanguage(),
     };
 
     if (raw.domainWhitelistMode === undefined || normalizedSettings.activeListMode !== 'none') {

@@ -3,7 +3,7 @@
     "message": "PageNav"
   },
   "extensionDescription": {
-    "message": "把长网页内容整理成清晰可用的结构，用于阅读、导航和 NotebookLM。"
+    "message": "让长页面更易于阅读、导航、导出，并发送到 AI 工具。"
   },
   "commandToggleOutlineDescription": {
     "message": "切换当前页面的 PageNav 目录面板"
@@ -173,6 +173,9 @@
   "optionsShortcutNotSet": {
     "message": "未设置"
   },
+  "optionsPreferredTranscriptLanguageLabel": {
+    "message": "第一语言"
+  },
   "optionsDomainListLabel": {
     "message": "站点列表"
   },
@@ -220,6 +223,9 @@
   },
   "contentTranscriptTitle": {
     "message": "字幕导航"
+  },
+  "contentTranscriptAutoTranslated": {
+    "message": "自动翻译"
   },
   "contentTranscriptLoading": {
     "message": "正在加载字幕..."
@@ -370,5 +376,17 @@
   },
   "changelog150Item1": {
     "message": "支持将任意页面内容直接发送到 NotebookLM"
+  },
+  "changelog160Item1": {
+    "message": "新增一键发送到 ChatGPT、Claude、Gemini 和 Grok"
+  },
+  "changelog160Item2": {
+    "message": "优化分享菜单设计，并提升发送到 AI 工具时的上传稳定性"
+  },
+  "changelog161Item1": {
+    "message": "提升 YouTube 字幕首次加载的稳定性。"
+  },
+  "changelog162Item1": {
+    "message": "优化 YouTube 字幕语言匹配，并支持自动翻译。"
   }
 }

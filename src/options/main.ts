@@ -1,6 +1,7 @@
 import type { PageNavSettings, PageNavTheme, RuleListMode } from '../shared/types';
 import { DEFAULT_SETTINGS } from '../shared/constants';
 import { getMessage, localizeDocument } from '../shared/i18n';
+import { normalizeTranscriptLanguageTag } from '../shared/transcript-language';
 
 let settings: PageNavSettings = { ...DEFAULT_SETTINGS };
 
@@ -14,6 +15,9 @@ const whitelistToggle = document.getElementById('whitelistToggle') as HTMLDivEle
 const shortcutValue = document.getElementById('shortcutValue') as HTMLSpanElement;
 const shortcutSettingsBtn = document.getElementById('shortcutSettingsBtn') as HTMLButtonElement;
 const shortcutStatusHint = document.getElementById('shortcutStatusHint') as HTMLSpanElement;
+const preferredTranscriptLanguageSelect = document.getElementById(
+  'preferredTranscriptLanguage'
+) as HTMLSelectElement;
 const listEditorSection = document.getElementById('listEditorSection') as HTMLDivElement;
 const domainListFields = document.getElementById('domainListFields') as HTMLDivElement;
 const saveBtn = document.getElementById('saveBtn') as HTMLButtonElement;
@@ -27,6 +31,28 @@ let blacklistErrors = new Map<number, string>();
 let whitelistErrors = new Map<number, string>();
 let shortcutDisplay = '';
 let hasUnsavedChanges = false;
+
+const TRANSCRIPT_LANGUAGE_OPTIONS = [
+  ['en', 'English'],
+  ['zh-Hans', '简体中文'],
+  ['zh-Hant', '中文（繁體）'],
+  ['ja', '日本語'],
+  ['ko', '한국어'],
+  ['es', 'Español'],
+  ['fr', 'Français'],
+  ['de', 'Deutsch'],
+  ['it', 'Italiano'],
+  ['pt', 'Português'],
+  ['ru', 'Русский'],
+  ['ar', 'العربية'],
+  ['hi', 'हिन्दी'],
+  ['id', 'Bahasa Indonesia'],
+  ['th', 'ไทย'],
+  ['vi', 'Tiếng Việt'],
+  ['tr', 'Türkçe'],
+  ['nl', 'Nederlands'],
+  ['pl', 'Polski'],
+] as const;
 
 localizeDocument();
 
@@ -62,6 +88,7 @@ async function loadSettings(): Promise<void> {
 function renderSettings(): void {
   updateToggle(enabledToggle, settings.enabled);
   applyOptionsTheme(settings.theme);
+  renderPreferredTranscriptLanguage();
   renderShortcutState();
   blacklistEntries = settings.domainBlacklist.length > 0 ? [...settings.domainBlacklist] : [''];
   whitelistEntries = settings.domainWhitelist.length > 0 ? [...settings.domainWhitelist] : [''];
@@ -87,6 +114,33 @@ function setDirtyState(nextValue: boolean): void {
 
 function applyOptionsTheme(theme: PageNavTheme): void {
   document.body.dataset.theme = theme;
+}
+
+function detectBrowserTranscriptLanguage(): string {
+  const primary = navigator.languages?.[0] || navigator.language || 'en';
+  return normalizeTranscriptLanguageTag(primary) || 'en';
+}
+
+function renderPreferredTranscriptLanguage(): void {
+  const value =
+    normalizeTranscriptLanguageTag(settings.preferredTranscriptLanguage) ||
+    detectBrowserTranscriptLanguage();
+  preferredTranscriptLanguageSelect.innerHTML = '';
+
+  const hasCurrentValue = TRANSCRIPT_LANGUAGE_OPTIONS.some(([language]) => language === value);
+  const options = hasCurrentValue
+    ? TRANSCRIPT_LANGUAGE_OPTIONS
+    : ([[value, value], ...TRANSCRIPT_LANGUAGE_OPTIONS] as ReadonlyArray<readonly [string, string]>);
+
+  options.forEach(([language, label]) => {
+    const option = document.createElement('option');
+    option.value = language;
+    option.textContent = label;
+    preferredTranscriptLanguageSelect.appendChild(option);
+  });
+
+  preferredTranscriptLanguageSelect.value = value;
+  settings.preferredTranscriptLanguage = value;
 }
 
 function getActiveListMode(): RuleListMode {
@@ -146,6 +200,9 @@ function collectSettings(): PageNavSettings {
     domainBlacklist: blacklistResult.values,
     domainWhitelist: whitelistResult.values,
     activeListMode: getActiveListMode(),
+    preferredTranscriptLanguage:
+      normalizeTranscriptLanguageTag(preferredTranscriptLanguageSelect.value) ||
+      detectBrowserTranscriptLanguage(),
   };
 }
 
@@ -475,6 +532,12 @@ function bindEvents(): void {
   });
   blacklistOption.addEventListener('click', () => toggleListMode('blacklist'));
   whitelistOption.addEventListener('click', () => toggleListMode('whitelist'));
+  preferredTranscriptLanguageSelect.addEventListener('change', () => {
+    settings.preferredTranscriptLanguage =
+      normalizeTranscriptLanguageTag(preferredTranscriptLanguageSelect.value) ||
+      detectBrowserTranscriptLanguage();
+    setDirtyState(true);
+  });
   saveBtn.addEventListener('click', saveSettings);
   resetBtn.addEventListener('click', resetSettings);
 

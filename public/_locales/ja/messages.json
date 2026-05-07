@@ -3,7 +3,7 @@
     "message": "PageNav"
   },
   "extensionDescription": {
-    "message": "長いウェブページにフローティングアウトラインを追加し、構成の確認やセクション間の移動をすばやく行えます。"
+    "message": "長いページを、読みやすく、移動しやすく、書き出しやAIツールへの送信をしやすくします。"
   },
   "commandToggleOutlineDescription": {
     "message": "現在のページで PageNav アウトラインパネルを切り替える"
@@ -289,5 +289,17 @@
   },
   "changelog150Item1": {
     "message": "任意のページ内容を NotebookLM に直接送信できるように対応"
+  },
+  "changelog160Item1": {
+    "message": "ChatGPT、Claude、Gemini、Grok へのワンクリック送信を追加"
+  },
+  "changelog160Item2": {
+    "message": "共有メニューのデザインと AI ツールへの送信の安定性を改善"
+  },
+  "changelog161Item1": {
+    "message": "YouTube 字幕の初回読み込みの安定性を向上しました。"
+  },
+  "changelog162Item1": {
+    "message": "YouTube 字幕の言語マッチングを改善し、自動翻訳に対応しました。"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "pagenav",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "A Chrome extension for generating page navigation outlines",
   "type": "module",
   "scripts": {
@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "package": "npm run build && node scripts/package.js chrome",
     "package:chrome": "npm run build && node scripts/package.js chrome",
-    "package:edge": "npm run build && node scripts/package.js edge"
+    "package:edge": "npm run build && node scripts/package.js edge",
+    "test:unit": "rm -rf .tmp/tests && tsc -p tests/tsconfig.json && node --test .tmp/tests/tests/*.test.js"
   },
   "dependencies": {
     "@mozilla/readability": "^0.5.0",

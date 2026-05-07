@@ -3,7 +3,7 @@
     "message": "PageNav"
   },
   "extensionDescription": {
-    "message": "लंबे वेब पेजों पर एक फ्लोटिंग आउटलाइन जोड़ता है, ताकि आप संरचना देख सकें और सेक्शनों के बीच जल्दी जा सकें।"
+    "message": "लंबे पेज को पढ़ना, नेविगेट करना, एक्सपोर्ट करना और AI टूल्स को भेजना आसान बनाता है।"
   },
   "commandToggleOutlineDescription": {
     "message": "मौजूदा पेज पर PageNav आउटलाइन पैनल टॉगल करें"
@@ -289,5 +289,17 @@
   },
   "changelog150Item1": {
     "message": "किसी भी पेज की सामग्री को सीधे NotebookLM में भेजने का समर्थन जोड़ा गया"
+  },
+  "changelog160Item1": {
+    "message": "ChatGPT, Claude, Gemini और Grok पर one-click भेजना जोड़ा गया"
+  },
+  "changelog160Item2": {
+    "message": "AI tools के लिए share menu का design और upload reliability बेहतर की गई"
+  },
+  "changelog161Item1": {
+    "message": "YouTube ट्रांसक्रिप्ट के पहली बार लोड होने की विश्वसनीयता बेहतर की गई।"
+  },
+  "changelog162Item1": {
+    "message": "YouTube ट्रांसक्रिप्ट की भाषा मिलान प्रक्रिया बेहतर की गई और स्वचालित अनुवाद समर्थन जोड़ा गया।"
   }
 }

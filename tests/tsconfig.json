@@ -1,0 +1,18 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": false,
+    "outDir": "../.tmp/tests",
+    "rootDir": "..",
+    "declaration": false,
+    "declarationMap": false,
+    "allowImportingTsExtensions": false,
+    "types": ["node"]
+  },
+  "include": [
+    "../src/shared/transcript-language.ts",
+    "./**/*.test.ts"
+  ]
+}

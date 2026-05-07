@@ -10,6 +10,7 @@ type TranscriptResponsePayload = {
   videoId: string;
   transcript: TranscriptItem[];
   language?: string;
+  fallbackLanguage?: string;
   availableLanguages?: string[];
   source: 'youtube-direct' | 'supadata';
 };
@@ -252,7 +253,13 @@ async function getTranscriptPayloadWithFallback(
   for (const candidate of buildLanguageCandidates(lang)) {
     const payload = await getTranscriptPayload(videoId, candidate);
     if (payload) {
-      return payload;
+      return {
+        ...payload,
+        fallbackLanguage:
+          lang && candidate !== lang
+            ? candidate || 'auto'
+            : payload.fallbackLanguage,
+      };
     }
   }
 

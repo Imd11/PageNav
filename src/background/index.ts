@@ -10,6 +10,10 @@ import type {
 import { logger } from '../shared/log';
 import { storage } from '../shared/storage';
 import { ACCOUNT_SYNC_CONFIG, STORAGE_KEYS, SUPABASE_CONFIG } from '../shared/constants';
+import {
+  normalizeTranscriptLanguageTag,
+  shouldCacheTranscriptForRequestedLanguage,
+} from '../shared/transcript-language';
 import { sendPreparedSourceToHostedChat } from './hosted-chat';
 import { listNotebookLmNotebooks, sendPreparedSourceToNotebookLm } from './notebooklm';
 
@@ -489,8 +493,7 @@ async function fetchYouTubeTranscript(
 }
 
 function normalizeTranscriptCacheLanguage(language: string | undefined): string {
-  const normalized = (language || '').trim().replace(/_/g, '-').toLowerCase();
-  return normalized || 'auto';
+  return normalizeTranscriptLanguageTag(language)?.toLowerCase() || 'auto';
 }
 
 function buildTranscriptCacheKey(videoId: string, preferredLanguage?: string): string {
@@ -510,7 +513,8 @@ function isUsableCachedTranscriptEntry(
       entry.requestedLanguage === requestedLanguage &&
       now - entry.savedAt < TRANSCRIPT_CACHE_TTL_MS &&
       Array.isArray(entry.data?.cues) &&
-      entry.data.cues.length > 0
+      entry.data.cues.length > 0 &&
+      shouldCacheTranscriptForRequestedLanguage(requestedLanguage, entry.data)
   );
 }
 
@@ -599,6 +603,13 @@ async function cacheYouTubeTranscript(
     return;
   }
 
+  if (!shouldCacheTranscriptForRequestedLanguage(preferredLanguage, transcript)) {
+    logger.warn(
+      `Skipping transcript cache write for language mismatch: requested=${preferredLanguage || 'auto'}, actual=${transcript.language || 'unknown'}, fallback=${transcript.fallbackLanguage || 'none'}`
+    );
+    return;
+  }
+
   const requestedLanguage = normalizeTranscriptCacheLanguage(preferredLanguage);
   const cacheKey = buildTranscriptCacheKey(videoId, preferredLanguage);
   const now = Date.now();
@@ -669,6 +680,7 @@ async function fetchRelayTranscript(
   const payload = (await response.json()) as {
     transcript?: Array<{ text?: string; start?: number; duration?: number }>;
     language?: string;
+    fallbackLanguage?: string;
     availableLanguages?: string[];
     source?: string;
   };
@@ -698,11 +710,13 @@ async function fetchRelayTranscript(
     cues,
     source: 'transcript-service',
     language: payload.language,
+    fallbackLanguage: payload.fallbackLanguage,
     availableLanguages: payload.availableLanguages,
     diagnostics: [
       `provider=transcript-service`,
       `upstream=${payload.source || 'unknown'}`,
       `language=${payload.language || 'unknown'}`,
+      `fallbackLanguage=${payload.fallbackLanguage || 'none'}`,
       `cues=${cues.length}`,
     ],
   };

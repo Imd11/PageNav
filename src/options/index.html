@@ -306,6 +306,26 @@
       text-align: center;
     }
 
+    .select.language-select {
+      width: 190px;
+      min-height: 42px;
+      flex-shrink: 0;
+      padding: 10px 46px 10px 16px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      background-image: url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 12 12' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2.25 4.5 6 8l3.75-3.5' fill='none' stroke='%2328211c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    body[data-theme='graphite'] .select.language-select,
+    body[data-theme='midnight'] .select.language-select {
+      background-image: url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 12 12' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2.25 4.5 6 8l3.75-3.5' fill='none' stroke='%23f2ede6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+
     .textarea {
       min-height: 120px;
       resize: vertical;
@@ -536,6 +556,13 @@
           <div class="form-row">
             <label class="form-label prominent" data-i18n="optionsEnableLabel">启用插件</label>
             <div class="toggle is-pending" id="enabledToggle"></div>
+          </div>
+        </div>
+
+        <div class="form-group setting-row">
+          <div class="form-row">
+            <label class="form-label prominent" for="preferredTranscriptLanguage" data-i18n="optionsPreferredTranscriptLanguageLabel">第一语言</label>
+            <select class="select language-select" id="preferredTranscriptLanguage"></select>
           </div>
         </div>
 

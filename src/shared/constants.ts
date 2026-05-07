@@ -128,6 +128,7 @@ export const DEFAULT_SETTINGS = {
   domainWhitelist: [] as string[],
   activeListMode: 'none' as const,
   theme: 'paper' as const,
+  preferredTranscriptLanguage: null as string | null,
 };
 
 export const THEME_OPTIONS: Array<{

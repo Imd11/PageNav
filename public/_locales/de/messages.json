@@ -3,7 +3,7 @@
     "message": "PageNav"
   },
   "extensionDescription": {
-    "message": "Fügt langen Webseiten ein schwebendes Inhaltsverzeichnis hinzu, damit du die Struktur im Überblick behältst und schnell zwischen Abschnitten wechseln kannst."
+    "message": "Erleichtert das Lesen, Navigieren, Exportieren und Senden langer Seiten an KI-Tools."
   },
   "commandToggleOutlineDescription": {
     "message": "PageNav-Gliederungsbereich auf der aktuellen Seite ein-/ausblenden"
@@ -301,5 +301,17 @@
   },
   "changelog150Item1": {
     "message": "Unterstützung hinzugefügt, Inhalte von beliebigen Seiten direkt an NotebookLM zu senden"
+  },
+  "changelog160Item1": {
+    "message": "Unterstützung für das Senden per Klick an ChatGPT, Claude, Gemini und Grok hinzugefügt"
+  },
+  "changelog160Item2": {
+    "message": "Design des Freigabemenüs und Zuverlässigkeit der Uploads für KI-Ziele verbessert"
+  },
+  "changelog161Item1": {
+    "message": "Die Zuverlässigkeit von YouTube-Transkripten beim ersten Laden wurde verbessert."
+  },
+  "changelog162Item1": {
+    "message": "Verbesserte Sprachzuordnung für YouTube-Transkripte und Unterstützung für automatische Übersetzung hinzugefügt."
   }
 }

@@ -26,6 +26,7 @@ export interface YouTubeTranscriptData {
   cues: TranscriptCueData[];
   source: 'transcript-service' | 'youtubei-transcript' | 'youtubei-player' | 'watch-html';
   language?: string;
+  fallbackLanguage?: string;
   availableLanguages?: string[];
   diagnostics?: string[];
 }
@@ -59,6 +60,7 @@ export interface PageNavSettings {
   domainWhitelist: string[];
   activeListMode: RuleListMode;
   theme: PageNavTheme;
+  preferredTranscriptLanguage: string | null;
 }
 
 // 站点级别配置
@@ -173,4 +175,5 @@ export const DEFAULT_SETTINGS: PageNavSettings = {
   domainWhitelist: [],
   activeListMode: 'none',
   theme: 'paper',
+  preferredTranscriptLanguage: null,
 };

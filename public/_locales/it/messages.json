@@ -3,7 +3,7 @@
     "message": "PageNav"
   },
   "extensionDescription": {
-    "message": "Aggiunge un indice flottante alle pagine web lunghe per visualizzare la struttura e spostarsi rapidamente tra le sezioni."
+    "message": "Rende le pagine lunghe più facili da leggere, navigare, esportare e inviare agli strumenti di IA."
   },
   "commandToggleOutlineDescription": {
     "message": "Mostra o nascondi il pannello struttura di PageNav nella pagina corrente"
@@ -301,5 +301,17 @@
   },
   "changelog150Item1": {
     "message": "Aggiunto il supporto per inviare il contenuto di qualsiasi pagina direttamente a NotebookLM"
+  },
+  "changelog160Item1": {
+    "message": "Aggiunto l'invio con un clic a ChatGPT, Claude, Gemini e Grok"
+  },
+  "changelog160Item2": {
+    "message": "Migliorato il menu di condivisione e l'affidabilità dei caricamenti verso gli strumenti di IA"
+  },
+  "changelog161Item1": {
+    "message": "Migliorata la stabilità delle trascrizioni di YouTube al primo caricamento."
+  },
+  "changelog162Item1": {
+    "message": "Migliorato l’abbinamento della lingua per le trascrizioni YouTube e aggiunto il supporto alla traduzione automatica."
   }
 }
