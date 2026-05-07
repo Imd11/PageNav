@@ -1,6 +1,6 @@
 {
   "name": "pagenav",
-  "version": "1.4.1",
+  "version": "1.6.3",
   "description": "A Chrome extension for generating page navigation outlines",
   "type": "module",
   "scripts": {

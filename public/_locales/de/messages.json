@@ -313,5 +313,8 @@
   },
   "changelog162Item1": {
     "message": "Verbesserte Sprachzuordnung für YouTube-Transkripte und Unterstützung für automatische Übersetzung hinzugefügt."
+  },
+  "changelog163Item1": {
+    "message": "Die Sprachumschaltung für YouTube-Transkripte wurde korrigiert, sodass automatisch übersetzte Transkripte in der Erstsprache korrekt neu geladen werden."
   }
 }

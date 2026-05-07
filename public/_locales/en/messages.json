@@ -388,5 +388,8 @@
   },
   "changelog162Item1": {
     "message": "Improved YouTube transcript language matching and added automatic translation support."
+  },
+  "changelog163Item1": {
+    "message": "Fixed YouTube transcript language switching so auto-translated first-language transcripts reload correctly."
   }
 }

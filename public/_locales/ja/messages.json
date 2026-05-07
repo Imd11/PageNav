@@ -301,5 +301,8 @@
   },
   "changelog162Item1": {
     "message": "YouTube 字幕の言語マッチングを改善し、自動翻訳に対応しました。"
+  },
+  "changelog163Item1": {
+    "message": "YouTube 字幕の言語切り替えを修正し、第一言語の自動翻訳字幕が正しく再読み込みされるようにしました。"
   }
 }

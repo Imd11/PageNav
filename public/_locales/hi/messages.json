@@ -301,5 +301,8 @@
   },
   "changelog162Item1": {
     "message": "YouTube ट्रांसक्रिप्ट की भाषा मिलान प्रक्रिया बेहतर की गई और स्वचालित अनुवाद समर्थन जोड़ा गया।"
+  },
+  "changelog163Item1": {
+    "message": "YouTube ट्रांसक्रिप्ट भाषा स्विचिंग ठीक की गई, ताकि पहली भाषा में auto-translated transcript सही तरह से reload हो सके।"
   }
 }

@@ -301,5 +301,8 @@
   },
   "changelog162Item1": {
     "message": "YouTube 자막 언어 매칭을 개선하고 자동 번역 지원을 추가했습니다."
+  },
+  "changelog163Item1": {
+    "message": "YouTube 자막 언어 전환 문제를 수정해 첫 번째 언어의 자동 번역 자막이 올바르게 다시 로드되도록 했습니다."
   }
 }

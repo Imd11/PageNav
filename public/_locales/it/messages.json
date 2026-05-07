@@ -313,5 +313,8 @@
   },
   "changelog162Item1": {
     "message": "Migliorato l’abbinamento della lingua per le trascrizioni YouTube e aggiunto il supporto alla traduzione automatica."
+  },
+  "changelog163Item1": {
+    "message": "Corretto il cambio lingua delle trascrizioni YouTube, così le trascrizioni tradotte automaticamente nella prima lingua si ricaricano correttamente."
   }
 }

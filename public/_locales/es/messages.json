@@ -313,5 +313,8 @@
   },
   "changelog162Item1": {
     "message": "Se mejoró la coincidencia de idiomas de los subtítulos de YouTube y se añadió traducción automática."
+  },
+  "changelog163Item1": {
+    "message": "Se corrigió el cambio de idioma de las transcripciones de YouTube para que las transcripciones traducidas automáticamente al primer idioma se recarguen correctamente."
   }
 }

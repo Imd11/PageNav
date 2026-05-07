@@ -313,5 +313,8 @@
   },
   "changelog162Item1": {
     "message": "Amélioration de la correspondance linguistique des transcriptions YouTube et ajout de la traduction automatique."
+  },
+  "changelog163Item1": {
+    "message": "Correction du changement de langue des transcriptions YouTube afin que les transcriptions traduites automatiquement dans la langue principale se rechargent correctement."
   }
 }

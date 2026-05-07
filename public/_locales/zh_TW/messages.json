@@ -301,5 +301,8 @@
   },
   "changelog162Item1": {
     "message": "優化 YouTube 字幕語言匹配，並支援自動翻譯。"
+  },
+  "changelog163Item1": {
+    "message": "修復 YouTube 字幕語言切換問題，讓第一語言自動翻譯字幕能正確重新載入。"
   }
 }
