@@ -150,6 +150,68 @@ test('keeps raw English auto caption fallback after translated caption attempt',
   );
 });
 
+test('uses the first native video caption track instead of preferring English by default', () => {
+  const selections = buildTranscriptCaptionTrackSelections(
+    [
+      {
+        baseUrl: 'https://youtube.test/fr-caption',
+        languageCode: 'fr',
+        kind: undefined,
+      },
+      {
+        baseUrl: 'https://youtube.test/en-caption',
+        languageCode: 'en',
+        kind: undefined,
+      },
+    ],
+    null
+  );
+
+  assert.deepEqual(
+    selections.map((selection) => ({
+      languageCode: selection.track.languageCode,
+      translated: selection.translated,
+      targetLanguage: selection.targetLanguage,
+    })),
+    [
+      {
+        languageCode: 'fr',
+        translated: false,
+        targetLanguage: null,
+      },
+    ]
+  );
+});
+
+test('does not create translated caption selections when translation fallback is disabled', () => {
+  const selections = buildTranscriptCaptionTrackSelections(
+    [
+      {
+        baseUrl: 'https://youtube.test/en-caption',
+        languageCode: 'en',
+        kind: 'asr',
+      },
+    ],
+    'zh-Hans',
+    { allowTranslationFallback: false }
+  );
+
+  assert.deepEqual(
+    selections.map((selection) => ({
+      languageCode: selection.track.languageCode,
+      translated: selection.translated,
+      targetLanguage: selection.targetLanguage,
+    })),
+    [
+      {
+        languageCode: 'en',
+        translated: false,
+        targetLanguage: null,
+      },
+    ]
+  );
+});
+
 test('selects target-language candidate even when fallback candidate is present first', () => {
   const selected = selectBestTranscriptLanguageCandidate(
     'qaa-QM',

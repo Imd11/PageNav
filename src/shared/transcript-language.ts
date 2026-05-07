@@ -258,7 +258,8 @@ export function shouldCacheTranscriptForRequestedLanguage(
 
 export function buildTranscriptCaptionTrackSelections<T extends TranscriptCaptionTrackLike>(
   tracks: T[],
-  preferredLanguage?: string | null
+  preferredLanguage?: string | null,
+  options: { allowTranslationFallback?: boolean } = {}
 ): Array<TranscriptCaptionTrackSelection<T>> {
   const usableTracks = tracks.filter((track) => Boolean(track.baseUrl));
   if (usableTracks.length === 0) {
@@ -268,6 +269,7 @@ export function buildTranscriptCaptionTrackSelections<T extends TranscriptCaptio
   const manualTracks = usableTracks.filter((track) => track.kind !== 'asr');
   const autoTracks = usableTracks.filter((track) => track.kind === 'asr');
   const normalizedPreferred = normalizeTranscriptLanguageTag(preferredLanguage);
+  const allowTranslationFallback = options.allowTranslationFallback ?? true;
 
   const findMatch = (list: T[], language: string): T | null => {
     const normalized = normalizeTranscriptLanguageTag(language);
@@ -293,17 +295,12 @@ export function buildTranscriptCaptionTrackSelections<T extends TranscriptCaptio
     }
   }
 
-  const fallbackTrack =
-    findMatch(manualTracks, 'en') ||
-    findMatch(autoTracks, 'en') ||
-    manualTracks[0] ||
-    autoTracks[0] ||
-    null;
+  const fallbackTrack = manualTracks[0] || autoTracks[0] || null;
   if (!fallbackTrack) {
     return [];
   }
 
-  if (!normalizedPreferred) {
+  if (!normalizedPreferred || !allowTranslationFallback) {
     return [{ track: fallbackTrack, translated: false, targetLanguage: null }];
   }
 

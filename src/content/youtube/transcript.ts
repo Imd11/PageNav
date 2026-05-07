@@ -105,11 +105,6 @@ function normalizePreferredLanguage(language: string | null | undefined): string
   return normalizeTranscriptLanguageTag(language);
 }
 
-function getBrowserPreferredTranscriptLanguage(): string {
-  const primary = navigator.languages?.[0] || navigator.language || 'en';
-  return normalizePreferredLanguage(primary) || 'en';
-}
-
 function getVideoTitle(): string {
   const metaTitle = document
     .querySelector('meta[property="og:title"]')
@@ -735,9 +730,10 @@ function extractBalancedObjectAfterMarker(
 
 function pickCaptionTracks(
   tracks: CaptionTrack[],
-  preferredLanguage?: string | null
+  preferredLanguage?: string | null,
+  options: { allowTranslationFallback?: boolean } = {}
 ): Array<TranscriptCaptionTrackSelection<CaptionTrack>> {
-  return buildTranscriptCaptionTrackSelections(tracks, preferredLanguage);
+  return buildTranscriptCaptionTrackSelections(tracks, preferredLanguage, options);
 }
 
 function extractCaptionTracksFromScriptText(content: string): CaptionTrack[] {
@@ -882,10 +878,11 @@ async function tryProviderTranscript(
 }
 
 async function tryPageCaptionTrackTranscript(
-  preferredLanguage: string | null
+  preferredLanguage: string | null,
+  options: { allowTranslationFallback?: boolean } = {}
 ): Promise<TranscriptLoadCandidate> {
   const tracks = await readCaptionTracksFromPage();
-  const selections = pickCaptionTracks(tracks, preferredLanguage);
+  const selections = pickCaptionTracks(tracks, preferredLanguage, options);
   if (selections.length === 0) {
     throw new Error('no-caption-track');
   }
@@ -991,7 +988,7 @@ export class YouTubeTranscriptAdapter {
       this.nextRetryAt = 0;
       this.clearRetryTimer();
       this.lastFailureReason = 'idle';
-      this.preferredLanguage = this.configuredPreferredLanguage || getBrowserPreferredTranscriptLanguage();
+      this.preferredLanguage = null;
       this.currentLanguage = null;
       this.availableLanguages = [];
       this.currentLanguageTranslated = false;
@@ -1051,11 +1048,6 @@ export class YouTubeTranscriptAdapter {
   setConfiguredPreferredLanguage(language: string | null | undefined): void {
     const normalized = normalizePreferredLanguage(language);
     this.configuredPreferredLanguage = normalized;
-    if (!this.currentPageKey || !normalized) {
-      return;
-    }
-
-    this.setPreferredLanguage(normalized);
   }
 
   setPreferredLanguage(language: string): void {
@@ -1233,19 +1225,39 @@ export class YouTubeTranscriptAdapter {
   }
 
   private async getFirstTranscriptCandidate(videoId: string): Promise<TranscriptLoadCandidate | null> {
-    const attempts = [
-      tryPageCaptionTrackTranscript(this.preferredLanguage),
-      tryProviderTranscript(videoId, this.preferredLanguage),
-    ];
+    const isExplicitLanguageRequest = Boolean(
+      this.preferredLanguage && this.requirePreferredLanguageMatchForNextLoad
+    );
+    const requestedLanguage = isExplicitLanguageRequest
+      ? this.preferredLanguage
+      : this.configuredPreferredLanguage;
+    const attempts = isExplicitLanguageRequest
+      ? [
+          tryPageCaptionTrackTranscript(this.preferredLanguage, {
+            allowTranslationFallback: true,
+          }),
+          tryProviderTranscript(videoId, this.preferredLanguage),
+        ]
+      : [
+          ...(this.configuredPreferredLanguage
+            ? [
+                tryPageCaptionTrackTranscript(this.configuredPreferredLanguage, {
+                  allowTranslationFallback: false,
+                }),
+              ]
+            : []),
+          tryPageCaptionTrackTranscript(null, { allowTranslationFallback: false }),
+          tryProviderTranscript(videoId, null),
+        ];
     const settled = await Promise.allSettled(attempts);
     const candidates = settled
       .filter((result): result is PromiseFulfilledResult<TranscriptLoadCandidate> => result.status === 'fulfilled')
       .map((result) => result.value);
 
     const selected = selectBestTranscriptLanguageCandidate(
-      this.preferredLanguage,
+      requestedLanguage,
       candidates,
-      { requireLanguageMatch: this.requirePreferredLanguageMatchForNextLoad }
+      { requireLanguageMatch: isExplicitLanguageRequest }
     );
 
     if (selected) {
@@ -1260,7 +1272,7 @@ export class YouTubeTranscriptAdapter {
           : 'attempt-failed'
       );
 
-    this.lastFailureReason = this.requirePreferredLanguageMatchForNextLoad
+    this.lastFailureReason = isExplicitLanguageRequest
       ? 'preferred-language-unavailable'
       : errors.find((item) => item !== 'no-caption-track') || errors[0] || 'load-failed';
 
