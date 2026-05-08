@@ -22,6 +22,7 @@ const filesToCopy = [
   ['promo-client.js', 'promo-client.js'],
   ['supabase-config.js', 'supabase-config.js'],
   ['privacy-policy.html', 'privacy-policy.html'],
+  ['google31938ccf61c6acb.html', 'google31938ccf61c6acb.html'],
   ['assets/login-visual.jpg', 'assets/login-visual.jpg'],
   ['assets/demo-poster.jpg', 'assets/demo-poster.jpg'],
   ['../demo.mp4', 'assets/demo.mp4'],
