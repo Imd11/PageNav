@@ -470,7 +470,8 @@ export class OutlineAnalyzer {
       const element = item.element || this.getElementByPath(item.elementPath || '');
       const existingId = element?.id;
 
-      if (existingId && !usedIds.has(existingId)) {
+      // Existing IDs are already reserved in usedIds; reuse only this element's ID.
+      if (existingId && document.getElementById(existingId) === element) {
         item.anchorId = existingId;
         usedIds.add(existingId);
         return;

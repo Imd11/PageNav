@@ -391,5 +391,8 @@
   },
   "changelog163Item1": {
     "message": "Fixed YouTube transcript language switching so auto-translated first-language transcripts reload correctly."
+  },
+  "changelog164Item1": {
+    "message": "Fixed outline navigation for headings with existing page IDs while preserving native page anchors."
   }
 }

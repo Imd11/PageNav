@@ -391,5 +391,8 @@
   },
   "changelog163Item1": {
     "message": "修复 YouTube 字幕语言切换问题，让第一语言自动翻译字幕能正确重新加载。"
+  },
+  "changelog164Item1": {
+    "message": "修复带有原生 ID 的标题无法通过目录跳转的问题，并保留网页原有锚点。"
   }
 }

@@ -316,5 +316,8 @@
   },
   "changelog163Item1": {
     "message": "Die Sprachumschaltung für YouTube-Transkripte wurde korrigiert, sodass automatisch übersetzte Transkripte in der Erstsprache korrekt neu geladen werden."
+  },
+  "changelog164Item1": {
+    "message": "Die Gliederungsnavigation für Überschriften mit vorhandenen Seiten-IDs wurde korrigiert. Die ursprünglichen Seitenanker bleiben erhalten."
   }
 }

@@ -316,5 +316,8 @@
   },
   "changelog163Item1": {
     "message": "Se corrigió el cambio de idioma de las transcripciones de YouTube para que las transcripciones traducidas automáticamente al primer idioma se recarguen correctamente."
+  },
+  "changelog164Item1": {
+    "message": "Se corrigió la navegación del índice para encabezados con IDs existentes, conservando los anclajes originales de la página."
   }
 }

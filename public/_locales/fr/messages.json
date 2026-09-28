@@ -316,5 +316,8 @@
   },
   "changelog163Item1": {
     "message": "Correction du changement de langue des transcriptions YouTube afin que les transcriptions traduites automatiquement dans la langue principale se rechargent correctement."
+  },
+  "changelog164Item1": {
+    "message": "Correction de la navigation du plan pour les titres ayant déjà un identifiant, tout en conservant les ancres de la page."
   }
 }
