@@ -71,42 +71,30 @@
 <body>
   <main>
     <h1>PageNav Privacy Policy</h1>
-    <p class="meta">Last updated: 2026-03-10</p>
-
-    <p>PageNav is a browser extension that adds a floating outline to content-heavy web pages so users can preview page structure and jump between sections quickly.</p>
-
-    <h2>What data PageNav accesses</h2>
+    <p class="meta">Last updated: 2026-10-02</p>
+    <p>PageNav helps users read and navigate long web content. It creates a floating outline, supports section and transcript navigation, and lets users export readable content or explicitly send it to a selected AI service.</p>
+    <h2>Information accessed and processed</h2>
     <ul>
-      <li>The structure and visible text of the current web page</li>
-      <li>The current site's hostname</li>
-      <li>Local extension settings saved by the user</li>
+    <li>Page structure, visible text, links and other content needed to build navigation or produce an export. When a user exports a supported chat page, the selected content can include personal communications and any information contained in that conversation.</li>
+    <li>The active page URL, title and hostname, as needed for page navigation, site preferences, exports and selecting a destination tab.</li>
+    <li>YouTube video identifiers and the preferred transcript language when retrieving subtitles through the transcript service. Transcript data may be cached locally.</li>
+    <li>Local preferences, including themes, panel settings and site-level enable or disable settings.</li>
+    <li>For users who choose to connect an account, the account identifier, email address, display name, session tokens and membership entitlement information needed to authenticate and synchronize membership. These features communicate with the configured account service.</li>
     </ul>
-
-    <h2>How PageNav uses data</h2>
-    <ul>
-      <li>Analyze page headings and structure</li>
-      <li>Build an on-page outline for navigation</li>
-      <li>Highlight the current section while scrolling</li>
-      <li>Save local preferences such as theme, trigger mode, and site-level enable or disable settings</li>
-    </ul>
-
-    <h2>Data processing location</h2>
-    <p>Page analysis is performed locally in the user's browser. PageNav does not send page content, headings, or browsing data to external servers.</p>
-
-    <h2>Data sharing</h2>
-    <p>PageNav does not sell, share, or transfer user data to third parties.</p>
-
-    <h2>Human access</h2>
-    <p>No human reviews user page content through PageNav because the extension does not transmit page data to a remote service.</p>
-
-    <h2>Advertising</h2>
-    <p>PageNav does not use user data for advertising, profiling, or data brokerage.</p>
-
-    <h2>Data retention</h2>
-    <p>PageNav stores only local extension preferences in Chrome storage, such as theme, trigger mode, panel width, minimum headings threshold, and per-site enable or disable state. This information remains in the user's browser storage until the user changes settings or removes the extension.</p>
-
+    <h2>Local processing and external requests</h2>
+    <p>Page outline analysis runs locally in the browser. Ordinary outline generation does not send page content to an AI service.</p>
+    <p>When the user explicitly chooses to send content to NotebookLM, ChatGPT, Claude, Gemini or Grok, the selected content is transmitted to that chosen destination. The destination&#x27;s privacy policy and account settings apply to its handling of the content. Users should review the content before sharing it.</p>
+    <p>Transcript retrieval sends the requested video identifier and language to the configured transcript service. Account authentication and membership synchronization communicate with the configured authentication and membership service. Where an export retrieves external content or resources, the relevant host receives the request. Network services may receive normal connection metadata, such as an IP address, as part of those requests.</p>
+    <h2>Storage and retention</h2>
+    <p>PageNav stores preferences, transcript cache and optional account/session and membership state in local browser extension storage. Local extension data can be removed by clearing extension data or uninstalling the extension. Content explicitly sent to a selected service, and account records maintained by the account service, follow the retention rules of those services.</p>
+    <h2>Data use commitments</h2>
+    <ol>
+    <li>PageNav does not sell user data or transfer it to third parties outside the approved use cases needed for the disclosed functionality.</li>
+    <li>PageNav does not use or transfer user data for purposes unrelated to the extension&#x27;s stated purpose.</li>
+    <li>PageNav does not use or transfer user data to determine creditworthiness or for lending purposes.</li>
+    </ol>
     <h2>Contact</h2>
-    <p>If you need to contact the developer about privacy questions, use the support contact listed in the Chrome Web Store developer listing.</p>
+    <p>Privacy questions can be sent to support@aixien.com, the support address shown on the PageNav website.</p>
   </main>
 </body>
 </html>
