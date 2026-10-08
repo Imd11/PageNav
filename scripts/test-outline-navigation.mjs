@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
 // Exercise the real analyzer and tracker in a browser, without new dependencies.
@@ -17,6 +18,7 @@ const browser = process.env.CHROME_BIN || [
 assert.ok(browser, 'Install Chrome/Chromium or set CHROME_BIN to its executable.');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const temporary = await mkdtemp(join(tmpdir(), 'pagenav-outline-test-'));
+let server;
 
 try {
   const result = await build({
@@ -36,8 +38,18 @@ try {
   });
   const outputs = (Array.isArray(result) ? result : [result]).flatMap(item => item.output);
   const code = outputs.filter(item => item.type === 'chunk').map(item => item.code).join('\n');
-  const page = join(temporary, 'test.html');
-  await writeFile(page, `<!doctype html><meta charset="utf-8"><style>body,h2{margin:0}</style><body><script>${code.replace(/<\/script/gi, '<\\/script')}</script>`);
+  const html = `<!doctype html><meta charset="utf-8"><style>body,h2{margin:0}</style><body><script>${code.replace(/<\/script/gi, '<\\/script')}</script>`;
+  // A local HTTP origin lets the real History API exercise SPA pathname and
+  // query routes; file: documents prohibit rewriting their pathname.
+  server = createServer((_request, response) => {
+    response.setHeader('Content-Type', 'text/html; charset=utf-8');
+    response.end(html);
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const testUrl = `http://127.0.0.1:${server.address().port}/test.html`;
 
   // dump-dom can exit before async navigation tests finish. Use the browser's
   // completion promise and real compositor time instead of a fixed sleep.
@@ -99,7 +111,7 @@ try {
       socket.addEventListener('message', listener);
     });
     const completed = (async () => {
-      await send('Page.navigate', { url: pathToFileURL(page).href });
+      await send('Page.navigate', { url: testUrl });
       await loaded;
       const response = await send('Runtime.evaluate', {
         expression: 'window.pageNavTestResults', awaitPromise: true, returnByValue: true,
@@ -135,5 +147,7 @@ try {
     }
   }
 } finally {
+  server?.closeAllConnections();
+  if (server?.listening) await new Promise(resolve => server.close(resolve));
   await rm(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

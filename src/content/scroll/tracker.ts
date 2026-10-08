@@ -207,7 +207,9 @@ export class ScrollTracker {
   private isBodyScrollInput(event: Event): boolean {
     if (this.isIndependentInput(event)) return false;
     if (this.scrollRoot) return event.composedPath().includes(this.scrollRoot);
-    return !(event.target instanceof Element && findScrollContainer(event.target));
+    // A nested region at its boundary can chain wheel/touch movement into the
+    // window. Preserve body takeover outside the panel and editors.
+    return true;
   }
 
   private schedulePositionUpdate(): void {
@@ -330,6 +332,11 @@ export class ScrollTracker {
    */
   updateCurrentPosition(): void {
     if (!this.isTracking) return;
+    // Runtime rescans can keep the same outline signature across SPA routes,
+    // so completed selections also need validation outside init().
+    if (this.selectedAnchorId && this.selectionPageKey !== this.getPageKey()) {
+      this.endNavigationSelection();
+    }
     if (this.navigationLockAnchorId) {
       return;
     }
@@ -749,6 +756,7 @@ export class ScrollTracker {
 
     this.selectedAnchorId = null;
     this.selectedItemKey = null;
+    this.selectionPageKey = '';
     this.releaseNavigationLock();
     this.schedulePositionUpdate();
   }
@@ -809,8 +817,9 @@ export class ScrollTracker {
   }
 
   private getPageKey(): string {
-    // In-page hashes and incidental query updates do not change the document.
-    return window.location.origin + window.location.pathname;
+    // SPA routes can identify documents through query parameters. In-page
+    // hashes retain the existing selection and do not start a new document.
+    return window.location.origin + window.location.pathname + window.location.search;
   }
 
   private hasReachedTarget(anchorId: string, offset: number): boolean {

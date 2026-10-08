@@ -397,5 +397,8 @@
   },
   "changelog165Item1": {
     "message": "Fixed heading jumps in reverse-flow chat pages, bounded navigation retries, and respected reduced-motion preferences."
+  },
+  "changelog166Item1": {
+    "message": "Restored chapter tracking after nested scroll input and cleared outdated navigation on pathname or query route changes."
   }
 }

@@ -467,6 +467,116 @@ check('navigation preserves horizontal and outer scroll positions', async () => 
   } finally { tracker.destroy(); }
 });
 
+for (const input of ['wheel', 'touchmove'] as const) {
+  check(`${input} chained from a sidebar restores window chapter tracking`, async () => {
+    fixture('native', true);
+    const analysis = new OutlineAnalyzer().analyze();
+    const sidebar = document.createElement('aside');
+    sidebar.style.cssText = 'position:fixed;right:0;top:100px;width:180px;height:120px;overflow:auto';
+    const content = document.createElement('div');
+    content.style.height = '600px';
+    sidebar.append(content);
+    document.body.append(sidebar);
+    sidebar.scrollTop = sidebar.scrollHeight;
+    const tracker = new ScrollTracker();
+    tracker.init(analysis.items, analysis);
+    try {
+      tracker.scrollToAnchor(analysis.items[4].anchorId, false);
+      const arrived = performance.now();
+      await waitFor(() => performance.now() - arrived >= 150, 'Instant navigation must settle');
+      sidebar.dispatchEvent(input === 'wheel'
+        ? new WheelEvent('wheel', { deltaY: 800, bubbles: true })
+        : new Event('touchmove', { bubbles: true }));
+      // Model the browser's default scroll chaining after the inner region hits
+      // its boundary. A native Chrome wheel replay also covers this interaction.
+      window.scrollBy({ top: 800, behavior: 'instant' });
+      await waitFor(() => tracker.getCurrentIndex() === 5,
+        'Body movement must release the old clicked selection');
+      assert(window.scrollY === 2704, 'The extension must preserve the user scroll position');
+    } finally { tracker.destroy(); }
+  });
+}
+
+for (const rescan of [false, true]) {
+  check(`query routes cancel instant navigation ${rescan ? 'with' : 'without'} a rescan`, async () => {
+    const originalUrl = window.location.href;
+    history.replaceState({}, '', '/test.html?document=old');
+    const root = fixture('native');
+    root.style.overflowAnchor = 'none';
+    const analyzer = new OutlineAnalyzer();
+    const analysis = analyzer.analyze();
+    let writes = 0;
+    const scroll = root.scrollTo.bind(root);
+    root.scrollTo = ((options: ScrollToOptions) => { writes++; scroll(options); }) as typeof root.scrollTo;
+    const tracker = new ScrollTracker();
+    tracker.init(analysis.items, analysis);
+    try {
+      tracker.scrollToAnchor(analysis.items[4].anchorId, false);
+      history.pushState({}, '', '/test.html?document=new');
+      const pad = document.createElement('div');
+      pad.style.height = '400px';
+      root.prepend(pad);
+      if (rescan) {
+        const next = analyzer.analyze();
+        tracker.init(next.items, next);
+      }
+      const changed = performance.now();
+      await waitFor(() => performance.now() - changed >= 300, 'Observe the route transition');
+      assert(writes === 1 && root.scrollTop === 1904,
+        'An old task must not issue a correction into the new document');
+      assert(tracker.getCurrentIndex() === 3, 'The new document must show its actual chapter');
+      tracker.scrollToAnchor(analysis.items[4].anchorId, false);
+      assert(Number(root.scrollTop) === 2304 && Number(writes) === 2,
+        'Fresh navigation on the new document must remain available');
+    } finally { tracker.destroy(); history.replaceState({}, '', originalUrl); }
+  });
+}
+
+for (const route of ['pathname', 'query'] as const) {
+  check(`${route} routes clear completed selections without reinitialization`, async () => {
+    const originalUrl = window.location.href;
+    history.replaceState({}, '', '/test.html?document=old');
+    const root = fixture('native');
+    const analysis = new OutlineAnalyzer().analyze();
+    const tracker = new ScrollTracker();
+    tracker.init(analysis.items, analysis);
+    try {
+      tracker.scrollToAnchor(analysis.items[4].anchorId, false);
+      const arrived = performance.now();
+      await waitFor(() => performance.now() - arrived >= 150, 'The selection must be completed');
+      history.pushState({}, '', route === 'pathname' ? '/new-document?document=old' : '/test.html?document=new');
+      root.scrollTop = 0;
+      tracker.updateCurrentPosition();
+      assert(tracker.getCurrentIndex() === 0,
+        'An unchanged outline signature must not retain a selection from another route');
+    } finally { tracker.destroy(); history.replaceState({}, '', originalUrl); }
+  });
+}
+
+check('hash updates preserve a completed readable boundary selection', async () => {
+  const originalUrl = window.location.href;
+  const root = fixture('native');
+  (root.lastElementChild as HTMLElement).style.height = '30px';
+  const analyzer = new OutlineAnalyzer();
+  const analysis = analyzer.analyze();
+  let writes = 0;
+  const scroll = root.scrollTo.bind(root);
+  root.scrollTo = ((options: ScrollToOptions) => { writes++; scroll(options); }) as typeof root.scrollTo;
+  const tracker = new ScrollTracker();
+  tracker.init(analysis.items, analysis);
+  try {
+    tracker.scrollToAnchor(analysis.items[11].anchorId, false);
+    const arrived = performance.now();
+    await waitFor(() => performance.now() - arrived >= 250, 'The boundary selection must settle');
+    history.replaceState({}, '', `${window.location.pathname}${window.location.search}#section`);
+    const next = analyzer.analyze();
+    tracker.init(next.items, next);
+    tracker.updateCurrentPosition();
+    assert(tracker.getCurrentIndex() === 11 && writes === 1,
+      'Hash-only updates must retain the selection without another scroll write');
+  } finally { tracker.destroy(); history.replaceState({}, '', originalUrl); }
+});
+
 window.pageNavTestResults = (async () => {
   for (const { name, run } of checks) {
     try {
