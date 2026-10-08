@@ -12,6 +12,11 @@ interface ChangelogVersion {
 
 const CHANGELOG: ChangelogVersion[] = [
   {
+    version: '1.6.5',
+    date: '2026-10-08',
+    entries: [{ key: 'changelog165Item1' }],
+  },
+  {
     version: '1.6.4',
     date: '2026-09-28',
     entries: [{ key: 'changelog164Item1' }],

@@ -394,5 +394,8 @@
   },
   "changelog164Item1": {
     "message": "Fixed outline navigation for headings with existing page IDs while preserving native page anchors."
+  },
+  "changelog165Item1": {
+    "message": "Fixed heading jumps in reverse-flow chat pages, bounded navigation retries, and respected reduced-motion preferences."
   }
 }

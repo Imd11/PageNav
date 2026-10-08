@@ -283,9 +283,8 @@ export class PageNavRuntime {
     this.ui = new UIShell();
     this.analyzer = new OutlineAnalyzer();
     this.tracker = new ScrollTracker((item) => {
-      if (item) {
-        this.ui.setActiveItem(item.anchorId);
-      }
+      if (!this.isInitialized || this.currentMode !== 'outline') return;
+      this.ui.setActiveItem(item?.anchorId ?? '', { revealMode: item ? undefined : 'none' });
     });
     this.transcriptTracker = new TranscriptTracker((item) => {
       if (item) {

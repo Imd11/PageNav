@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -39,46 +39,101 @@ try {
   const page = join(temporary, 'test.html');
   await writeFile(page, `<!doctype html><meta charset="utf-8"><style>body,h2{margin:0}</style><body><script>${code.replace(/<\/script/gi, '<\\/script')}</script>`);
 
-  const results = await new Promise((resolve, reject) => {
-    const child = spawn(browser, [
-      '--headless', '--no-first-run', '--no-default-browser-check',
-      '--disable-background-networking', '--disable-component-update',
-      `--user-data-dir=${join(temporary, 'profile')}`,
-      '--dump-dom', pathToFileURL(page).href,
-    ], { stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = '';
-    let stderr = '';
-    let parsed;
-    let parseError;
-    const timeout = setTimeout(() => {
-      child.kill('SIGKILL');
-      reject(new Error(`Chrome timed out. ${stderr.slice(-2000)}`));
-    }, 30000);
-    child.stdout.on('data', chunk => {
-      stdout += chunk;
-      const match = stdout.match(/<pre id="pagenav-test-results">([^<]*)<\/pre>/);
-      if (!match || parsed || parseError) return;
+  // dump-dom can exit before async navigation tests finish. Use the browser's
+  // completion promise and real compositor time instead of a fixed sleep.
+  const profile = join(temporary, 'profile');
+  const child = spawn(browser, [
+    '--headless', '--no-first-run', '--no-default-browser-check',
+    '--disable-background-networking', '--disable-component-update',
+    '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let stderr = '';
+  let launchError;
+  child.on('error', error => { launchError = error; });
+  child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-4000); });
+  let socket;
+  const pending = new Map();
+  let nextId = 0;
+  let timeout;
+  try {
+    const deadline = Date.now() + 10000;
+    let port;
+    while (!port && Date.now() < deadline) {
+      if (launchError) throw launchError;
+      if (child.exitCode !== null) throw new Error(`Chrome exited: ${stderr}`);
       try {
-        parsed = JSON.parse(decodeURIComponent(match[1]));
-      } catch (error) {
-        parseError = error;
-      }
+        port = Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
+      } catch { /* Chrome is still starting. */ }
+      if (!port) await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.ok(port, `Chrome did not expose its test endpoint. ${stderr}`);
+    const tabs = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+    const target = tabs.find(tab => tab.type === 'page');
+    assert.ok(target, 'Chrome must have a test page');
+    socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      socket.addEventListener('open', resolve, { once: true });
+      socket.addEventListener('error', reject, { once: true });
+    });
+    socket.addEventListener('message', event => {
+      const message = JSON.parse(event.data);
+      const request = pending.get(message.id);
+      if (!request) return;
+      pending.delete(message.id);
+      if (message.error) request.reject(new Error(JSON.stringify(message.error)));
+      else request.resolve(message.result);
+    });
+    const send = (method, params = {}) => new Promise((resolve, reject) => {
+      const id = ++nextId;
+      pending.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+    await send('Page.enable');
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    const loaded = new Promise(resolve => {
+      const listener = event => {
+        if (JSON.parse(event.data).method !== 'Page.loadEventFired') return;
+        socket.removeEventListener('message', listener);
+        resolve();
+      };
+      socket.addEventListener('message', listener);
+    });
+    const completed = (async () => {
+      await send('Page.navigate', { url: pathToFileURL(page).href });
+      await loaded;
+      const response = await send('Runtime.evaluate', {
+        expression: 'window.pageNavTestResults', awaitPromise: true, returnByValue: true,
+      });
+      assert.ok(!response.exceptionDetails, JSON.stringify(response.exceptionDetails));
+      assert.ok(Array.isArray(response.result?.value), 'Browser must return completed test results');
+      return response.result.value;
+    })();
+    const expired = new Promise((_, reject) => {
+      timeout = setTimeout(() => reject(new Error(`Chrome tests timed out. ${stderr}`)), 120000);
+    });
+    const results = await Promise.race([completed, expired]);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const reduced = await send('Runtime.evaluate', {
+      expression: 'window.pageNavReducedMotionResults()', awaitPromise: true, returnByValue: true,
+    });
+    assert.ok(!reduced.exceptionDetails, JSON.stringify(reduced.exceptionDetails));
+    results.push(...reduced.result.value);
+    for (const result of results) {
+      console.log(`${result.pass ? 'PASS' : 'FAIL'} ${result.name}${result.error ? `: ${result.error}` : ''}`);
+    }
+    assert.equal(results.filter(result => !result.pass).length, 0, 'Outline navigation regression');
+    console.log(`${results.length} browser checks passed.`);
+  } finally {
+    clearTimeout(timeout);
+    socket?.close();
+    for (const request of pending.values()) request.reject(new Error('Test browser closed'));
+    pending.clear();
+    if (child.exitCode === null) {
+      const stopped = new Promise(resolve => child.once('close', resolve));
       child.kill('SIGTERM');
-    });
-    child.stderr.on('data', chunk => { stderr += chunk; });
-    child.on('error', error => { clearTimeout(timeout); reject(error); });
-    child.on('close', () => {
-      clearTimeout(timeout);
-      if (parseError) reject(parseError);
-      else if (parsed) resolve(parsed);
-      else reject(new Error(`Chrome returned no test results. ${stderr.slice(-2000)}`));
-    });
-  });
-  for (const result of results) {
-    console.log(`${result.pass ? 'PASS' : 'FAIL'} ${result.name}${result.error ? `: ${result.error}` : ''}`);
+      await stopped;
+    }
   }
-  assert.equal(results.filter(result => !result.pass).length, 0, 'Outline navigation regression');
-  console.log(`${results.length} browser checks passed.`);
 } finally {
   await rm(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
